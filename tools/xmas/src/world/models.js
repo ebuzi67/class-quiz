@@ -12,19 +12,19 @@ const Ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
 export function pineGeometry() {
   // 위로 갈수록 좁아지는 뾰족한 원뿔 4단. 키 약 6.3
   const tiers = [
-    { r: 1.65, h: 2.3, y: 2.0 },
-    { r: 1.35, h: 2.1, y: 3.2 },
-    { r: 1.05, h: 1.9, y: 4.3 },
-    { r: 0.72, h: 1.7, y: 5.35 },
+    { r: 1.7, h: 2.3, y: 1.9 },
+    { r: 1.38, h: 2.0, y: 3.35 },
+    { r: 1.06, h: 1.8, y: 4.65 },
+    { r: 0.74, h: 1.6, y: 5.75 },
   ];
   const parts = [part(Cyl(0.2, 0.26, 1.0, 6), C.logDark, { y: 0.5 })];
   tiers.forEach((t, i) => {
     const ry = i * 0.45;
     parts.push(part(Cone(t.r, t.h), i % 2 ? C.pine : '#1A4239', { y: t.y, ry }, 0.1));
-    // 각 단 윗면(꼭대기 쪽)에만 눈을 살짝 얹어요
-    const k = 0.42, capH = t.h * k, capR = t.r * k * 1.12;
+    // 각 단 꼭대기에 또렷한 흰 눈 모자. 아래 가장자리가 살짝 튀어나와서 위에서 봐도 하얗게 보여요
+    const k = 0.6, capH = t.h * k, capR = t.r * k * 1.18; // 단 사이를 벌려서 아래 단의 눈도 보여요
     const tip = t.y + t.h / 2;
-    parts.push(part(Cone(capR, capH), C.snow, { y: tip - capH / 2 + 0.03, ry }, 0.05));
+    parts.push(part(Cone(capR, capH), '#F3F4FA', { y: tip - capH / 2 + 0.05, ry }, 0.04));
   });
   return merge(parts);
 }

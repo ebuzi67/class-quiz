@@ -264,9 +264,10 @@ export function buildPostOffice({ me }) {
   const fit = (aspect) => {
     camera.aspect = aspect;
     camera.fov = aspect < 1 ? 62 : 42;
-    const back = aspect < 1 ? 1.35 : 1;
-    camera.position.set(0, 11.5 * back, 11.5 * back);
-    camera.lookAt(0, 0.6, aspect < 1 ? 0.4 : 1.2); // 방을 화면 위쪽에 둬서 아래 패널에 가리지 않게
+    // 조금 뒤로 빼서 뒷벽 전체(편지 분류함·둥근 창·화환)와 벽지가 보이게
+    const back = aspect < 1 ? 1.4 : 1;
+    camera.position.set(0, 13.2 * back, 15.2 * back);
+    camera.lookAt(0, 1.0, aspect < 1 ? 0.2 : 0.9); // 방을 화면 위쪽에 둬서 아래 패널에 가리지 않게
     camera.updateProjectionMatrix();
   };
   fit(16 / 9);
