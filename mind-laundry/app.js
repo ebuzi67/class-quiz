@@ -193,6 +193,17 @@ function toast(msg) {
   toastTimer = setTimeout(() => (t.hidden = true), 2400);
 }
 
+// 세제 (여러 개). 예전 기록은 det 하나만 있어요.
+const detsOf = (x) => (Array.isArray(x.dets) && x.dets.length ? x.dets : x.det ? [x.det] : []).filter((id) => DET[id]);
+function waterOf(ids) {
+  if (!ids.length) return "rgba(220,235,255,.4)";
+  if (ids.length === 1) return DET[ids[0]].water;
+  return `linear-gradient(90deg, ${ids.map((id) => DET[id].water).join(", ")})`;
+}
+const actsOf = (ids) => ids.flatMap((id) => DET[id].acts);
+const detNames = (ids) => ids.map((id) => DET[id].name).join(" · ");
+const detMoods = (ids) => ids.map((id) => DET[id].mood).join(", ");
+
 const isKeepOnly = (items) => items.length > 0 && items.every((it) => EMO[it.id].group === "keep");
 const hasKeep = (items) => items.some((it) => EMO[it.id].group === "keep");
 function courseTitle(items) {
@@ -332,7 +343,11 @@ const DECOS = {
     ? [34, 48, 62, 76].map((y) => `<circle cx="54" cy="${y}" r="2.6" fill="#fff" stroke="${d}" stroke-width="1.2"/>`).join("")
     : [[54, 36], [46, 50], [54, 64], [46, 78]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="${d}" stroke-width="1.2"/>`).join("")),
   stars: (c, d) => [36, 52, 68].map((y) => star4(50, y, 4.5, "#fff")).join(""),
-  sun: (c, d) => `<circle cx="38" cy="52" r="6" fill="#FFD66B"/>` + L("M38 41 v-3 M38 63 v3 M27 52 h-3 M49 52 h3", "#FFD66B", 2)
+  sun: (c, d) => `<circle cx="38" cy="52" r="6" fill="#FFD66B"/>` + L("M38 41 v-3 M38 63 v3 M27 52 h-3 M49 52 h3", "#FFD66B", 2),
+  flowers: () => [[40, 50], [60, 62], [47, 72]].map(([x, y]) =>
+    [[0, -3.5], [3.5, 0], [0, 3.5], [-3.5, 0]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="2.8" fill="#fff"/>`).join("") + `<circle cx="${x}" cy="${y}" r="2.2" fill="#FFD66B"/>`).join(""),
+  breeze: () => L("M28 40 q8 -6 16 0 t16 0 t12 0 M30 56 q8 -6 16 0 t16 0", "#fff", 2.5),
+  rainbow: () => L("M22 47 Q50 20 78 47", "#F5A7A7", 3) + L("M28 48 Q50 27 72 48", "#FFE08A", 3) + L("M34 48 Q50 34 66 48", "#9ED8C3", 3)
 };
 
 const STAIN_SPOTS = [[58, 60], [41, 46], [63, 38]];
@@ -581,14 +596,18 @@ function basketView() {
 /* ② 세제 */
 function detergentView() {
   const s = sess();
-  const det = s.det && DET[s.det];
+  const ids = detsOf(s);
+  const det = ids.length > 0;
   return `<main class="flow two">
     <section>
-      ${mongSays(GUIDE.detergent)}
+      ${mongSays(ui.say || GUIDE.detergent)}
       <div class="det-grid">
-        ${DETERGENTS.map((d) => `<button class="det ${s.det === d.id ? "chosen" : ""}" data-act="det" data-id="${d.id}" aria-pressed="${s.det === d.id}">
-          ${bottleSVG(d)}<b>${d.name}</b><small>${d.mood}</small>
-        </button>`).join("")}
+        ${DETERGENTS.map((d) => {
+          const on = ids.includes(d.id);
+          return `<button class="det ${on ? "chosen" : ""}" data-act="det" data-id="${d.id}" aria-pressed="${on}">
+          ${bottleSVG(d)}<b>${d.name}</b><small>${d.mood}</small>${on ? `<span class="check" aria-hidden="true">${ids.indexOf(d.id) + 1}</span>` : ""}
+        </button>`;
+        }).join("")}
       </div>
       ${det ? `<div class="act-card">
         <span class="label">돌아가서 해 볼 작은 일</span>
@@ -597,8 +616,8 @@ function detergentView() {
       </div>` : ""}
     </section>
     <aside class="side">
-      <div class="mini-window" style="--water:${det ? det.water : "rgba(220,235,255,.4)"}"><div class="mini-water"></div></div>
-      <p class="side-note">${det ? `${det.name} 세제 · ${det.mood}` : "세제를 고르면 물 색이 바뀌어요."}</p>
+      <div class="mini-window" style="--water:${waterOf(ids)}"><div class="mini-water"></div></div>
+      <p class="side-note">${det ? `${detNames(ids)} <small>(${ids.length}/3)</small><br>${detMoods(ids)}` : "세제를 고르면 물 색이 바뀌어요. 3개까지 섞을 수 있어요."}</p>
       <button class="big" data-act="toStep" data-step="2" ${det ? "" : "disabled"}>코스 고르러 가기 →</button>
       <button class="soft" data-act="toStep" data-step="0">← 빨랫감 다시 보기</button>
     </aside>
@@ -614,11 +633,13 @@ function remain(s) {
 }
 
 function machine(mode, s, done) {
-  const det = DET[s.det];
+  const ids = detsOf(s);
   const keepOnly = isKeepOnly(s.items);
+  // 세제가 여러 개면 물이 여러 색으로 섞이고, 물결 위는 하얀 거품이에요.
+  const wave = ids.length === 1 ? DET[ids[0]].water : "rgba(255,255,255,.8)";
   const items = s.items.map((it, i) => `<div class="tumble" style="--i:${i};--n:${s.items.length}">${clothSVG(EMO[it.id], { dirty: mode === "wash" && !done, size: it.size })}</div>`).join("");
   const bubbles = Array.from({ length: 10 }, (_, i) => `<span style="--x:${8 + ((i * 37) % 84)}%;--d:${2.4 + (i % 4) * 0.7}s;--w:${8 + (i % 3) * 6}px;--delay:${(i * 0.45).toFixed(2)}s"></span>`).join("");
-  return `<div class="machine ${mode} ${done ? "done" : ""} ${keepOnly ? "scent" : ""}" style="--water:${mode === "wash" ? det.water : "transparent"}">
+  return `<div class="machine ${mode} ${done ? "done" : ""} ${keepOnly ? "scent" : ""}" style="--water:${mode === "wash" ? waterOf(ids) : "transparent"};--wave:${wave}">
     <div class="panel">
       <span class="knob"></span>
       <span class="screen" data-remain>${done ? "끝!" : fmtTime(remain(s))}</span>
@@ -825,7 +846,7 @@ function foldNext() {
 
 /* ⑥ 확인증 */
 function receiptCard(r, { showMemo = true } = {}) {
-  const det = DET[r.det], course = COURSE[r.course];
+  const ids = detsOf(r), course = COURSE[r.course];
   return `<article class="receipt" aria-label="마음 확인증 ${fmtNo(r.no)}">
     <header>
       ${mongSVG("tiny")}
@@ -845,7 +866,7 @@ function receiptCard(r, { showMemo = true } = {}) {
     </ul>
     <hr>
     <dl class="r-info">
-      <dt>세제</dt><dd>${det.name} <small>(${det.mood})</small></dd>
+      <dt>세제</dt><dd>${detNames(ids)} <small>(${detMoods(ids)})</small></dd>
       <dt>코스</dt><dd>${course.name} <small>${esc(courseTitle(r.items))}</small></dd>
       <dt>오늘의 작은 일</dt><dd><b>${esc(r.act)}</b></dd>
     </dl>
@@ -877,7 +898,7 @@ function makeReceipt() {
     at: Date.now(),
     who: me().name,
     items: s.items.map((it) => ({ ...it })),
-    det: s.det,
+    dets: detsOf(s),
     act: actText(s.act),
     course: s.course,
     words,
@@ -1149,7 +1170,7 @@ function modalView(fresh) {
       <div class="row"><button class="soft" data-act="closeModal">아니요</button>
       <button class="soft danger ${m.sure ? "sure" : ""}" data-act="confirmYes">${m.sure ? "정말요? 한 번 더 누르면 실행돼요" : m.yes}</button></div>`;
   }
-  return `<div class="modal-back ${fresh ? "enter" : ""}" data-act="closeModalBack"><div class="modal ${m.type}" role="dialog" aria-modal="true">${inner}</div></div>`;
+  return `<div class="modal-back ${fresh ? "enter" : ""}" data-act="closeModalBack"><div class="modal m-${m.type}" role="dialog" aria-modal="true">${inner}</div></div>`;
 }
 
 /* ───────────── 이미지로 저장 (그림판에 직접 그려요, 바깥으로 보내지 않아요) ───────────── */
@@ -1181,7 +1202,7 @@ async function receiptPNG(r) {
   const TITLE = "Jua, 'Gowun Dodum', sans-serif", BODY = "'Gowun Dodum', sans-serif";
   const imgs = await Promise.all(r.items.map((it) => svgImage(clothSVG(EMO[it.id], { dirty: false, size: it.size }), 96)));
   const mong = await svgImage(mongSVG(), 110);
-  const det = DET[r.det], course = COURSE[r.course];
+  const ids = detsOf(r), course = COURSE[r.course];
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
 
@@ -1221,7 +1242,7 @@ async function receiptPNG(r) {
       lines.forEach((ln, i) => text(ln, L + 190, y + 6 + i * 36, font, "#2F3A4F"));
       y += 22 + lines.length * 36;
     };
-    row("세제", `${det.name} (${det.mood})`, `24px ${BODY}`);
+    row("세제", `${detNames(ids)} (${detMoods(ids)})`, `24px ${BODY}`);
     row("코스", `${course.name} · ${courseTitle(r.items)}`, `24px ${BODY}`);
     row("오늘의 작은 일", r.act, `28px ${TITLE}`);
     y += 4; dash();
@@ -1290,7 +1311,7 @@ function receiptFor(d) {
 /* ───────────── 동작 ───────────── */
 
 function newSession() {
-  return { step: 0, items: [], det: null, act: null, course: null, memo: "", washAt: null, dryAt: null, folded: 0, tilts: [], receipt: null, startedAt: Date.now() };
+  return { step: 0, items: [], det: null, act: null, course: null, memo: "", washAt: null, dryAt: null, folded: 0, tilts: [], receipt: null, startedAt: Date.now(), dets: [] };
 }
 
 function enterProfile(pid, priv, key = null, salt = null) {
@@ -1384,13 +1405,23 @@ const ACTIONS = {
   },
   det: ({ id }) => {
     const s = sess();
-    if (s.det !== id) { s.det = id; s.act = pick(DET[id].acts); }
+    let ids = detsOf(s);
+    ui.say = null;
+    if (ids.includes(id)) ids = ids.filter((x) => x !== id);
+    else if (ids.length >= 3) { ui.say = GUIDE.detergentFull; render(); return; }
+    else ids = [...ids, id];
+    s.dets = ids;
+    s.det = ids[0] || null;
+    // 작은 일은 고른 세제들 중에서 하나. 지금 것이 아직 들어 있으면 그대로 둬요.
+    const acts = actsOf(ids);
+    if (!acts.length) s.act = null;
+    else if (!s.act || !acts.some((a) => actText(a) === actText(s.act))) s.act = pick(acts);
     Sound.pop();
     savePriv();
     render();
   },
   reAct: () => {
-    const s = sess(), acts = DET[s.det].acts;
+    const s = sess(), acts = actsOf(detsOf(s));
     if (acts.length > 1) {
       let a;
       do { a = pick(acts); } while (actText(a) === actText(s.act));
