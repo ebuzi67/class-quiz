@@ -10,16 +10,23 @@ const Ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
 
 /** 눈 덮인 전나무(높이 약 4.6). 숲에서 InstancedMesh로 여러 번 그려요. */
 export function pineGeometry() {
+  // 위로 갈수록 좁아지는 뾰족한 원뿔 4단. 키 약 6.3
   const tiers = [
-    { r: 1.75, h: 1.9, y: 1.55 },
-    { r: 1.35, h: 1.7, y: 2.55 },
-    { r: 0.95, h: 1.5, y: 3.45 },
+    { r: 1.65, h: 2.3, y: 2.0 },
+    { r: 1.35, h: 2.1, y: 3.2 },
+    { r: 1.05, h: 1.9, y: 4.3 },
+    { r: 0.72, h: 1.7, y: 5.35 },
   ];
-  const parts = [part(Cyl(0.22, 0.28, 0.9, 6), C.logDark, { y: 0.45 })];
+  const parts = [part(Cyl(0.2, 0.26, 1.0, 6), C.logDark, { y: 0.5 })];
   tiers.forEach((t, i) => {
-    parts.push(part(Cone(t.r, t.h), i % 2 ? '#2B6253' : '#24564A', { y: t.y, ry: i * 0.4 }, 0.1));
-    // 각 층 꼭대기에 쌓인 눈
-    parts.push(part(Cone(t.r * 0.52, t.h * 0.48), C.snow, { y: t.y + t.h * 0.27, ry: i * 0.4 }, 0.05));
+    const ry = i * 0.45;
+    parts.push(part(Cone(t.r, t.h), i % 2 ? '#2B6253' : '#24564A', { y: t.y, ry }, 0.1));
+    // 각 단의 끝(위쪽 절반)을 두꺼운 눈이 덮어요. 원뿔보다 살짝 크게 해서 눈이 얹힌 것처럼 보여요
+    const k = 0.56, capH = t.h * k * 1.06, capR = t.r * k * 1.2;
+    const tip = t.y + t.h / 2;
+    parts.push(part(Cone(capR, capH), C.snow, { y: tip - capH / 2 + 0.06, ry }, 0.05));
+    // 눈 가장자리가 처진 듯한 두툼한 띠
+    parts.push(part(Cyl(capR * 1.02, capR * 1.1, 0.24, 7), '#E1E3F0', { y: tip - capH + 0.1, ry }, 0.05));
   });
   return merge(parts);
 }
@@ -90,11 +97,19 @@ export function cabinGeometry({ w = 4.6, d = 3.8, wallH = 2.3 } = {}) {
   for (const sx of [-1, 1]) {
     const cx = (sx * hw) / 2, cy = wallH + rise / 2 + 0.1;
     parts.push(part(Box(L + 0.1, 0.22, d + 0.7), '#5E3A24', { x: cx, y: cy, rz: -sx * a }));
-    const off = 0.28;
-    parts.push(part(Box(L + 0.3, 0.4, d + 0.85), C.snow, {
+    const off = 0.38;
+    parts.push(part(Box(L + 0.55, 0.62, d + 1.05), C.snow, {
       x: cx + sx * Math.sin(a) * off, y: cy + Math.cos(a) * off, rz: -sx * a,
     }, 0.04));
   }
+  // 처마 끝에 처진 눈 덩어리 + 용마루 눈
+  for (const sx of [-1, 1]) {
+    for (let k = 0; k < 6; k++) {
+      const z = -d / 2 - 0.35 + (k * (d + 0.7)) / 5;
+      parts.push(part(Ico(0.32, 0), C.snow, { x: sx * (hw + 0.15), y: wallH + 0.05, z, sx: 0.9, sy: 0.6, sz: 1.3, ry: k }, 0.04));
+    }
+  }
+  parts.push(part(Cyl(0.42, 0.42, d + 1.05, 7), C.snow, { y: wallH + rise + 0.42, rx: Math.PI / 2 }, 0.04));
   // 앞뒤 박공 삼각형
   const tri = new THREE.Shape();
   tri.moveTo(-w / 2 - 0.1, 0);

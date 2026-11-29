@@ -24,7 +24,7 @@ me.heading = 0; // 처음엔 화면(카메라) 쪽을 봐요
 scene.add(me.group);
 const walker = new Walker(me, village.colliders);
 
-const rig = new CameraRig(camera);
+const rig = new CameraRig(camera, scene);
 if (params.get('view') === 'overview') rig.setView('overview');
 rig.target.copy(me.group.position);
 rig.update(0, true);

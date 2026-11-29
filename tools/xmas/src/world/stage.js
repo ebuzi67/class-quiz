@@ -87,28 +87,32 @@ function skyTexture() {
  * view: 'follow'(마을) | 'overview'(입장 화면·전자칠판)
  */
 export class CameraRig {
-  constructor(camera) {
+  constructor(camera, scene) {
     this.camera = camera;
+    this.scene = scene;
     this.target = new THREE.Vector3(0, 0, 10);
     this.look = this.target.clone();
     this.view = 'follow';
     this.ahead = new THREE.Vector3();
-    this.lead = new THREE.Vector3(0, 0, -6.5);
+    this.lead = new THREE.Vector3(0, 0, -3.6);
     this.offsets = {
-      follow: new THREE.Vector3(0, 22, 16), // 약 50° 내려다보기
-      overview: new THREE.Vector3(0, 15, 27),
+      follow: new THREE.Vector3(0, 15.5, 12.5), // 약 50° 내려다보기, ref2처럼 가깝게
+      overview: new THREE.Vector3(0, 25, 19), // ref1처럼 위에서: 둥근 광장이 보이고 아치는 화면 밖
     };
     this.pos = this.target.clone().add(this.offsets.follow);
   }
 
   setView(v, snap = false) {
     this.view = v;
+    // 입장 화면(위에서 본 전체 모습)은 안개를 가깝게 해서 먼 숲이 밤하늘색으로 흐려져요
+    const fog = this.camera.parent?.fog || this.scene?.fog;
+    if (fog) [fog.near, fog.far] = v === 'overview' ? [20, 50] : [34, 78];
     if (snap) this.update(1, true);
   }
 
   update(dt, snap = false) {
     // 캐릭터보다 조금 앞(북쪽)을 봐서 캐릭터가 화면 아래쪽에 오고 앞이 넓게 보여요
-    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -3) : this.ahead.copy(this.target).add(this.lead);
+    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -5) : this.ahead.copy(this.target).add(this.lead);
     const k = snap ? 1 : 1 - Math.exp(-dt * 4);
     this.look.lerp(goal, k);
     const off = this.offsets[this.view];
@@ -117,7 +121,7 @@ export class CameraRig {
     const want = this.look.clone().add(off.clone().multiplyScalar(far));
     this.pos.lerp(want, k);
     this.camera.position.copy(this.pos);
-    this.camera.lookAt(this.look.x, this.look.y + (this.view === 'overview' ? 4.5 : 0.8), this.look.z);
+    this.camera.lookAt(this.look.x, this.look.y + (this.view === 'overview' ? 0 : 0.8), this.look.z);
   }
 }
 

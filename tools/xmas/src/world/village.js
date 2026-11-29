@@ -23,7 +23,9 @@ export function buildVillage(scene, { shadows = true } = {}) {
   for (let a = 200; a <= 345; a += 4.2) {
     const t = (a * Math.PI) / 180;
     const rr = R + (rand() - 0.5) * 0.5;
-    lumps.push({ x: Math.cos(t) * rr, y: 0.05, z: Math.sin(t) * rr - 2, sx: 0.75 + rand() * 0.3, sy: 0.32 + rand() * 0.12, sz: 0.6 + rand() * 0.2, ry: rand() * 6 });
+    const lx = Math.cos(t) * rr, lz = Math.sin(t) * rr - 2;
+    if (Math.hypot(lx - LAYOUT.pond.x, (lz - LAYOUT.pond.z) / 0.82) < LAYOUT.pond.r + 1.2) continue; // 연못 위는 건너뛰기
+    lumps.push({ x: lx, y: 0.05, z: lz, sx: 0.75 + rand() * 0.3, sy: 0.32 + rand() * 0.12, sz: 0.6 + rand() * 0.2, ry: rand() * 6 });
   }
   const P = LAYOUT.pond;
   for (let a = 0; a < 360; a += 9) {
@@ -59,7 +61,7 @@ export function buildVillage(scene, { shadows = true } = {}) {
   const trees = forestLayout();
   root.add(instances(M.pineGeometry(), flatMat, trees, { cast: false }));
   for (const t of trees) {
-    if (Math.hypot(t.x, t.z) < LAYOUT.walkRadius + 3) colliders.push({ x: t.x, z: t.z, r: 1.4 * t.s });
+    if (Math.hypot(t.x, t.z) < LAYOUT.walkRadius + 3) colliders.push({ x: t.x, z: t.z, r: 1.2 * t.s });
   }
 
   // ── 큰 트리
@@ -130,7 +132,7 @@ export function buildVillage(scene, { shadows = true } = {}) {
     animated.push((t) => { owner.body.rotation.z = Math.sin(t * 1.5 + i * 2) * 0.05; });
   });
   for (const [x, y, z] of shopLights) {
-    const l = new THREE.PointLight('#FFA552', 9, 9, 1.4);
+    const l = new THREE.PointLight('#FFB25A', 6, 8, 1.5);
     l.position.set(x, y, z);
     root.add(l);
   }
@@ -152,7 +154,7 @@ export function buildVillage(scene, { shadows = true } = {}) {
   }
   root.add(po);
   colliders.push({ box: [PO.x - PO.w / 2 - 0.3, PO.z - PO.d / 2 - 0.3, PO.x + PO.w / 2 + 0.3, PO.z + PO.d / 2 + 0.3] });
-  const poLight = new THREE.PointLight('#FFA552', 7, 8, 1.4);
+  const poLight = new THREE.PointLight('#FFB25A', 5, 7, 1.5);
   poLight.position.set(PO.x + PO.w / 2 + 1.5, 2.2, PO.z);
   root.add(poLight);
 
@@ -180,14 +182,14 @@ export function buildVillage(scene, { shadows = true } = {}) {
   lampItems.forEach((l) => colliders.push({ x: l.x, z: l.z, r: 0.35 }));
 
   const glows = [
-    ...lampItems.map((l) => ({ x: l.x, y: 0.03, z: l.z, s: 5.5 })),
+    ...lampItems.map((l) => ({ x: l.x, y: 0.03, z: l.z, s: 4.6 })),
     ...LAYOUT.shops.map((s) => ({ x: s.x, y: 0.035, z: s.z + 3.2, s: 7 })),
     { x: PO.x + PO.w / 2 + 1.5, y: 0.035, z: PO.z, s: 4.5 },
     { x: T.x, y: 0.03, z: T.z + 1, s: 9 },
   ];
   const glowMesh = instances(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#FFB066', transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#FFA63D', transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }),
     glows,
   );
   glowMesh.renderOrder = 1;
@@ -301,18 +303,20 @@ function forestLayout() {
     (x > PO.x - PO.w / 2 - 2.5 && x < PO.x + PO.w / 2 + 4 && z > PO.z - PO.d / 2 - 2.5 && z < PO.z + PO.d / 2 + 2.5) ||
     (x > -26 && x < -4 && z > -12.5 && z < 2) || // 가게 줄과 그 앞
     Math.hypot(x - P.x, (z - P.z) / 0.82) < P.r + 2.4 ||
-    items.some((t) => Math.hypot(t.x - x, t.z - z) < 2.6 * Math.max(t.s, 1));
+    items.some((t) => Math.hypot(t.x - x, t.z - z) < 2.4 * Math.max(t.s, 1));
   let tries = 0;
-  while (items.length < 150 && tries++ < 6000) {
+  while (items.length < 120 && tries++ < 6000) {
     const a = rand() * Math.PI * 2;
     const r = 17 + Math.pow(rand(), 0.8) * 34;
     const x = Math.cos(a) * r, z = Math.sin(a) * r - 2;
     if (blocked(x, z)) continue;
-    const s = 0.85 + rand() * 0.75 + (r > 30 ? 0.3 : 0);
+    // 뒤쪽 먼 숲은 성기게
+    if (r > 27 && rand() < 0.45) continue;
+    const s = 0.8 + rand() * 0.55 + (r > 30 ? 0.2 : 0);
     items.push({ x, z, s, ry: rand() * 6 });
   }
   // ref2처럼 화면 앞쪽 양옆에 커다란 나무
-  for (const [x, z, s] of [[-11, 15, 1.6], [11.5, 15.5, 1.7], [-15, 20, 1.6], [16, 21, 1.7], [-9, -14, 1.4], [8.5, -15, 1.5]]) {
+  for (const [x, z, s] of [[-8.6, 13.5, 1.5], [9.2, 12.8, 1.55], [-8.2, 19, 1.45], [8.8, 18.5, 1.5], [-12.5, 16.5, 1.5], [13, 16, 1.5], [-9, -14, 1.3], [8.5, -15, 1.35]]) {
     items.push({ x, z, s, ry: x });
   }
   return items;
