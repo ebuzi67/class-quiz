@@ -11,7 +11,7 @@ import { createStage, CameraRig, FpsWatch } from './world/stage.js';
 import { buildVillage } from './world/village.js';
 import { createSnow } from './world/snow.js';
 import { Snowman } from './world/character.js';
-import { TapToWalk, Walker } from './world/walk.js';
+import { TapToWalk, Walker, KeyWalk } from './world/walk.js';
 import { Hud } from './ui/hud.js';
 import { ShopPanel } from './ui/shop.js';
 import { showJoin } from './ui/join.js';
@@ -230,6 +230,20 @@ const tap = new TapToWalk({
   },
 });
 
+// ── 키보드: 방향키·WASD로 걷기, 엔터·스페이스로 하단 가운데 버튼 누르기
+// 입장 화면, 패널, 글쓰기 중에는 움직이지 않아요(글쓰기 중인지는 KeyWalk가 따로 봐요)
+const canAct = () => entered && !anySheetOpen() && !document.querySelector('.entry');
+const canMove = () => canAct() && place === 'village';
+const keys = new KeyWalk({
+  canMove,
+  onAction: () => {
+    if (!canAct()) return;
+    const btn = hud.actionBtn;
+    if (btn && btn.offsetParent !== null) btn.click();
+  },
+});
+tap.canDrag = () => canMove(); // 손가락으로 누른 채 끌면 그 방향으로 계속 걸어요
+
 // 우체국 안에서는 "나가는 문"을 누르면 마을로 나가요
 const ray = new THREE.Raycaster();
 renderer.domElement.addEventListener('pointerup', (e) => {
@@ -320,7 +334,10 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
-  walker.update(dt);
+  // 걷는 방향: 키보드 > 끌기 > 탭한 목표
+  const steer = canMove() ? (keys.dir() || tap.drag) : null;
+  if (!canMove()) keys.clear();
+  walker.update(dt, steer);
   me.update(dt);
   others.update(dt);
   if (entered) sendPresence(performance.now());
@@ -346,4 +363,4 @@ function frame() {
 requestAnimationFrame(frame);
 
 // 테스트용으로 밖에서 볼 수 있게
-window.__xmas = { get me() { return me; }, walker, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };
+window.__xmas = { get me() { return me; }, walker, keys, tap, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };
