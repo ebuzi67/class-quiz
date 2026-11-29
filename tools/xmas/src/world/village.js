@@ -245,10 +245,22 @@ export function buildVillage(scene, { shadows = true } = {}) {
     bulbMesh.material.color.setScalar(0.85 + Math.sin(t * 3) * 0.15);
   });
 
+  // 종을 울리면 종 둘레가 잠깐 반짝여요
+  const bellLight = new THREE.PointLight('#FFE08A', 0, 6, 1.5);
+  bellLight.position.set(bell.x, 1.9, bell.z + 0.6);
+  root.add(bellLight);
+  let bellAt = -10, now = 0;
+  animated.push((t) => {
+    now = t;
+    const k = Math.max(0, 1 - (t - bellAt) / 1.4);
+    bellLight.intensity = k * k * 14;
+  });
+
   return {
     root,
     colliders,
     tree,
+    ringBell() { bellAt = now; },
     update(t) {
       for (const f of animated) f(t);
     },

@@ -1,0 +1,9 @@
+/* 글꼴은 앱 안에 들어 있어요(public/fonts). 학교망에서 외부 글꼴 서버가 막혀도 보여요.
+   필요한 글자만 남긴 파일이라 작고, 쓰는 글꼴만 내려받아요. (만드는 법: make_fonts.py) */
+@font-face { font-family: 'Pretendard'; font-weight: 400; font-display: swap; src: url('/fonts/pretendard-400.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; font-display: swap; src: url('/fonts/pretendard-600.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700 900; font-display: swap; src: url('/fonts/pretendard-700.woff2') format('woff2'); }
+@font-face { font-family: 'Gowun Batang'; font-weight: 400; font-display: swap; src: url('/fonts/gowun-batang-400.woff2') format('woff2'); }
+@font-face { font-family: 'Gowun Batang'; font-weight: 700; font-display: swap; src: url('/fonts/gowun-batang-700.woff2') format('woff2'); }
+@font-face { font-family: 'Gaegu'; font-weight: 400; font-display: swap; src: url('/fonts/gaegu-400.woff2') format('woff2'); }
+@font-face { font-family: 'Hi Melody'; font-weight: 400; font-display: swap; src: url('/fonts/hi-melody-400.woff2') format('woff2'); }
