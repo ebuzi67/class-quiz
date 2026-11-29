@@ -24,7 +24,10 @@ function freshDb() {
     settings: { bigText: false, sound: false, calm: false },
     profiles: DEFAULT_PROFILES.map((p) => ({ ...p })),
     // vault[프로필] = { locked: false, data } 또는 { locked: true, salt, iv, ct } (잠긴 보관함은 그림 비밀번호로 암호화)
-    vault: {}
+    vault: {},
+    // 2차: 가족 우편함과 오늘의 상태 (보관함 밖에 있어서 잠겨 있어도 편지를 받을 수 있어요)
+    mail: [],
+    status: {}
   };
 }
 
@@ -33,10 +36,21 @@ function loadDb() {
     const d = JSON.parse(localStorage.getItem(STORE));
     if (d && d.v === 1 && Array.isArray(d.profiles)) {
       const base = freshDb();
-      return { ...base, ...d, settings: { ...base.settings, ...d.settings }, vault: d.vault || {} };
+      return normalizeDb(d);
     }
   } catch (e) { /* 망가진 기록은 새로 시작 */ }
   return freshDb();
+}
+
+function normalizeDb(d) {
+  const base = freshDb();
+  return {
+    ...base, ...d,
+    settings: { ...base.settings, ...d.settings },
+    vault: d.vault && typeof d.vault === "object" ? d.vault : {},
+    mail: Array.isArray(d.mail) ? d.mail : [],
+    status: d.status && typeof d.status === "object" ? d.status : {}
+  };
 }
 
 let db = loadDb();
@@ -137,6 +151,38 @@ function shade(hex, amt) {
   const f = (v) => Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt);
   return "#" + [f(r), f(g), f(b)].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
+
+const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const todayCount = () => cur.priv.receipts.filter((r) => dayKey(r.at) === dayKey(Date.now())).length;
+// 조사: 엄마가 / 나율이가, 코코아를 / 이불이
+const ga = (n) => n + (hasBatchim(n) ? "이가" : "가");
+const eul = (w) => w + (hasBatchim(w) ? "을" : "를");
+const iga = (w) => w + (hasBatchim(w) ? "이" : "가");
+const ege = (n) => n + (hasBatchim(n) ? "이에게" : "에게");
+const careText = (c) => (typeof c === "string" ? c : me() && me().kid ? c.kid : c.adult);
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// 최근 7일 중 큰 얼룩의 무거운 마음을 맡긴 날 수
+function heavyDays(extra) {
+  const keys = new Set();
+  for (let i = 0; i < 7; i++) keys.add(dayKey(Date.now() - i * 864e5));
+  const days = new Set();
+  [...cur.priv.receipts, ...(extra ? [extra] : [])].forEach((r) => {
+    const k = dayKey(r.at);
+    if (keys.has(k) && r.items.some((it) => EMO[it.id] && EMO[it.id].group === "heavy" && it.size === 3)) days.add(k);
+  });
+  return days.size;
+}
+
+// 가족 우편함
+const inboxOf = (pid) => db.mail.filter((m) => m.to === pid);
+const unreadOf = (pid) => inboxOf(pid).filter((m) => !m.read).length;
+const drinkNews = (pid) => db.mail.filter((m) => m.from === pid && m.drink && !m.drinkSeen);
+const DRINK = Object.fromEntries(DRINKS.map((d) => [d.id, d]));
+const TAG = Object.fromEntries(MAIL_TAGS.map((t) => [t.id, t]));
+const STATUS = Object.fromEntries(STATUSES.map((t) => [t.id, t]));
+const statusOf = (pid) => { const st = db.status[pid]; return st && st.d === dayKey(Date.now()) && STATUS[st.s] ? st.s : null; };
+const pname = (pid) => (profile(pid) ? profile(pid).name : "누군가");
 
 let toastTimer = 0;
 function toast(msg) {
@@ -319,18 +365,33 @@ function bottleSVG(det) {
   </svg>`;
 }
 
+function canSVG(d, cls = "") {
+  return `<svg class="can ${cls}" viewBox="0 0 60 90" aria-hidden="true">
+    <rect x="10" y="12" width="40" height="70" rx="10" fill="${d.color}" stroke="${d.band}" stroke-width="2.5"/>
+    <ellipse cx="30" cy="13" rx="18" ry="5" fill="#E6EDF5" stroke="${d.band}" stroke-width="2"/>
+    <path d="M24 12 h12" stroke="${d.band}" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="11" y="38" width="38" height="24" fill="${d.band}" opacity=".85"/>
+    <text x="30" y="56" font-size="15" text-anchor="middle">${d.icon}</text>
+    <rect x="16" y="20" width="5" height="54" rx="2.5" fill="#fff" opacity=".45"/>
+  </svg>`;
+}
+
 /* ───────────── 화면 그리기 ───────────── */
 
-let lastKey = "";
+let lastKey = "", lastModal = "";
 function render() {
   document.documentElement.classList.toggle("big-text", !!db.settings.bigText);
   document.documentElement.classList.toggle("calm", !!db.settings.calm);
   document.title = appName();
   const key = ui.screen + ":" + (sess() ? sess().step : "");
   const y = window.scrollY;
-  app.innerHTML = view() + (ui.modal ? modalView() : "");
+  // 들어올 때 움직임(확인증 인쇄, 팝업 등장)은 처음 한 번만 보여 줘요. 버튼을 누를 때마다 깜빡이지 않게요.
+  document.documentElement.classList.toggle("settled", key === lastKey);
+  const modalKey = ui.modal ? ui.modal.type : "";
+  app.innerHTML = view() + (ui.modal ? modalView(modalKey !== lastModal) : "");
   window.scrollTo(0, key === lastKey ? y : 0);
   lastKey = key;
+  lastModal = modalKey;
   if (ui.screen === "flow" && sess() && sess().step === 4) bindFold();
   const s = sess();
   Sound.setWater(ui.screen === "flow" && s && ((s.step === 2 && s.washAt && remain(s) > 0)));
@@ -349,6 +410,8 @@ function view() {
     case "archive": return archiveView();
     case "setlock": return setLockView();
     case "settings": return settingsView();
+    case "inbox": return inboxView();
+    case "letter": return letterView();
   }
   return "";
 }
@@ -374,9 +437,13 @@ function whoView() {
     <div class="profiles">
       ${db.profiles.map((p) => {
         const v = db.vault[p.id];
-        const badge = v && v.locked ? `<span class="badge">🔒 잠금</span>` : v && v.data && v.data.session ? `<span class="badge blue">빨래 중</span>` : "";
+        const st = statusOf(p.id), n = unreadOf(p.id);
+        let badge = v && v.locked ? `<span class="badge">🔒 잠금</span>` : v && v.data && v.data.session ? `<span class="badge blue">빨래 중</span>` : "";
+        if (n) badge += `<span class="badge letter">💌 새 편지 ${n}</span>`;
         return `<button class="profile" data-act="pick" data-id="${p.id}">
-          <span class="ani">${p.animal}</span><b>${esc(p.name)}</b>${badge}
+          <span class="ani">${p.animal}</span><b class="name-tag ${st || ""}">${esc(p.name)}</b>
+          ${st ? `<span class="st-text ${st}">${STATUS[st].icon} ${STATUS[st].text}</span>` : ""}
+          <span class="badges">${badge}</span>
         </button>`;
       }).join("")}
     </div>
@@ -426,14 +493,35 @@ function forgotView() {
 function homeView() {
   const p = me(), s = sess();
   const n = cur.priv.receipts.length;
+  const tc = todayCount(), unread = unreadOf(p.id), mails = inboxOf(p.id).length;
+  const st = statusOf(p.id);
+  const say = s ? `어서 와, ${p.name}! 하던 빨래가 기다리고 있어.`
+    : tc >= 3 ? careText(CARE.many)
+    : tc >= 1 ? CARE.again
+    : `어서 와, ${p.name}! 오늘 마음은 어땠어?`;
+  const news = drinkNews(p.id).map((m) => {
+    const d = DRINK[m.drink];
+    return `<div class="drink-note">${canSVG(d)}<span><b>${esc(ga(pname(m.to)))} ${eul(d.name)} 건넸어요</b><small>${fmtNo(m.receipt.no)} 확인증을 보고</small></span>
+      <button class="soft small" data-act="drinkSeen" data-id="${m.id}">고마워 🤍</button></div>`;
+  }).join("");
   return topBar("", meChip()).replace('<div class="top-right"></div>', `<div class="top-right"><button class="soft small" data-act="who">다른 사람</button></div>`) + `
   <main class="narrow center home">
-    ${mongSays(s ? `어서 와, ${p.name}! 하던 빨래가 기다리고 있어.` : `어서 와, ${p.name}! 오늘 마음은 어땠어?`, "center big-mong")}
-    <button class="big" data-act="${s ? "resume" : "start"}" data-autofocus>${s ? `이어서 하기 · ${STEP_NAMES[s.step]}` : "빨래 시작하기"}</button>
-    <div class="row">
+    ${mongSays(say, "center big-mong")}
+    ${news}
+    <button class="big" data-act="${s ? "resume" : "start"}" data-autofocus>${s ? `이어서 하기 · ${STEP_NAMES[s.step]}` : tc ? "한 번 더 하기" : "빨래 시작하기"}</button>
+    <div class="row wrap">
+      ${unread ? `<button class="soft letter-new" data-act="inbox">💌 새 편지 ${unread}</button>` : mails ? `<button class="soft" data-act="inbox">📮 우편함</button>` : ""}
       <button class="soft" data-act="archive">📒 보관함${n ? ` (${n})` : ""}</button>
       ${s ? `<button class="soft" data-act="restart">처음부터 다시</button>` : ""}
     </div>
+    <section class="status-card">
+      <span class="label">오늘 내 이름표</span>
+      <div class="status-pick" role="group" aria-label="오늘 내 상태">
+        ${STATUSES.map((t) => `<button class="toggle st-${t.id} ${st === t.id ? "on" : ""}" data-act="setStatus" data-id="${t.id}" aria-pressed="${st === t.id}">${t.icon} ${t.text}</button>`).join("")}
+        <button class="toggle ${st ? "" : "on"}" data-act="setStatus" data-id="" aria-pressed="${!st}">표시 안 함</button>
+      </div>
+      <small>"누가 왔어요?" 화면에서 가족이 볼 수 있어요. 오늘 하루만 보여요.</small>
+    </section>
   </main>`;
 }
 
@@ -769,6 +857,16 @@ function receiptCard(r, { showMemo = true } = {}) {
   </article>`;
 }
 
+function sentBox(r) {
+  if (!r.sent || !r.sent.length) return "";
+  return `<ul class="sent-box">${r.sent.map((x) => {
+    const m = db.mail.find((mm) => mm.id === x.id);
+    const d = m && m.drink && DRINK[m.drink];
+    return `<li>💌 <b>${esc(ege(pname(x.to)))}</b> 보냈어요${x.tag && TAG[x.tag] ? ` <small>${TAG[x.tag].icon} ${TAG[x.tag].text}</small>` : ""}
+      ${d ? `<span class="got">${canSVG(d, "tiny")} ${esc(ga(pname(x.to)))} ${eul(d.name)} 건넸어요</span>` : ""}</li>`;
+  }).join("")}</ul>`;
+}
+
 function makeReceipt() {
   const s = sess();
   const e = EMO[pick(s.items).id];
@@ -784,18 +882,24 @@ function makeReceipt() {
     course: s.course,
     words,
     stamp: STAMPS[nth] || "",
-    memo: (s.memo || "").trim()
+    memo: (s.memo || "").trim(),
+    sent: []
   };
 }
 
 function receiptView() {
   const s = sess();
   if (!s.receipt) { s.receipt = makeReceipt(); savePriv(); }
+  const r = s.receipt;
+  const care = heavyDays(r) >= 5 ? `<div class="care-note">${mongSVG("tiny")}<p>${careText(CARE.heavy)}</p></div>` : "";
   return `<main class="flow two receipt-step">
-    <section class="center">${receiptCard(s.receipt)}</section>
+    <section class="center">${receiptCard(r)}${care}</section>
     <aside class="side">
       ${mongSays(GUIDE.receipt)}
+      ${sentBox(r)}
       <button class="big" data-act="keep" data-autofocus>보관함에 넣기</button>
+      <button class="soft" data-act="openSend" data-where="session">💌 가족에게 보내기</button>
+      <button class="soft" data-act="saveImage" data-where="session">🖼️ 이미지로 저장</button>
     </aside>
   </main>`;
 }
@@ -803,11 +907,12 @@ function receiptView() {
 /* 마무리 */
 function finishView() {
   const act = ui.tmp.finishAct || "";
+  const say = todayCount() > 3 ? careText(CARE.many) : CARE.done;
   return topBar("", meChip()) + `
   <main class="narrow center finish">
-    ${mongSays("오늘은 여기까지! 작은 일 하나 하러 가 볼까?", "center big-mong")}
+    ${mongSays(say, "center big-mong")}
     <div class="act-card big-act">
-      <span class="label">오늘의 작은 일</span>
+      <span class="label">오늘은 여기까지! 작은 일 하나 하러 가 볼까?</span>
       <b>${esc(act)}</b>
       <small>화면을 끄고 해 봐요</small>
     </div>
@@ -821,13 +926,23 @@ function archiveView() {
   const list = cur.priv.receipts;
   const v = db.vault[cur.pid];
   const locked = !!cur.key;
+  const tab = ui.tmp.archTab || "list";
+  const tabs = `<div class="tabs" role="tablist">
+      <button class="tab ${tab === "list" ? "on" : ""}" role="tab" aria-selected="${tab === "list"}" data-act="archTab" data-id="list">🧾 확인증</button>
+      <button class="tab ${tab === "cal" ? "on" : ""}" role="tab" aria-selected="${tab === "cal"}" data-act="archTab" data-id="cal">📅 마음 달력</button>
+    </div>`;
+  if (tab === "cal") {
+    return topBar("<b class='top-title'>📒 보관함</b>", meChip()) + `<main class="narrow archive">${tabs}${calendarView()}
+      <div class="row"><button class="big" data-act="home">← 돌아가기</button></div></main>`;
+  }
   return topBar("<b class='top-title'>📒 보관함</b>", meChip()) + `
   <main class="narrow archive">
+    ${tabs}
     ${list.length ? `<div class="r-list">
       ${list.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => `<button class="r-mini" data-act="openReceipt" data-i="${i}">
         <span class="r-mini-top"><b>${fmtNo(r.no)}</b>${r.stamp ? `<span class="mini-stamp">${esc(r.stamp)}</span>` : ""}</span>
         <span class="r-mini-icons">${r.items.map((it) => clothSVG(EMO[it.id], { dirty: false, size: it.size })).join("")}</span>
-        <small>${fmtDate(r.at)}</small>
+        <small>${fmtDate(r.at)}</small>${r.sent && r.sent.length ? `<small class="mini-sent">💌 ${r.sent.map((x) => esc(pname(x.to))).join(", ")}</small>` : ""}
         <span class="r-mini-names">${r.items.map((it) => esc(EMO[it.id].name)).join(" · ")}</span>
       </button>`).join("")}
     </div>` : `${mongSays("아직 확인증이 없어. 빨래를 하면 여기 모여.", "center")}`}
@@ -841,6 +956,107 @@ function archiveView() {
         <div class="row"><button class="soft" data-act="setlock">그림 비밀번호 만들기</button></div>`}
     </section>
     <div class="row"><button class="big" data-act="home">← 돌아가기</button></div>
+  </main>`;
+}
+
+/* 마음 달력 */
+const shortCloth = (e) => e.cloth.split(" ").pop();
+function calendarView() {
+  const now = new Date();
+  const cm = ui.tmp.calMonth || { y: now.getFullYear(), m: now.getMonth() };
+  const { y, m } = cm;
+  const startDay = new Date(y, m, 1).getDay();
+  const days = new Date(y, m + 1, 0).getDate();
+  const byDay = {}, counts = {};
+  cur.priv.receipts.forEach((r) => {
+    const d = new Date(r.at);
+    if (d.getFullYear() !== y || d.getMonth() !== m) return;
+    const list = (byDay[d.getDate()] = byDay[d.getDate()] || []);
+    r.items.forEach((it) => {
+      if (!EMO[it.id]) return;
+      list.push(it.id);
+      counts[it.id] = (counts[it.id] || 0) + 1;
+    });
+  });
+  const isThis = y === now.getFullYear() && m === now.getMonth();
+  const cells = [];
+  for (let i = 0; i < startDay; i++) cells.push(`<div class="cal-day blank"></div>`);
+  for (let d = 1; d <= days; d++) {
+    const ids = byDay[d] || [];
+    const shown = ids.slice(0, 6);
+    cells.push(`<div class="cal-day ${isThis && d === now.getDate() ? "today" : ""}" ${ids.length ? `aria-label="${d}일: ${ids.map((id) => EMO[id].name).join(", ")}"` : ""}>
+      <span class="num">${d}</span>
+      <span class="drops">${shown.map((id) => `<i style="--c:${EMO[id].color}"></i>`).join("")}${ids.length > 6 ? "<em>+</em>" : ""}</span>
+    </div>`);
+  }
+  // 부드러운 요약 한 줄 (평가나 점수 없이)
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const when = isThis ? "이번 달엔" : `${m + 1}월엔`;
+  let summary;
+  if (!sorted.length) summary = isThis ? "이번 달은 아직 조용하네." : `${m + 1}월엔 맡긴 빨래가 없었어.`;
+  else {
+    const max = sorted[0][1];
+    const top = sorted.filter(([, c]) => c === max).slice(0, 2).map(([id]) => `${EMO[id].name} ${shortCloth(EMO[id])}`);
+    const last = top.pop();
+    const names = (top.length ? top[0] + ", " : "") + iga(last);
+    summary = max >= 2 ? `${when} ${names} 자주 왔네.` : `${when} ${names} 다녀갔네.`;
+  }
+  const legend = sorted.map(([id]) => `<span><i style="--c:${EMO[id].color}"></i>${esc(EMO[id].name)}</span>`).join("");
+  return `<section class="card cal">
+    <div class="cal-nav">
+      <button class="icon-btn" data-act="calMove" data-d="-1" aria-label="지난달">‹</button>
+      <b>${y}년 ${m + 1}월</b>
+      <button class="icon-btn" data-act="calMove" data-d="1" aria-label="다음 달" ${isThis ? "disabled" : ""}>›</button>
+    </div>
+    <div class="cal-grid">
+      ${"일월화수목금토".split("").map((w) => `<div class="cal-w">${w}</div>`).join("")}
+      ${cells.join("")}
+    </div>
+    ${legend ? `<div class="cal-legend">${legend}</div>` : ""}
+  </section>
+  ${mongSays(summary, "center")}`;
+}
+
+/* 우편함 */
+function inboxView() {
+  const list = inboxOf(cur.pid).slice().reverse();
+  return topBar("<b class='top-title'>📮 우편함</b>", meChip()) + `
+  <main class="narrow inbox">
+    ${list.length ? `<div class="letters">${list.map((m) => {
+      const d = m.drink && DRINK[m.drink];
+      return `<button class="letter ${m.read ? "" : "new"}" data-act="openLetter" data-id="${m.id}">
+        <span class="env" aria-hidden="true">${m.read ? "✉️" : "💌"}</span>
+        <span class="letter-text"><b>${esc(ga(pname(m.from)))} 보낸 마음 편지</b>
+          <small>${fmtDate(m.at)} · ${fmtNo(m.receipt.no)}</small>
+          ${m.tag && TAG[m.tag] ? `<span class="tag-chip ${m.tag}">${TAG[m.tag].icon} ${TAG[m.tag].text}</span>` : ""}
+        </span>
+        ${d ? canSVG(d, "tiny") : m.read ? "" : `<span class="new-dot">새 편지</span>`}
+      </button>`;
+    }).join("")}</div>` : mongSays("아직 편지가 없어.", "center")}
+    <div class="row"><button class="big" data-act="home">← 돌아가기</button></div>
+  </main>`;
+}
+
+function letterView() {
+  const m = db.mail.find((mm) => mm.id === ui.tmp.letterId);
+  if (!m) return inboxView();
+  const tag = m.tag && TAG[m.tag];
+  const d = m.drink && DRINK[m.drink];
+  const say = m.tag === "talk" ? "말 걸어 달래. 가서 한마디 건네 볼까?" : m.tag === "know" ? "알고만 있어 달래. 마음 잘 받았어." : "마음 편지가 왔어.";
+  return topBar("<b class='top-title'>💌 마음 편지</b>", meChip()) + `
+  <main class="flow two letter-view">
+    <section class="center">
+      <div class="from-line">${esc(ga(pname(m.from)))} 보낸 마음 편지</div>
+      ${tag ? `<div class="tag-banner ${m.tag}">${tag.icon} ${tag.text}</div>` : ""}
+      ${receiptCard(m.receipt, { showMemo: false })}
+    </section>
+    <aside class="side">
+      ${mongSays(say)}
+      ${d ? `<div class="given">${canSVG(d)}<b>${eul(d.name)} 건넸어요</b></div>`
+        : `<p class="side-note">글을 안 써도 돼. 음료 하나 건네 볼까?</p>
+          <div class="cans">${DRINKS.map((x) => `<button class="can-btn" data-act="giveDrink" data-id="${x.id}">${canSVG(x)}<span>${x.name}</span></button>`).join("")}</div>`}
+      <button class="big" data-act="inbox">← 우편함으로</button>
+    </aside>
   </main>`;
 }
 
@@ -881,8 +1097,16 @@ function settingsView() {
     </section>
     <section class="card">
       <h3>기록 지우기</h3>
-      <p>지우면 그 사람의 확인증, 하던 빨래, 그림 비밀번호가 모두 사라져요. 되돌릴 수 없어요.</p>
+      <p>지우면 그 사람의 확인증, 하던 빨래, 받은 편지, 그림 비밀번호가 모두 사라져요. 되돌릴 수 없어요.</p>
       <div class="row wrap">${db.profiles.map((p) => `<button class="soft danger" data-act="askWipe" data-id="${p.id}">${p.animal} ${esc(p.name)} 기록 지우기</button>`).join("")}</div>
+    </section>
+    <section class="card">
+      <h3>기기 바꾸기</h3>
+      <p>모든 기록을 파일 하나로 내보내고, 새 기기에서 가져올 수 있어요. 잠긴 보관함은 잠긴 채로 옮겨져서 같은 그림 비밀번호로 열어요.</p>
+      <div class="row wrap">
+        <button class="soft" data-act="export">📤 내보내기</button>
+        <label class="soft file-btn">📥 가져오기<input type="file" accept="application/json,.json" data-input="import" class="vh"></label>
+      </div>
     </section>
     <p class="note">모든 기록은 이 기기에만 저장돼요. 인터넷으로 아무것도 보내지 않아요.</p>
     <div class="row"><button class="big" data-act="who">← 돌아가기</button></div>
@@ -890,7 +1114,7 @@ function settingsView() {
 }
 
 /* 팝업 */
-function modalView() {
+function modalView(fresh) {
   const m = ui.modal;
   let inner = "";
   if (m.type === "size") {
@@ -903,13 +1127,164 @@ function modalView() {
         ${clothSVG(e, { dirty: true, size: n })}<b>${SIZES[e.group][n - 1]}</b></button>`).join("")}</div>
       <button class="soft" data-act="closeModal">안 넣을래</button>`;
   } else if (m.type === "receipt") {
-    inner = receiptCard(cur.priv.receipts[m.i]) + `<button class="big" data-act="closeModal">닫기</button>`;
+    const r = cur.priv.receipts[m.i];
+    inner = receiptCard(r) + sentBox(r) + `<div class="row wrap">
+        <button class="soft" data-act="openSend" data-where="archive" data-i="${m.i}">💌 가족에게 보내기</button>
+        <button class="soft" data-act="saveImage" data-where="archive" data-i="${m.i}">🖼️ 이미지로 저장</button>
+      </div><button class="big" data-act="closeModal">닫기</button>`;
+  } else if (m.type === "send") {
+    const r = sendTarget();
+    const already = new Set((r.sent || []).map((x) => x.to));
+    const others = db.profiles.filter((p) => p.id !== cur.pid);
+    inner = `<h3>누구에게 보낼까?</h3>
+      <div class="send-to">${others.map((p) => `<button class="pick-who ${m.to.includes(p.id) ? "on" : ""}" data-act="sendTo" data-id="${p.id}" aria-pressed="${m.to.includes(p.id)}" ${already.has(p.id) ? "disabled" : ""}>
+        <span class="ani">${p.animal}</span><b>${esc(p.name)}</b>${already.has(p.id) ? "<small>보냈어요</small>" : ""}</button>`).join("")}</div>
+      <p>같이 붙일 말 <small>(안 붙여도 돼요)</small></p>
+      <div class="tag-pick">${MAIL_TAGS.map((t) => `<button class="toggle ${m.tag === t.id ? "on" : ""}" data-act="sendTag" data-id="${t.id}" aria-pressed="${m.tag === t.id}">${t.icon} ${t.text}</button>`).join("")}</div>
+      <p class="note">'나만 보는 한 줄'은 보내지 않아요.</p>
+      <div class="row"><button class="soft" data-act="closeSend">안 보낼래</button>
+      <button class="big inline" data-act="sendGo" ${m.to.length ? "" : "disabled"}>보내기</button></div>`;
   } else if (m.type === "confirm") {
     inner = `<p class="confirm-text">${m.text}</p>
       <div class="row"><button class="soft" data-act="closeModal">아니요</button>
       <button class="soft danger ${m.sure ? "sure" : ""}" data-act="confirmYes">${m.sure ? "정말요? 한 번 더 누르면 실행돼요" : m.yes}</button></div>`;
   }
-  return `<div class="modal-back" data-act="closeModalBack"><div class="modal ${m.type}" role="dialog" aria-modal="true">${inner}</div></div>`;
+  return `<div class="modal-back ${fresh ? "enter" : ""}" data-act="closeModalBack"><div class="modal ${m.type}" role="dialog" aria-modal="true">${inner}</div></div>`;
+}
+
+/* ───────────── 이미지로 저장 (그림판에 직접 그려요, 바깥으로 보내지 않아요) ───────────── */
+
+function svgImage(svg, size) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" `));
+  });
+}
+
+function wrapText(ctx, text, maxW) {
+  const words = String(text).split(" ");
+  const lines = [];
+  let line = "";
+  words.forEach((w) => {
+    const t = line ? line + " " + w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function receiptPNG(r) {
+  try { await document.fonts.ready; } catch (e) { /* 글꼴이 없어도 그려요 */ }
+  const W = 760, X = 70, RW = W - X * 2, P = 40;
+  const TITLE = "Jua, 'Gowun Dodum', sans-serif", BODY = "'Gowun Dodum', sans-serif";
+  const imgs = await Promise.all(r.items.map((it) => svgImage(clothSVG(EMO[it.id], { dirty: false, size: it.size }), 96)));
+  const mong = await svgImage(mongSVG(), 110);
+  const det = DET[r.det], course = COURSE[r.course];
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  // 그리기 (draw가 false면 높이만 재요)
+  const layout = (draw) => {
+    let y = 70;
+    const L = X + P, R = X + RW - P, w = R - L;
+    const text = (t, x, yy, font, color, align = "left") => { if (!draw) return; ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, yy); };
+    const dash = () => { if (draw) { ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = "#E3D9C4"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); ctx.restore(); } y += 30; };
+    if (draw && mong) ctx.drawImage(mong, W / 2 - 150, y - 6, 88, 80);
+    text("마음 확인증", W / 2 - 50, y + 40, `40px ${TITLE}`, "#3D6FB8");
+    text(appName(), W / 2 - 50, y + 72, `22px ${BODY}`, "#6B7890");
+    y += 120;
+    text(fmtDate(r.at), L, y, `22px ${BODY}`, "#6B7890");
+    text(fmtNo(r.no), R, y, `22px ${BODY}`, "#6B7890", "right");
+    y += 34;
+    text(`${r.who || ""}님이 맡긴 빨래`, L, y, `22px ${BODY}`, "#6B7890");
+    y += 26; dash();
+    r.items.forEach((it, i) => {
+      const e = EMO[it.id];
+      if (draw && imgs[i]) ctx.drawImage(imgs[i], L, y - 8, 76, 76);
+      text(`${e.cloth} →`, L + 92, y + 22, `22px ${BODY}`, "#8A93A6");
+      text(e.after, L + 92, y + 52, `28px ${TITLE}`, "#3D6FB8");
+      text(`${e.name} · ${SIZES[e.group][it.size - 1]}`, L + 92, y + 80, `20px ${BODY}`, "#6B7890");
+      if (draw) for (let k = 0; k < 3; k++) {
+        ctx.beginPath(); ctx.arc(R - 50 + k * 22, y + 74, 7, 0, Math.PI * 2);
+        ctx.fillStyle = k < it.size ? "#6FA8F5" : "#fff"; ctx.fill();
+        ctx.strokeStyle = "#6FA8F5"; ctx.lineWidth = 2; ctx.stroke();
+      }
+      y += 104;
+    });
+    dash();
+    const row = (k, v, font) => {
+      text(k, L, y + 6, `22px ${BODY}`, "#6B7890");
+      ctx.font = font;
+      const lines = wrapText(ctx, v, w - 190);
+      lines.forEach((ln, i) => text(ln, L + 190, y + 6 + i * 36, font, "#2F3A4F"));
+      y += 22 + lines.length * 36;
+    };
+    row("세제", `${det.name} (${det.mood})`, `24px ${BODY}`);
+    row("코스", `${course.name} · ${courseTitle(r.items)}`, `24px ${BODY}`);
+    row("오늘의 작은 일", r.act, `28px ${TITLE}`);
+    y += 4; dash();
+    text("빨래방지기 몽이의 한마디", L, y + 6, `20px ${BODY}`, "#6B7890");
+    y += 46;
+    ctx.font = `30px ${TITLE}`;
+    wrapText(ctx, `“${r.words}”`, w - (r.stamp ? 140 : 0)).forEach((ln) => { text(ln, L, y, `30px ${TITLE}`, "#3D6FB8"); y += 42; });
+    if (r.stamp && draw) {
+      const sy = y - 70;
+      ctx.save(); ctx.translate(R - 60, sy); ctx.rotate(-0.25);
+      ctx.strokeStyle = "#E88AA6"; ctx.fillStyle = "rgba(255,240,245,.6)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = `22px ${TITLE}`; ctx.fillStyle = "#E88AA6"; ctx.textAlign = "center";
+      wrapText(ctx, r.stamp, 86).forEach((ln, i, a) => ctx.fillText(ln, 0, 8 + (i - (a.length - 1) / 2) * 26));
+      ctx.restore();
+    }
+    y += 20;
+    text("또 만나요 ☁", W / 2, y, `22px ${BODY}`, "#6B7890", "center");
+    return y + 50;
+  };
+
+  const H = layout(false) + 40;
+  canvas.width = W; canvas.height = H;
+  ctx.fillStyle = "#EEF5FF"; ctx.fillRect(0, 0, W, H);
+  // 영수증 종이 (아래는 동글동글)
+  const top = 40, bottom = H - 40;
+  ctx.save();
+  ctx.shadowColor = "rgba(61,111,184,.18)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = "#FFFBF3";
+  ctx.beginPath();
+  ctx.moveTo(X, top + 10); ctx.quadraticCurveTo(X, top, X + 10, top); ctx.lineTo(X + RW - 10, top); ctx.quadraticCurveTo(X + RW, top, X + RW, top + 10);
+  ctx.lineTo(X + RW, bottom);
+  for (let x = X + RW; x > X; x -= 20) ctx.arc(x - 10, bottom, 10, 0, Math.PI, false);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  layout(true);
+  return new Promise((res) => canvas.toBlob(res, "image/png"));
+}
+
+async function saveImage(r) {
+  toast("이미지를 만드는 중이에요…");
+  const blob = await receiptPNG(r);
+  if (!blob) { toast("이미지를 만들지 못했어요."); return; }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mind-receipt-${String(r.no).padStart(4, "0")}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast("이미지로 저장했어요");
+}
+
+// 보내기 팝업이 어떤 확인증을 보내는지
+function sendTarget() {
+  const m = ui.modal;
+  return m.where === "archive" ? cur.priv.receipts[m.i] : sess().receipt;
+}
+
+function receiptFor(d) {
+  return d.where === "archive" ? cur.priv.receipts[Number(d.i)] : sess() && sess().receipt;
 }
 
 /* ───────────── 동작 ───────────── */
@@ -1088,13 +1463,99 @@ const ACTIONS = {
     saveDb();
     render();
   },
+  setStatus: ({ id }) => {
+    if (id) db.status[cur.pid] = { s: id, d: dayKey(Date.now()) };
+    else delete db.status[cur.pid];
+    saveDb();
+    render();
+  },
+  drinkSeen: ({ id }) => {
+    const m = db.mail.find((mm) => mm.id === id);
+    if (m) { m.drinkSeen = true; saveDb(); }
+    render();
+  },
+  inbox: () => { ui.screen = "inbox"; ui.tmp.letterId = null; render(); },
+  openLetter: ({ id }) => {
+    const m = db.mail.find((mm) => mm.id === id);
+    if (!m) return;
+    if (!m.read) { m.read = true; saveDb(); }
+    ui.tmp.letterId = id;
+    ui.screen = "letter";
+    render();
+  },
+  giveDrink: ({ id }) => {
+    const m = db.mail.find((mm) => mm.id === ui.tmp.letterId);
+    if (!m || m.drink) return;
+    m.drink = id; m.drinkAt = Date.now(); m.drinkSeen = false;
+    saveDb();
+    Sound.chime();
+    toast(`${eul(DRINK[id].name)} 건넸어요`);
+    render();
+  },
+  openSend: (d) => {
+    ui.modal = { type: "send", where: d.where, i: d.where === "archive" ? Number(d.i) : null, to: [], tag: null };
+    render();
+  },
+  sendTo: ({ id }) => {
+    const m = ui.modal;
+    m.to = m.to.includes(id) ? m.to.filter((x) => x !== id) : [...m.to, id];
+    render();
+  },
+  sendTag: ({ id }) => { ui.modal.tag = ui.modal.tag === id ? null : id; render(); },
+  closeSend: () => { const m = ui.modal; ui.modal = m.where === "archive" ? { type: "receipt", i: m.i } : null; render(); },
+  sendGo: () => {
+    const m = ui.modal, r = sendTarget();
+    if (!r || !m.to.length) return;
+    r.sent = r.sent || [];
+    const { memo, sent, ...shared } = r; // '나만 보는 한 줄'과 보낸 기록은 빼고 보내요
+    m.to.forEach((to) => {
+      const id = rid();
+      db.mail.push({ id, from: cur.pid, to, at: Date.now(), receipt: JSON.parse(JSON.stringify(shared)), tag: m.tag, read: false, drink: null, drinkAt: null, drinkSeen: false });
+      r.sent.push({ to, tag: m.tag, id });
+    });
+    saveDb();
+    savePriv();
+    Sound.chime();
+    toast(`${m.to.map((to) => ege(pname(to))).join(", ")} 보냈어요 💌`);
+    ui.modal = m.where === "archive" ? { type: "receipt", i: m.i } : null;
+    render();
+  },
+  saveImage: (d) => { const r = receiptFor(d); if (r) saveImage(r); },
+  archTab: ({ id }) => { ui.tmp.archTab = id; render(); },
+  calMove: ({ d }) => {
+    const now = new Date();
+    const cm = ui.tmp.calMonth || { y: now.getFullYear(), m: now.getMonth() };
+    const t = new Date(cm.y, cm.m + Number(d), 1);
+    ui.tmp.calMonth = { y: t.getFullYear(), m: t.getMonth() };
+    render();
+  },
+  export: async () => {
+    await saveChain;
+    const blob = new Blob([JSON.stringify(db, null, 1)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mind-laundry-${dayKey(Date.now())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("파일로 내보냈어요");
+  },
   askWipe: ({ id }) => {
     const p = profile(id);
     ui.modal = {
       type: "confirm",
-      text: `<b>${esc(p.name)}</b>의 기록을 모두 지울까요?<br>확인증, 하던 빨래, 그림 비밀번호가 사라지고 되돌릴 수 없어요.`,
+      text: `<b>${esc(p.name)}</b>의 기록을 모두 지울까요?<br>확인증, 하던 빨래, 받은 편지, 그림 비밀번호가 사라지고 되돌릴 수 없어요.`,
       yes: "지우기",
-      run: () => { delete db.vault[id]; saveDb(); toast(`${p.name}의 기록을 지웠어요`); render(); }
+      run: () => {
+        delete db.vault[id];
+        delete db.status[id];
+        db.mail = db.mail.filter((m) => m.to !== id); // 그 사람이 받은 편지함도 비워요
+        saveDb();
+        toast(`${p.name}의 기록을 지웠어요`);
+        render();
+      }
     };
     render();
   }
@@ -1131,6 +1592,25 @@ app.addEventListener("change", (ev) => {
     if (el.dataset.setting === "sound" && el.checked) Sound.chime();
     render();
   } else if (el.dataset.input === "name") render();
+  else if (el.dataset.input === "import" && el.files && el.files[0]) {
+    const file = el.files[0];
+    el.value = "";
+    file.text().then((txt) => {
+      let d;
+      try { d = JSON.parse(txt); } catch (e) { d = null; }
+      if (!d || d.v !== 1 || !Array.isArray(d.profiles) || !d.profiles.every((p) => p && p.id && p.name) || typeof d.vault !== "object") {
+        toast("마음 빨래방 파일이 아니에요.");
+        return;
+      }
+      ui.modal = {
+        type: "confirm",
+        text: "가져오면 지금 이 기기의 기록이 <b>모두 파일 내용으로 바뀌어요.</b><br>계속할까요?",
+        yes: "가져오기",
+        run: () => { db = normalizeDb(d); saveDb(); leaveProfile(); toast("기록을 가져왔어요"); }
+      };
+      render();
+    });
+  }
 });
 
 document.addEventListener("keydown", (ev) => {

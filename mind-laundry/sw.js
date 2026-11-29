@@ -1,7 +1,7 @@
 // 마음 빨래방 오프라인 지원
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 기록은 localStorage에만 있고, 이 서비스 워커는 앱 파일만 저장해요.
-const CACHE = "mind-laundry-v1";
+const CACHE = "mind-laundry-v2";
 const FILES = [
   "./",
   "./index.html",

@@ -129,3 +129,33 @@ const DEFAULT_PROFILES = [
 
 // 특별한 날 도장
 const STAMPS = { 1: "첫 빨래", 10: "10번째 빨래", 30: "30번째 빨래", 50: "50번째 빨래", 100: "100번째 빨래" };
+
+// ───── 2차: 가족 기능 ─────
+
+// 편지에 붙이는 말
+const MAIL_TAGS = [
+  { id: "talk", text: "말 걸어줘", icon: "💬" },
+  { id: "know", text: "그냥 알고만 있어줘", icon: "🤍" }
+];
+
+// 답장 대신 건네는 음료
+const DRINKS = [
+  { id: "cocoa", name: "코코아", icon: "🍫", color: "#C9A28C", band: "#8E6450" },
+  { id: "milk", name: "우유", icon: "🥛", color: "#EEF4FB", band: "#6FA8F5" },
+  { id: "barley", name: "보리차", icon: "🌾", color: "#EBCB92", band: "#B98C45" },
+  { id: "lemonade", name: "레모네이드", icon: "🍋", color: "#FFE58C", band: "#E3B535" }
+];
+
+// 오늘의 상태 (이름표 색)
+const STATUSES = [
+  { id: "talk", text: "말 걸어줘", icon: "💬" },
+  { id: "quiet", text: "오늘은 그냥 둬줘", icon: "🌫️" }
+];
+
+// 조용한 안전장치와 하루 판 수 안내
+const CARE = {
+  done: "오늘 빨래 끝! 내일 또 와.",
+  again: "오늘 빨래는 벌써 했어. 한 번 더 해도 괜찮아.",
+  many: { kid: "오늘은 빨래가 많은 날이네. 엄마나 아빠랑 잠깐 이야기해 볼래?", adult: "오늘은 빨래가 많은 날이네. 가족이랑 잠깐 이야기해 볼래?" },
+  heavy: { kid: "이런 날이 계속되면 믿는 어른한테 한 번 말해 봐도 좋아.", adult: "이런 날이 계속되면 믿는 사람한테 한 번 말해 봐도 좋아." }
+};
