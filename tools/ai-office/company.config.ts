@@ -69,8 +69,19 @@ export const REFERENCES = {
   수학분석: { name: "초4 수학 진도 분석 (Claude 문서)", href: "https://claude.ai/artifact/JyB969MtQu9ixJRPSWRcGx" },
 } as const;
 
-/** "일 시키기" 창에서 복사한 뒤 여는 주소 */
-export const CLAUDE_LINK = "https://claude.ai/new";
+/** "일 시키기" 창에서 복사한 뒤 여는 주소 — 결과물을 모아 두는 Claude 프로젝트 "AI Office 결과물" */
+export const CLAUDE_LINK = "https://claude.ai/project/01a22710-c16d-7516-b870-3c226871f89a";
+/** "Claude 열기" 버튼과 참고 자료 목록에 보이는 이름 */
+export const CLAUDE_LINK_NAME = "AI Office 결과물 프로젝트";
+
+/**
+ * 모든 요청문 끝에 자동으로 붙는 글. {팀}, {날짜} 자리가 채워져요.
+ * 결과물이 프로젝트 안에서 팀별로 구분되게 제목 규칙을 알려줘요.
+ */
+export const ORDER_FOOTER = `
+결과물 정리 규칙
+- 이 대화와 결과물(문서·슬라이드·학습지·툴)의 제목은 "[{팀}] {날짜} · 내용 요약" 형식으로 붙여줘.
+- 파일이 여러 개면 모두 같은 [{팀}] 머리말을 붙여줘.`;
 
 export type Department = {
   id: string;

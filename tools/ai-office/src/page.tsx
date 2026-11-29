@@ -9,9 +9,11 @@ import { DEPT_ROOMS } from "./game/world";
 import {
   APPROVAL,
   CLAUDE_LINK,
+  CLAUDE_LINK_NAME,
   COMPANY,
   DEPARTMENTS,
   DIVISIONS,
+  ORDER_FOOTER,
   OUTPUTS,
   REFERENCES,
   STORAGE_LINK,
@@ -34,18 +36,20 @@ const referenceRows = [
   ...Object.values(REFERENCES)
     .filter((ref) => ref.href)
     .map((ref) => ({ name: ref.name, status: "열기", tone: "yellow", href: ref.href })),
-  { name: "Claude 열기", status: "새 대화", tone: "lav", href: CLAUDE_LINK },
+  { name: CLAUDE_LINK_NAME, status: "열기", tone: "lav", href: CLAUDE_LINK },
 ];
 
 /** 부서 구분 순서 (수업 → 홈스쿨링 → 비서실) */
 const DIVISION_ORDER: DivisionId[] = ["class", "home", "shared"];
 const STAFF_COUNT = STAFF.length;
 
-/** 요청문의 {요청}, {수학관리표} 같은 자리를 채운다 */
-function fillOrder(template: string, request: string) {
+/** 요청문의 {요청}, {수학관리표}, {팀}, {날짜} 같은 자리를 채운다 */
+function fillOrder(template: string, request: string, team: string) {
   const refs = REFERENCES as Record<string, { name: string; href: string }>;
-  return template.replace(/\{([^}]+)\}/g, (all, key: string) => {
+  return (template + "\n" + ORDER_FOOTER).replace(/\{([^}]+)\}/g, (all, key: string) => {
     if (key === "요청") return request.trim() || "(여기에 요청 내용을 적어주세요)";
+    if (key === "팀") return team;
+    if (key === "날짜") return todayText();
     const ref = refs[key];
     if (!ref) return all;
     return ref.href ? `${ref.name} ${ref.href}` : `${ref.name} (링크 없음 — 내용을 직접 붙여넣을게)`;
@@ -478,7 +482,7 @@ function OrderModal({ deptId, onClose, onToast }: { deptId: string; onClose: () 
   const [request, setRequest] = useState("");
   const [copied, setCopied] = useState(false);
   if (!dept) return null;
-  const prompt = fillOrder(dept.order, request);
+  const prompt = fillOrder(dept.order, request, dept.name);
 
   const copy = async () => {
     const ok = await copyText(prompt);
@@ -539,13 +543,13 @@ function OrderModal({ deptId, onClose, onToast }: { deptId: string; onClose: () 
               {copied ? "✅ 복사됨" : "📋 요청문 복사"}
             </button>
             <a className="btn btn-ghost" href={CLAUDE_LINK} target="_blank" rel="noreferrer">
-              Claude 열기 ↗
+              {CLAUDE_LINK_NAME} 열기 ↗
             </a>
             <button className="text-button" onClick={onClose}>
               닫기
             </button>
           </div>
-          <p className="order-tip">① 할 일 적기 → ② 요청문 복사 → ③ Claude 열어서 붙여넣기. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
+          <p className="order-tip">① 할 일 적기 → ② 요청문 복사 → ③ 프로젝트 열어서 새 대화에 붙여넣기. 결과물은 그 프로젝트에 [{dept.name}] 제목으로 모여요. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
         </div>
       </section>
     </div>
