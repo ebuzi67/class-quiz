@@ -165,3 +165,10 @@ body.sheet-open .hud.bc { opacity: 0; pointer-events: none; }
 
 .chip-mini.practice i { background: #F2C14E; }
 .chip-mini.offline i { background: #E05A4F; }
+
+/* 처음 안내 카드의 걷는 법 한 줄 */
+.walk-tip { text-align: center; font-size: calc(var(--fs) - 1px); color: var(--ink); background: #fff; border: 1px dashed var(--cream-line); border-radius: 10px; padding: 8px 10px; margin: 0 0 12px; }
+
+/* 누른 채 끌어서 걷기: 손가락 아래 동그라미 */
+.drag-stick { position: fixed; z-index: 12; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); background: rgba(27, 35, 66, .18); pointer-events: none; }
+.drag-stick i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(255, 255, 255, .85); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }

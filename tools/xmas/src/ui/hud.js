@@ -168,6 +168,7 @@ export class Hud {
         h('div.step', {}, h('span.n', {}, '1'), h('div', {}, h('b', {}, '가게에서 선물 담기'), h('span', {}, '가게 3곳에서 마음에 드는 선물을 바구니에 담아요'))),
         h('div.step', {}, h('span.n', {}, '2'), h('div', {}, h('b', {}, '포장하고 편지 쓰기'), h('span', {}, '산타우체국에서 포장지를 고르고 편지를 써요'))),
         h('div.step', {}, h('span.n', {}, '3'), h('div', {}, h('b', {}, '우체통에 넣기'), h('span', {}, '선물이 트리 아래로 가요. 선생님이 열어 줄 때까지 기다려요')))),
+      h('p.walk-tip', {}, '🚶 노트북은 방향키, 태블릿은 터치로 걸어요'),
       h('button.cta', { onclick: () => { this.guide.close(); if (first) { state.guideSeen = true; save(); } } }, first ? '시작하기' : '알겠어요'));
     this.guide.open();
   }

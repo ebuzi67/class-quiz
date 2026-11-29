@@ -17,3 +17,19 @@ describe('걷기 충돌', () => {
     expect(Math.hypot(p.x, p.z + 2)).toBeLessThanOrEqual(LAYOUT.walkRadius + 0.01);
   });
 });
+
+import { keysToDir } from '../src/world/walk.js';
+describe('키보드 방향', () => {
+  it('↑는 화면 위쪽(−z), →는 화면 오른쪽(+x)', () => {
+    expect(keysToDir(['ArrowUp'])).toEqual({ x: 0, z: -1 });
+    expect(keysToDir(['KeyD'])).toEqual({ x: 1, z: 0 });
+  });
+  it('두 키를 같이 누르면 대각선(빠르기는 같게)', () => {
+    const d = keysToDir(['ArrowUp', 'ArrowRight']);
+    expect(d.x).toBeCloseTo(Math.SQRT1_2);
+    expect(d.z).toBeCloseTo(-Math.SQRT1_2);
+  });
+  it('반대 방향을 같이 누르면 멈춰요', () => {
+    expect(keysToDir(['KeyA', 'KeyD'])).toBeNull();
+  });
+});
