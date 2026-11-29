@@ -12,18 +12,18 @@ const { chromium } = require('playwright');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForTimeout(1200);
-  await page.click('text=마을로 들어가기');
+  // ?skip 이면 입장 화면 없이 바로 마을이에요 (입장 순서는 e2e/practice.cjs에서 점검)
   await page.waitForSelector('.sheet.open >> text=시작하기', { timeout: 8000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${outDir}/m3-guide.png` });
   ok(true, '처음 안내 카드가 떠요');
   await page.click('text=시작하기');
   await page.waitForTimeout(600);
-  ok(await page.isVisible('.hud.bc .action'), '하단 행동 버튼이 보여요: ' + await page.textContent('.hud.bc .action'));
+  ok(await page.isVisible('.hud.bc .action:not(.second)'), '하단 행동 버튼이 보여요: ' + await page.textContent('.hud.bc .action:not(.second)'));
   await page.screenshot({ path: `${outDir}/m3-hud.png` });
 
   // 가게 패널
-  await page.click('.hud.bc .action', { force: true });
+  await page.click('.hud.bc .action:not(.second)', { force: true });
   await page.waitForSelector('.sheet.shop.open');
   await page.waitForTimeout(500);
   ok((await page.textContent('.hud.tl')).includes('도장 1/4'), '가게 도장 1/4');
@@ -49,11 +49,15 @@ const { chromium } = require('playwright');
   await page.click('.sheet.shop >> text=털실 가게');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${outDir}/m3-shop-yarn.png` });
-  await page.click('.sheet.shop .cta'); // 우체국으로 포장하러 가기
-  await page.waitForTimeout(700);
+  await page.click('.sheet.shop .cta'); // 우체국으로 포장하러 가기 → 우체국 안으로 바로 들어가요
+  await page.waitForSelector('.sheet.post.open', { timeout: 8000 });
+  ok(await page.evaluate(() => window.__xmas.place === 'post'), '가게에서 우체국 안으로 바로 들어가요');
+  await page.click('.sheet.post .x');
+  await page.click('.hud.bc .action.second', { force: true }); // 🚪 마을로 나가기
+  await page.waitForTimeout(900);
   const p = await page.evaluate(() => [window.__xmas.me.group.position.x, window.__xmas.me.group.position.z]);
-  ok(Math.abs(p[0] + 13.2) < 1 && Math.abs(p[1] - 6) < 1, '우체국 앞으로 이동 ' + p.map((v) => v.toFixed(1)));
-  ok((await page.textContent('.hud.bc .action')).includes('우체국'), '하단 버튼: ' + await page.textContent('.hud.bc .action'));
+  ok(Math.abs(p[0] + 13.2) < 1 && Math.abs(p[1] - 6) < 1, '나오면 우체국 앞 ' + p.map((v) => v.toFixed(1)));
+  ok((await page.textContent('.hud.bc .action:not(.second)')).includes('우체국'), '하단 버튼: ' + await page.textContent('.hud.bc .action:not(.second)'));
 
   // 바로가기 → 트리 → 종
   await page.click('[aria-label="바로가기"]');
@@ -61,8 +65,8 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(500);
   await page.evaluate(() => window.__xmas.walker.warp(-4.2, 3.0));
   await page.waitForTimeout(500);
-  ok((await page.textContent('.hud.bc .action')).includes('종'), '종 근처: ' + await page.textContent('.hud.bc .action'));
-  await page.click('.hud.bc .action', { force: true });
+  ok((await page.textContent('.hud.bc .action:not(.second)')).includes('종'), '종 근처: ' + await page.textContent('.hud.bc .action:not(.second)'));
+  await page.click('.hud.bc .action:not(.second)', { force: true });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${outDir}/m3-bell.png` });
   // 감정 표현
@@ -78,7 +82,7 @@ const { chromium } = require('playwright');
   await page.screenshot({ path: `${outDir}/m3-menu.png` });
   await page.click('.sheet.open .cta');
   await page.waitForTimeout(400);
-  await page.click('.hud.bc .action', { force: true }).catch(() => {});
+  await page.click('.hud.bc .action:not(.second)', { force: true }).catch(() => {});
   await page.evaluate(() => window.__xmas.shop.open('toy'));
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${outDir}/m3-shop-easy.png` });

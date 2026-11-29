@@ -1,4 +1,4 @@
-// 학생 화면(마을). 마일스톤 4: 3D 마을 + 입장 화면 + HUD + 가게 패널 + 산타우체국(포장·편지·보내기).
+// 학생 화면(마을): 입장(코드·이름·색) → 3D 마을 + 친구들 실시간 + 가게 + 산타우체국 → 트리 아래 선물.
 import * as THREE from 'three';
 import './ui/fonts.css';
 import './ui/tokens.css';
@@ -14,7 +14,10 @@ import { Snowman } from './world/character.js';
 import { TapToWalk, Walker } from './world/walk.js';
 import { Hud } from './ui/hud.js';
 import { ShopPanel } from './ui/shop.js';
-import { showEntry } from './ui/entry.js';
+import { showJoin } from './ui/join.js';
+import { Others } from './world/others.js';
+import { connect, isPractice } from './net/connect.js';
+import * as net from './net/classroom.js';
 import { PostPanel } from './ui/post.js';
 import { buildPostOffice } from './world/postoffice.js';
 import { h } from './ui/dom.js';
@@ -23,7 +26,11 @@ import { state, stamp } from './state.js';
 import { sfx } from './sound/sfx.js';
 
 const params = new URLSearchParams(location.search);
-const ME = { name: params.get('name') || '은은한 눈송이', hat: '#9AA6C8', scarf: '#2F5DA8' };
+// 나: 입장할 때 이름과 색이 정해져요. ?skip은 네트워크 없이 혼자 시험하는 모드(테스트용)
+const SOLO = params.has('skip');
+const ME = { name: params.get('name') || '은은한 눈송이', hat: '#9AA6C8', scarf: '#2F5DA8', sid: null, code: null };
+let db = null;
+const room = { roster: {}, looks: {}, meta: {}, gifts: {} };
 
 document.documentElement.dataset.easy = state.settings.easy ? '1' : '0';
 
@@ -33,11 +40,28 @@ const village = buildVillage(scene, { shadows: !stage.low });
 const snow = createSnow(1600);
 scene.add(snow.object);
 
-const me = new Snowman({ name: ME.name, hat: ME.hat, scarf: ME.scarf, shadow: !stage.low });
+let me = new Snowman({ name: ME.name, hat: ME.hat, scarf: ME.scarf, shadow: !stage.low });
 me.setPosition(LAYOUT.spawn.x, LAYOUT.spawn.z);
 me.heading = 0; // 처음엔 화면(카메라) 쪽을 봐요
 scene.add(me.group);
 const walker = new Walker(me, village.colliders);
+/** 입장해서 이름·색이 정해지면 내 눈사람을 새로 만들어요 */
+function setMe(name, look) {
+  Object.assign(ME, { name, hat: look.hat, scarf: look.scarf });
+  const pos = me.group.position.clone();
+  scene.remove(me.group);
+  me = new Snowman({ name, hat: look.hat, scarf: look.scarf, shadow: !stage.low });
+  me.setPosition(pos.x, pos.z);
+  scene.add(me.group);
+  walker.s = me;
+  hud.setMe(ME);
+}
+
+// 같은 반 친구들
+const others = new Others(scene, {
+  shadows: false,
+  onEmote: (sid, e, group) => place === 'village' && hud.bubble(e, () => screenOf(group, 2.9)),
+});
 
 const rig = new CameraRig(camera, scene);
 rig.target.copy(me.group.position);
@@ -59,7 +83,7 @@ setLight(stage.low || state.settings.light);
 const hud = new Hud({
   me: ME,
   onWarp: (k) => warp(k),
-  onEmote: (e) => hud.bubble(e, () => screenOf(me.group, 2.9)),
+  onEmote: (e) => { hud.bubble(e, () => screenOf(me.group, 2.9)); emote = e; emoteCount++; lastSent = 0; },
   onAction: (k) => doAction(k),
   onSettings: (key, on) => {
     if (key === 'sound') sfx.setEnabled(on);
@@ -68,16 +92,29 @@ const hud = new Hud({
   },
 });
 const shop = new ShopPanel({ onGoPost: () => enterPost() });
+// 받을 수 있는 친구 목록 (나와 결석한 친구는 빼요)
+function friends() {
+  if (SOLO) return [['d1', '김하늘'], ['d2', '이바다'], ['d3', '박서준']].map(([sid, name]) => ({ sid, name }));
+  return Object.entries(room.roster)
+    .filter(([sid, r]) => sid !== ME.sid && !r.absent)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([sid, r]) => ({ sid, name: r.name, color: room.looks[sid]?.scarf }));
+}
+const nameOf = (sid) => room.roster[sid]?.name || friends().find((f) => f.sid === sid)?.name || '친구';
 const post = new PostPanel({
   me: ME,
+  friends,
   onGoShop: () => { exitPost(); setTimeout(() => warp('shop'), 350); },
   onToast: (...a) => hud.toast(...a),
-  onSent: (gift) => village.addGift(gift),
+  onSent: (gift) => {
+    if (SOLO || !db) village.addGift({ ...gift, label: nameOf(gift.to) });
+    else net.sendGift(db, ME.code, ME.sid, gift).catch((e) => { console.warn(e); hud.toast('⚠️', '보내기를 다시 시도할게요', '인터넷이 돌아오면 자동으로 보내져요'); });
+  },
 });
 post.onExit = () => exitPost('tree'); // 보낸 뒤에는 트리 앞으로 가서 내 선물 상자를 봐요
 
-// 이미 보낸 선물은 처음부터 트리 아래에 놓여 있어요
-for (const g of state.sent) village.addGift(g, { animate: false });
+// 혼자 시험 모드에서는 이 기기에서 보낸 선물을 트리 아래에 놓아요
+if (SOLO) for (const g of state.sent) village.addGift({ ...g, label: nameOf(g.to) }, { animate: false });
 
 // ── 산타우체국 실내 (처음 들어갈 때 만들어요)
 let place = 'village';
@@ -203,6 +240,34 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 window.addEventListener('resize', () => office?.fit(camera.aspect));
 
+// ── 실시간: 내 위치를 친구들에게 보내고(초당 약 6번, 움직일 때만), 친구들 소식을 받아요
+let emote = '', emoteCount = 0, lastSent = 0, lastKey = '', heartbeat = 0;
+function sendPresence(now) {
+  if (!db || !ME.sid) return;
+  const p = me.group.position;
+  const key = `${p.x.toFixed(2)},${p.z.toFixed(2)},${me.heading.toFixed(2)},${place},${emoteCount}`;
+  if (now - lastSent < 160) return;
+  if (key === lastKey && now - heartbeat < 8000) return;
+  lastSent = now;
+  heartbeat = now;
+  lastKey = key;
+  net.setPresence(db, ME.code, ME.sid, {
+    x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +me.heading.toFixed(2), p: place === 'post' ? 'p' : 'v', e: emote, et: emoteCount,
+  }).catch(() => {});
+}
+
+function subscribeRoom() {
+  const c = net.cls(ME.code);
+  db.on(`${c}/roster`, (v) => { room.roster = v || {}; others.setRoster(room.roster); });
+  db.on(`${c}/looks`, (v) => { room.looks = v || {}; others.setLooks(room.looks); });
+  db.on(`${c}/meta`, (v) => { room.meta = v || {}; });
+  db.on(`${c}/presence`, (v) => { others.sync(v); hud.setPeople(1 + others.count()); });
+  db.on(`${c}/gifts`, (v) => { room.gifts = v || {}; village.syncGifts(room.gifts, nameOf); });
+  db.onDisconnectRemove(`${c}/presence/${ME.sid}`);
+  // 다시 연결되면 연결이 끊길 때 지우기를 다시 걸어요
+  db.onConnected((on) => { if (on) db.onDisconnectRemove(`${c}/presence/${ME.sid}`); hud.setOnline?.(on); });
+}
+
 // ── 입장 화면 → 마을
 let entered = false;
 function enter() {
@@ -213,13 +278,34 @@ function enter() {
   if (state.settings.sound) sfx.setEnabled(true);
   if (!state.guideSeen) setTimeout(() => hud.openGuide(true), 900);
 }
-if (params.has('skip')) {
+if (SOLO) {
   rig.setView('follow', true);
   enter();
 } else {
   rig.setView('overview', true);
   tap.enabled = false;
-  showEntry({ me: ME, onEnter: enter });
+  connect().then((d) => {
+    db = d;
+    hud.setPractice(isPractice());
+    showJoin({
+      db,
+      practice: isPractice(),
+      initialCode: (params.get('c') || '').replace(/\D/g, '').slice(0, 4) || null,
+      onJoined: ({ code, sid, name, look, info }) => {
+        Object.assign(ME, { code, sid });
+        room.roster = info.roster;
+        room.meta = info.meta;
+        others.mySid = sid;
+        setMe(name, look);
+        if (info.meta.easy && localStorage.getItem('xmas-easy-set') == null) document.documentElement.dataset.easy = '1';
+        subscribeRoom();
+        enter();
+      },
+    });
+  }).catch((e) => {
+    console.error(e);
+    document.body.append(h('div.entry.ui', {}, h('div.card-in', {}, h('div.eyebrow', {}, 'Connection'), h('div.lead', {}, '마을에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'), h('button.cta', { onclick: () => location.reload() }, '새로고침'))));
+  });
 }
 if (params.get('view') === 'overview') rig.setView('overview', true);
 
@@ -236,6 +322,8 @@ function frame() {
   const t = clock.elapsedTime;
   walker.update(dt);
   me.update(dt);
+  others.update(dt);
+  if (entered) sendPresence(performance.now());
   rig.target.copy(me.group.position);
   rig.update(dt);
   village.update(t);
@@ -258,4 +346,4 @@ function frame() {
 requestAnimationFrame(frame);
 
 // 테스트용으로 밖에서 볼 수 있게
-window.__xmas = { me, walker, rig, renderer, village, scene, hud, shop, post, state, enterPost, exitPost, get place() { return place; } };
+window.__xmas = { get me() { return me; }, walker, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };

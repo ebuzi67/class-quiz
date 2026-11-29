@@ -275,8 +275,9 @@ export function buildVillage(scene, { shadows = true } = {}) {
     const m = new THREE.Mesh(M.giftBoxGeometry(wrapById(g.wrap).base, ribbonById(g.ribbon).color, size), flatMat);
     m.castShadow = false;
     box.add(m);
-    if (g.to) {
-      const tag = pillLabel(`${g.to}에게`, { bg: '#FBF6EC', fg: '#2A2420', height: 0.017, bold: 700 });
+    const label = g.label ?? g.to;
+    if (label) {
+      const tag = pillLabel(`${label}에게`, { bg: '#FBF6EC', fg: '#2A2420', height: 0.017, bold: 700 });
       tag.position.y = size + 0.45;
       box.add(tag);
     }
@@ -293,11 +294,24 @@ export function buildVillage(scene, { shadows = true } = {}) {
     }
   });
 
+  // 서버의 선물 목록과 맞춰요: 새 상자는 떨어뜨리고, 없어진 상자는 치워요
+  const giftBoxes = new Map();
+  let firstSync = true;
+  function syncGifts(gifts, nameOf) {
+    const ids = new Set(Object.keys(gifts || {}));
+    for (const [id, box] of giftBoxes) if (!ids.has(id)) { sentGroup.remove(box); giftBoxes.delete(id); }
+    const fresh = Object.entries(gifts || {}).filter(([id]) => !giftBoxes.has(id)).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    for (const [id, g] of fresh) giftBoxes.set(id, addGift({ ...g, items: { length: g.n || 1 }, label: nameOf(g.to) }, { animate: !firstSync }));
+    firstSync = false;
+  }
+
   return {
     root,
     colliders,
     tree,
     addGift,
+    syncGifts,
+    giftCount: () => sentGroup.children.length,
     ringBell() { bellAt = now; },
     update(t) {
       for (const f of animated) f(t);

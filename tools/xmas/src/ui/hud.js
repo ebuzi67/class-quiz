@@ -69,11 +69,28 @@ export class Hud {
 
   show() { this.root.classList.remove('hidden'); }
 
+  setMe(me) {
+    const av = this.root.querySelector('.avatar');
+    av.innerHTML = avatarSvg(me.hat, me.scarf);
+    av.title = me.name;
+  }
+
+  /** 연습 모드 표시 */
+  setPractice(on) {
+    this.practice = on;
+    this.peopleEl.parentElement.classList.toggle('practice', !!on);
+    this.peopleEl.parentElement.title = on ? '연습 모드: 이 기기 안에서만 함께 써요' : '';
+  }
+
+  setOnline(on) {
+    this.peopleEl.parentElement.classList.toggle('offline', !on);
+  }
+
   refresh() {
     this.stampEl.textContent = `도장 ${stampCount()}/4`;
   }
 
-  setPeople(n) { this.peopleEl.textContent = `우리 반 · ${n}명`; }
+  setPeople(n) { this.peopleEl.textContent = `${this.practice ? '연습 · ' : '우리 반 · '}${n}명`; }
 
   /** 하단 가운데 버튼 바꾸기 (key: 어떤 행동인지, label: 글자) */
   setAction(key, label, red = false) {
@@ -160,6 +177,7 @@ export class Hud {
       const sw = h('button.switch', { role: 'switch', 'aria-checked': String(!!state.settings[key]), 'aria-label': title });
       sw.onclick = () => {
         state.settings[key] = !state.settings[key];
+        if (key === 'easy') try { localStorage.setItem('xmas-easy-set', '1'); } catch { /* */ }
         sw.setAttribute('aria-checked', String(state.settings[key]));
         save();
         this.onSettings?.(key, state.settings[key]);

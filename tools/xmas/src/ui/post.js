@@ -11,8 +11,10 @@ import { sfx } from '../sound/sfx.js';
 const byId = (list, id) => list.find((x) => x.id === id) || list[0];
 
 export class PostPanel {
-  constructor({ me, onSent, onGoShop, onToast }) {
+  constructor({ me, friends, onSent, onGoShop, onToast }) {
     this.me = me;
+    this.friends = friends || (() => []); // [{ sid, name, color, star }] 받을 수 있는 친구
+    this.nameOf = (sid) => this.friends().find((f) => f.sid === sid)?.name || sid;
     this.onSent = onSent;
     this.onGoShop = onGoShop;
     this.onToast = onToast;
@@ -141,9 +143,15 @@ export class PostPanel {
       },
     })));
 
-    // 받는 친구: 마일스톤 6에서 반 명단·배정(무작위/마니또/직접 선택)으로 바뀌어요
-    const to = h('input.text-input', { value: d.to, placeholder: '받는 친구 이름', maxlength: '20', 'aria-label': '받는 친구' });
-    to.addEventListener('input', () => saveDraft({ to: to.value }));
+    // 받는 친구: 반 친구 중에서 골라요 (마일스톤 6에서 무작위·마니또 배정과 보호 장치가 붙어요)
+    const to = h('div.friend-grid', { role: 'radiogroup', 'aria-label': '받는 친구' }, this.friends().map((f) => h(`button.friend-btn${d.to === f.sid ? '.on' : ''}`, {
+      role: 'radio', 'aria-checked': String(d.to === f.sid), 'data-sid': f.sid,
+      onclick: (e) => {
+        saveDraft({ to: f.sid }); sfx.click();
+        to.querySelectorAll('.friend-btn').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
+      },
+    }, f.color ? h('i', { style: { background: f.color } }) : null, f.name)));
+    if (!this.friends().length) to.append(h('p.sub', {}, '아직 친구 명단이 없어요.'));
 
     return [
       ...sheetHead('Step 2 · Letter', '편지 한 장', '편지지와 글씨체를 골라 마음을 전해요'),
@@ -158,7 +166,7 @@ export class PostPanel {
         h('button.btn-line', { onclick: () => this.go(1) }, '이전'),
         h('button.cta', {
           onclick: () => {
-            if (!state.draft.to.trim()) { to.focus(); this.onToast?.('✏️', '받는 친구를 적어 주세요', '누구에게 보낼지 알려 줘요'); return; }
+            if (!this.friends().some((f) => f.sid === state.draft.to)) { to.scrollIntoView({ block: 'center' }); this.onToast?.('🎁', '받는 친구를 골라 주세요', '누구에게 보낼지 눌러 줘요'); return; }
             this.go(3);
           },
         }, '다음 · 확인하기')),
@@ -173,7 +181,7 @@ export class PostPanel {
       this.progress(),
       h('div.box-preview', { html: boxSvg(d.wrap, d.ribbon, { size: 96 }) }),
       h('div.item-chips', {}, state.basket.map((id) => h('span.item-chip', { html: giftSvg(id) + GIFTS[id].name }))),
-      h('div.to-line', {}, h('span', {}, d.to.trim()), '에게 보내요'),
+      h('div.to-line', {}, h('span', {}, this.nameOf(d.to)), '에게 보내요'),
       h('div.letter-card', { style: { ...paperStyle(paper), fontFamily: font.css } },
         d.text.trim() || '(편지 없이 선물만 보내요)',
         h('div.from', {}, `— ${this.me.name}`),
@@ -199,7 +207,7 @@ export class PostPanel {
       h('div.sent-done', {},
         h('div.big', {}, '📮'),
         h('h2.title', {}, '선물을 보냈어요!'),
-        h('p.sub', {}, `${g?.to || '친구'}에게 가는 선물이 트리 아래에서 기다려요. 선생님이 "선물 열기"를 누르면 열 수 있어요.`)),
+        h('p.sub', {}, `${g ? this.nameOf(g.to) : '친구'}에게 가는 선물이 트리 아래에서 기다려요. 선생님이 "선물 열기"를 누르면 열 수 있어요.`)),
       h('button.cta', { onclick: () => { this.sheet.close(true); this.onExit?.(); } }, '마을로 돌아가기'),
     ];
   }

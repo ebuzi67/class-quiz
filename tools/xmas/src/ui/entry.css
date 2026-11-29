@@ -23,3 +23,27 @@
 .entry .card-in .status { text-align: center; font-size: 11px; color: var(--ink-soft); margin: 2px 0 10px; }
 .entry .card-in .status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #5BD18B; margin-right: 5px; vertical-align: 1px; }
 .entry .card-in .fine { text-align: center; font-size: 10px; color: var(--ink-soft); margin: 8px 0 0; }
+
+/* 입장 순서(코드 → 이름 → 색) */
+.entry .card-in { max-height: calc(100dvh - 190px); overflow-y: auto; }
+.entry .card-in .eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.practice-tag { letter-spacing: 0; text-transform: none; font-size: 10px; font-weight: 700; color: #7A5A12; background: #FFF1C9; border: 1px solid #EBD59A; border-radius: 999px; padding: 1px 8px; }
+.code-input {
+  width: 100%; box-sizing: border-box; text-align: center; font: 700 34px/1 var(--font-body); letter-spacing: .5em; text-indent: .5em;
+  border: 1.5px solid var(--cream-line); border-radius: 14px; background: #fff; padding: 12px 0; margin: 4px 0 10px; color: var(--ink);
+}
+.code-input:focus { outline: 2px solid var(--accent-red); outline-offset: 1px; }
+.entry .err { font-size: 12px; color: var(--accent-red); background: #FDECEA; border-radius: 10px; padding: 7px 10px; margin: 0 0 10px; }
+.name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.name-btn { min-height: max(var(--tap), 44px); border-radius: 12px; border: 1px solid var(--cream-line); background: #fff; font-weight: 700; font-size: var(--fs); padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.name-btn:active { transform: scale(.97); }
+.name-btn.taken { background: #F2ECE2; color: #B4A895; }
+.name-btn.taken small { font-size: 9.5px; font-weight: 600; }
+.name-btn.mine { border-color: var(--accent-red); }
+.two-btn { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 8px; }
+.look-preview { display: grid; place-items: center; margin: 4px 0; }
+.look-preview svg { border-radius: 50%; box-shadow: var(--shadow-soft); }
+.color-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.color-dot { aspect-ratio: 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--cream-line); padding: 0; min-height: 30px; }
+.color-dot.on { box-shadow: 0 0 0 2.5px var(--ink); }
+:root[data-easy="1"] .color-dot { min-height: 44px; }

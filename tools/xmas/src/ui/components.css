@@ -162,3 +162,6 @@ body.sheet-open .hud.bc { opacity: 0; pointer-events: none; }
 /* 장면 바꿀 때 잠깐 어두워지는 막 */
 .fade { position: fixed; inset: 0; background: #121831; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .28s; }
 .fade.on { opacity: 1; pointer-events: auto; }
+
+.chip-mini.practice i { background: #F2C14E; }
+.chip-mini.offline i { background: #E05A4F; }

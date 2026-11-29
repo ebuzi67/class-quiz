@@ -39,14 +39,14 @@ const { chromium } = require('playwright');
   await page.click('[aria-label="봉인 스티커 별"]');
   await page.click('.sheet.post .cta'); // 받는 친구 없이 다음 → 막힘
   await page.waitForTimeout(300);
-  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === '받는 친구'), '받는 친구가 비면 다음으로 못 가요');
-  await page.fill('[aria-label="받는 친구"]', '김하늘');
+  ok((await page.textContent('.toast')).includes('받는 친구를 골라'), '받는 친구를 안 고르면 다음으로 못 가요');
+  await page.click('.friend-btn >> text=김하늘');
   await page.fill('[aria-label="편지 내용"]', '하늘아, 한 학기 동안 고마웠어!\n2학기에도 같이 놀자 :)');
   ok((await page.textContent('.count')).startsWith('29/200') || (await page.textContent('.count')).includes('/200'), '글자 수: ' + await page.textContent('.count'));
   await page.waitForTimeout(600);
   // 새로고침해도 쓰던 편지가 남아 있어요
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('xmas-state-v1')).draft);
-  ok(saved.text.includes('고마웠어') && saved.to === '김하늘' && saved.paper === 'snow', '쓰던 편지가 기기에 저장됨');
+  ok(saved.text.includes('고마웠어') && saved.to === 'd1' && saved.paper === 'snow', '쓰던 편지가 기기에 저장됨');
   await page.screenshot({ path: `${outDir}/m4-letter.png` });
   await page.evaluate(() => document.querySelector('.sheet.post').scrollTop = 9999);
   await page.waitForTimeout(200);
@@ -59,7 +59,7 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(500);
   ok((await page.textContent('.sheet.post')).includes('선물을 보냈어요'), '보내기 완료');
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem('xmas-state-v1')));
-  ok(st.basket.length === 0 && st.sent.length === 1 && st.sent[0].to === '김하늘', '바구니 비움 + 보낸 선물 저장');
+  ok(st.basket.length === 0 && st.sent.length === 1 && st.sent[0].to === 'd1', '바구니 비움 + 보낸 선물 저장');
   await page.screenshot({ path: `${outDir}/m4-sent.png` });
   await page.click('.sheet.post .cta >> text=마을로 돌아가기');
   await page.waitForTimeout(2500);
