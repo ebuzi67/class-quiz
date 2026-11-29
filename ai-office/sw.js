@@ -1,11 +1,11 @@
 // 나의 AI Office 오프라인 지원 (빌드할 때 자동으로 만들어져요. tools/ai-office/vite.config.ts)
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
-const CACHE = "ai-office-8dd3bde7";
+const CACHE = "ai-office-6fb78540";
 const FILES = [
   "./",
   "./index.html",
-  "./assets/index-CZZF31a4.css",
-  "./assets/index-CVXJhTXw.js",
+  "./assets/index-DKibZNrU.css",
+  "./assets/index-C7hnPhL0.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

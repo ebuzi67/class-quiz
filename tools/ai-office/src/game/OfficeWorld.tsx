@@ -7,6 +7,7 @@ import {
   CEO_ROOM,
   DEPT_ROOMS,
   ENTRANCE,
+  LOUNGE_ROOM,
   MEETING_ROOM,
   PROPS,
   ROOMS,
@@ -33,6 +34,35 @@ type Props = {
 };
 
 type Cam = { x: number; y: number; scale: number };
+
+/** 방 바로가기 — 비출 영역(칸 단위 상자) */
+type ViewBox = { id: string; label: string; x: number; y: number; w: number; h: number };
+
+function boxOf(rooms: { x: number; y: number; w: number; h: number }[], pad = 1.5) {
+  const x1 = Math.min(...rooms.map((r) => r.x)) - pad;
+  const y1 = Math.min(...rooms.map((r) => r.y)) - pad;
+  const x2 = Math.max(...rooms.map((r) => r.x + r.w)) + pad;
+  const y2 = Math.max(...rooms.map((r) => r.y + r.h)) + pad;
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
+/** 위쪽 바로가기 버튼: 전체 · 부서 2개 · 공용 방 3개 */
+const QUICK_VIEWS: ViewBox[] = [
+  ...(["class", "home"] as const).flatMap((div) => {
+    const rooms = DEPT_ROOMS.filter((room) => DEPT_BY_ID[room.id]?.division === div);
+    return rooms.length ? [{ id: div, label: `${DIVISIONS[div].icon} ${DIVISIONS[div].name}`, ...boxOf(rooms) }] : [];
+  }),
+  ...[CEO_ROOM, MEETING_ROOM, LOUNGE_ROOM].map((room) => ({ id: room.id, label: `${room.icon} ${room.name}`, ...boxOf([room]) })),
+];
+
+/** 팀 방 하나씩 */
+const ROOM_VIEWS: ViewBox[] = DEPT_ROOMS.map((room) => ({
+  id: room.id,
+  label: `${room.icon} ${room.name}`,
+  ...boxOf([room], 1.2),
+}));
+
+const ALL_VIEWS = new Map([...QUICK_VIEWS, ...ROOM_VIEWS].map((view) => [view.id, view]));
 
 /** 바닥 구역: 같은 부서(수업 / 홈스쿨링) 방들을 감싸는 상자 */
 const ZONES = (["class", "home"] as const).flatMap((div) => {
@@ -105,7 +135,7 @@ const PropLayer = memo(function PropLayer() {
       {PROPS.map((prop, i) => (
         <div
           key={i}
-          className={`pr pr-${prop.kind}`}
+          className={`pr pr-${prop.kind}${prop.tone ? ` tone-${prop.tone}` : ""}${prop.h > 1 ? " tall" : ""}`}
           style={{
             left: prop.x * TILE,
             top: prop.y * TILE,
@@ -115,6 +145,7 @@ const PropLayer = memo(function PropLayer() {
         >
           {prop.kind === "desk" ? <i className="pr-monitor" /> : null}
           {prop.label ? <span>{prop.label}</span> : null}
+          {prop.text ? <small>{prop.text}</small> : null}
         </div>
       ))}
       <div
@@ -136,6 +167,14 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
   const selectedRef = useRef<string | null>(selectedId);
   const dragRef = useRef({ on: false, px: 0, py: 0, moved: false });
   const [zoom, setZoom] = useState<"fit" | "close">("fit");
+  /** 방 바로가기로 고른 곳 (없으면 전체/가까이 모드) */
+  const [viewId, setViewId] = useState<string | null>(null);
+  const view = viewId ? ALL_VIEWS.get(viewId) ?? null : null;
+
+  const goView = useCallback((id: string | null) => {
+    setViewId(id);
+    if (!id) setZoom("fit");
+  }, []);
 
   useEffect(() => {
     selectedRef.current = selectedId;
@@ -179,6 +218,12 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
     const compute = () => {
       const rect = viewport.getBoundingClientRect();
       const fit = Math.min(rect.width / WORLD_W, rect.height / WORLD_H);
+      if (view) {
+        // 너무 크게 확대되지 않게 1.7배까지만 (팀 방 하나가 화면 가운데 보기 좋게)
+        const scale = Math.min(rect.width / (view.w * TILE), rect.height / (view.h * TILE), 1.7);
+        targetRef.current = { x: (view.x + view.w / 2) * TILE, y: (view.y + view.h / 2) * TILE, scale };
+        return;
+      }
       if (zoom === "fit") {
         targetRef.current = { x: WORLD_W / 2, y: WORLD_H / 2, scale: fit };
         return;
@@ -191,7 +236,7 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
     const observer = new ResizeObserver(compute);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [zoom, follow, focus]);
+  }, [zoom, follow, focus, view]);
 
   // 페인트 루프
   useEffect(() => {
@@ -280,6 +325,33 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
 
   return (
     <div className="world-frame">
+      <nav className="world-nav" aria-label="방 바로가기">
+        <button className={!view && zoom === "fit" ? "on" : ""} onClick={() => goView(null)}>
+          🗺️ 전체
+        </button>
+        {QUICK_VIEWS.map((item) => (
+          <button key={item.id} className={viewId === item.id ? "on" : ""} onClick={() => goView(item.id)}>
+            {item.label}
+          </button>
+        ))}
+        <select
+          aria-label="팀 방으로 가기"
+          className={view && ROOM_VIEWS.some((r) => r.id === viewId) ? "on" : ""}
+          value={view && ROOM_VIEWS.some((r) => r.id === viewId) ? viewId ?? "" : ""}
+          onChange={(event) => goView(event.target.value || null)}
+        >
+          <option value="">🚪 팀 방으로 가기</option>
+          {(["class", "home", "shared"] as const).map((div) => (
+            <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
+              {ROOM_VIEWS.filter((r) => DEPT_BY_ID[r.id]?.division === div).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </nav>
       <div
         className="world-viewport"
         ref={viewportRef}
@@ -311,7 +383,10 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
                 key={room.id}
                 className={`rm rm-${room.kind} ${status ? STATUS_CLASS[status] : ""} ${
                   hotRoom === room.id ? "hot" : ""
-                }`}
+                } ${viewId === room.id ? "viewing" : ""}`}
+                onPointerUp={() => {
+                  if (!dragRef.current.moved && viewId !== room.id) goView(room.id);
+                }}
                 style={{
                   left: room.x * TILE,
                   top: room.y * TILE,
@@ -342,14 +417,20 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
         </div>
 
         <div className="world-hud">
-          <button className={zoom === "fit" ? "on" : ""} onClick={() => setZoom("fit")}>
-            🗺️ 전체 보기
-          </button>
-          <button className={zoom === "close" ? "on" : ""} onClick={() => setZoom("close")}>
-            🔍 가까이
+          <button
+            className={!view && zoom === "close" ? "on" : ""}
+            onClick={() => {
+              setViewId(null);
+              setZoom("close");
+            }}
+            title="일하는 곳을 따라가며 가까이 봐요"
+          >
+            🔍 따라가기
           </button>
         </div>
-        <div className="world-hint">드래그로 둘러보기 · 직원 클릭하면 프로필</div>
+        <div className="world-hint">
+          {view ? `${view.label} 보는 중 · ` : ""}방을 누르면 그 방으로 · 드래그로 둘러보기 · 직원을 누르면 프로필
+        </div>
       </div>
     </div>
   );
