@@ -1,0 +1,148 @@
+// 렌더러·하늘·안개·조명·카메라·품질(가벼운 모드)을 한곳에서 관리해요.
+import * as THREE from 'three';
+import { C } from '../config/colors.js';
+
+const FOG = '#2B3260';
+
+export function detectLowEnd() {
+  const q = new URLSearchParams(location.search).get('quality');
+  if (q === 'low') return true;
+  if (q === 'high') return false;
+  const mem = navigator.deviceMemory || 4;
+  const cores = navigator.hardwareConcurrency || 4;
+  return mem <= 2 || cores <= 2;
+}
+
+export function createStage(container) {
+  const low = detectLowEnd();
+  const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : 1.5));
+  renderer.shadowMap.enabled = !low;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = skyTexture();
+  scene.fog = new THREE.Fog(FOG, 34, 78);
+
+  // 밤하늘 반구광(위는 푸른빛, 아래는 보랏빛 눈 반사) + 푸른 달빛
+  scene.add(new THREE.HemisphereLight('#B7C0EE', '#7F84AE', 1.4));
+  const moon = new THREE.DirectionalLight('#D2DCFF', 1.15);
+  moon.position.set(-14, 26, 12);
+  moon.target.position.set(0, 0, -2);
+  moon.castShadow = !low;
+  moon.shadow.mapSize.set(1024, 1024);
+  const sc = moon.shadow.camera;
+  sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 5; sc.far = 70;
+  moon.shadow.bias = -0.0008;
+  moon.shadow.normalBias = 0.04;
+  scene.add(moon, moon.target);
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
+
+  function resize() {
+    const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    camera.aspect = w / h;
+    // 세로 화면에서는 시야를 넓혀 마을이 잘리지 않게 해요
+    camera.fov = w / h < 1 ? 58 : 42;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  return { renderer, scene, camera, moon, low, resize };
+}
+
+/** 위는 짙은 남색, 지평선은 안개색인 밤하늘 + 작은 별 */
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, C.nightDeep);
+  g.addColorStop(0.55, C.nightSky);
+  g.addColorStop(1, FOG);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.5})`;
+    const r = Math.random() * 1.1 + 0.3;
+    ctx.beginPath();
+    ctx.arc(Math.random() * 512, Math.random() * 300, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * 하이앵글 3인칭 카메라. 회전은 막아 두고 캐릭터를 부드럽게 따라가요.
+ * view: 'follow'(마을) | 'overview'(입장 화면·전자칠판)
+ */
+export class CameraRig {
+  constructor(camera) {
+    this.camera = camera;
+    this.target = new THREE.Vector3(0, 0, 10);
+    this.look = this.target.clone();
+    this.view = 'follow';
+    this.ahead = new THREE.Vector3();
+    this.lead = new THREE.Vector3(0, 0, -6.5);
+    this.offsets = {
+      follow: new THREE.Vector3(0, 22, 16), // 약 50° 내려다보기
+      overview: new THREE.Vector3(0, 15, 27),
+    };
+    this.pos = this.target.clone().add(this.offsets.follow);
+  }
+
+  setView(v, snap = false) {
+    this.view = v;
+    if (snap) this.update(1, true);
+  }
+
+  update(dt, snap = false) {
+    // 캐릭터보다 조금 앞(북쪽)을 봐서 캐릭터가 화면 아래쪽에 오고 앞이 넓게 보여요
+    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -3) : this.ahead.copy(this.target).add(this.lead);
+    const k = snap ? 1 : 1 - Math.exp(-dt * 4);
+    this.look.lerp(goal, k);
+    const off = this.offsets[this.view];
+    // 세로 화면에서는 조금 더 멀리서 봐요
+    const far = this.camera.aspect < 1 ? 1.25 : 1;
+    const want = this.look.clone().add(off.clone().multiplyScalar(far));
+    this.pos.lerp(want, k);
+    this.camera.position.copy(this.pos);
+    this.camera.lookAt(this.look.x, this.look.y + (this.view === 'overview' ? 4.5 : 0.8), this.look.z);
+  }
+}
+
+/** 처음 몇 초 프레임을 재서 느리면 가벼운 모드로 바꿔요 */
+export class FpsWatch {
+  constructor(onSlow) {
+    this.onSlow = onSlow;
+    this.frames = 0;
+    this.time = 0;
+    this.done = false;
+    this.fps = 60;
+  }
+
+  tick(dt) {
+    this.frames++;
+    this.time += dt;
+    if (this.time >= 1) {
+      this.fps = this.frames / this.time;
+      this.frames = 0;
+      this.time = 0;
+      this.samples = (this.samples || 0) + 1;
+      if (!this.done && this.samples >= 3 && this.samples <= 6 && this.fps < 26) {
+        this.done = true;
+        this.onSlow(this.fps);
+      }
+    }
+  }
+}
