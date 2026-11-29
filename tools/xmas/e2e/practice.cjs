@@ -21,6 +21,7 @@ const { chromium } = require('playwright');
   await t.fill('input[name=name]', '5학년 2반');
   await t.fill('input[name=pin]', '246810');
   await t.fill('textarea[name=roster]', '1. 김하늘\n2. 이바다\n3. 박서준\n4. 최별\n\n이바다');
+  await t.check('input[name=mode][value=choose]'); // 무작위·마니또는 e2e/modes.cjs에서 점검
   await t.click('text=학급 만들기 >> nth=-1');
   await t.waitForSelector('.big-code', { timeout: 8000 });
   const code = (await t.textContent('.code-box .big-code')).trim();
