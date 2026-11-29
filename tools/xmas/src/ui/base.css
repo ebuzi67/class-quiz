@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #121831; }
+body { font-family: var(--font-body); -webkit-tap-highlight-color: transparent; user-select: none; }
+#scene { position: fixed; inset: 0; touch-action: none; }
+#scene canvas { display: block; }
+#fps { position: fixed; right: 10px; top: 8px; font-size: 11px; color: #c8cdea; display: none; }
+.debug #fps { display: block; }
