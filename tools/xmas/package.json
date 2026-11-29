@@ -1,0 +1,27 @@
+{
+  "name": "xmas",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "우리 반 눈꽃마을 - 종강 수업에서 반 친구에게 선물을 보내는 3D 크리스마스 마을",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "publish-site": "npm test && npm run rules && npm run build && node scripts/publish.mjs",
+    "rules": "node scripts/make-rules.mjs",
+    "test-rules": "npm run rules && npx -y firebase-tools@13.29.1 emulators:exec --only database --project xmas-rules-test \"node e2e/rules.mjs\"",
+    "emulators": "npx -y firebase-tools@13.29.1 emulators:start --only auth,database --project demo-xmas"
+  },
+  "dependencies": {
+    "firebase": "^10.14.1",
+    "qrcode-generator": "^1.4.4",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

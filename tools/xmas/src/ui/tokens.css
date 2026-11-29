@@ -1,0 +1,37 @@
+/* 색·글꼴·크기 토큰 (src/config/colors.js와 같은 값) */
+:root {
+  --night-sky: #1B2342;
+  --night-deep: #121831;
+  --snow: #E8E9F3;
+  --snow-shadow: #B9BCD3;
+  --pine: #1E4A40;
+  --pine-dark: #143530;
+  --log: #8A5A3B;
+  --window-glow: #FFB45C;
+  --ice: #9CC3E6;
+  --accent-red: #D63B33;
+  --accent-red-2: #B92D27;
+  --accent-red-off: #E9A9A4;
+  --gold: #F2D27A;
+  --cream: #FBF6EC;
+  --cream-2: #F6EEDF;
+  --cream-line: #EADFCB;
+  --ink: #2A2420;
+  --ink-soft: #8C8178;
+  --green-tag: #1F5C46;
+
+  --font-title: 'Gowun Batang', 'Nanum Myeongjo', serif;
+  --font-body: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-hand-1: 'Gaegu', var(--font-body);
+  --font-hand-2: 'Hi Melody', var(--font-body);
+
+  --sheet-w: 420px;
+  --radius-sheet: 24px;
+  --radius-card: 12px;
+  --tap: 40px;          /* 최소 터치 크기 (쉬운 모드에서 56px) */
+  --fs: 14px;           /* 본문 기준 글씨 크기 */
+  --shadow-sheet: 0 -8px 40px rgba(18, 24, 49, .35);
+  --shadow-soft: 0 4px 14px rgba(18, 24, 49, .18);
+}
+/* 쉬운 모드(1~2학년): 글씨 크게, 버튼 크게 */
+:root[data-easy="1"] { --tap: 56px; --fs: 17px; --sheet-w: 480px; }

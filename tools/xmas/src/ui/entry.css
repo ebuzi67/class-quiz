@@ -1,0 +1,49 @@
+/* 입장 화면: 위쪽 타이틀 + 아래쪽 크림색 카드 (ref1) */
+.entry { position: fixed; inset: 0; z-index: 28; pointer-events: none; transition: opacity .6s; }
+.entry.leave { opacity: 0; }
+.entry::before { /* 위아래를 살짝 어둡게 해서 글자가 잘 보이게 */
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(rgba(18, 24, 49, .78), rgba(18, 24, 49, 0) 30%, rgba(18, 24, 49, 0) 70%, rgba(18, 24, 49, .35));
+}
+.entry .head { position: absolute; top: calc(28px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; color: #fff; }
+.entry .head .eyebrow { color: #E9DDBF; letter-spacing: .38em; font-size: 9.5px; margin: 0 0 8px; }
+.entry .head h1 { font-family: var(--font-title); font-weight: 700; font-size: clamp(26px, 4.2vw, 38px); margin: 0; letter-spacing: -.01em; text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
+.entry .head h1 .spark { color: var(--gold); font-size: .55em; vertical-align: super; margin-left: 2px; }
+.entry .head p { margin: 8px 0 0; font-size: 12.5px; color: #C9CDE6; }
+.entry .card-in {
+  pointer-events: auto; position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(300px, 100vw - 32px); background: linear-gradient(#FFFDF8, var(--cream)); border: 1px solid var(--cream-line);
+  border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 10px 40px rgba(10, 14, 32, .45); text-align: left;
+}
+:root[data-easy="1"] .entry .card-in { width: min(360px, 100vw - 32px); }
+.entry .card-in .eyebrow { margin: 0; color: var(--accent-red); font-size: 9px; }
+.entry .card-in .lead { font-size: 11.5px; color: var(--ink-soft); margin: 2px 0 6px; }
+.entry .card-in .name { text-align: center; font-family: var(--font-title); font-weight: 700; font-size: 22px; margin: 4px 0 2px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.entry .card-in .name .dot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--cream-line); background: #fff; display: grid; place-items: center; }
+.entry .card-in .status { text-align: center; font-size: 11px; color: var(--ink-soft); margin: 2px 0 10px; }
+.entry .card-in .status i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #5BD18B; margin-right: 5px; vertical-align: 1px; }
+.entry .card-in .fine { text-align: center; font-size: 10px; color: var(--ink-soft); margin: 8px 0 0; }
+
+/* 입장 순서(코드 → 이름 → 색) */
+.entry .card-in { max-height: calc(100dvh - 190px); overflow-y: auto; }
+.entry .card-in .eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.practice-tag { letter-spacing: 0; text-transform: none; font-size: 10px; font-weight: 700; color: #7A5A12; background: #FFF1C9; border: 1px solid #EBD59A; border-radius: 999px; padding: 1px 8px; }
+.code-input {
+  width: 100%; box-sizing: border-box; text-align: center; font: 700 34px/1 var(--font-body); letter-spacing: .5em; text-indent: .5em;
+  border: 1.5px solid var(--cream-line); border-radius: 14px; background: #fff; padding: 12px 0; margin: 4px 0 10px; color: var(--ink);
+}
+.code-input:focus { outline: 2px solid var(--accent-red); outline-offset: 1px; }
+.entry .err { font-size: 12px; color: var(--accent-red); background: #FDECEA; border-radius: 10px; padding: 7px 10px; margin: 0 0 10px; }
+.name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.name-btn { min-height: max(var(--tap), 44px); border-radius: 12px; border: 1px solid var(--cream-line); background: #fff; font-weight: 700; font-size: var(--fs); padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.name-btn:active { transform: scale(.97); }
+.name-btn.taken { background: #F2ECE2; color: #B4A895; }
+.name-btn.taken small { font-size: 9.5px; font-weight: 600; }
+.name-btn.mine { border-color: var(--accent-red); }
+.two-btn { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 8px; }
+.look-preview { display: grid; place-items: center; margin: 4px 0; }
+.look-preview svg { border-radius: 50%; box-shadow: var(--shadow-soft); }
+.color-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.color-dot { aspect-ratio: 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--cream-line); padding: 0; min-height: 30px; }
+.color-dot.on { box-shadow: 0 0 0 2.5px var(--ink); }
+:root[data-easy="1"] .color-dot { min-height: 44px; }
