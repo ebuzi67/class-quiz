@@ -56,6 +56,39 @@ function fillOrder(template: string, request: string, team: string) {
   });
 }
 
+/** 지시창 한 줄을 어디로 보낼지 정한다: 진짜 일(요청문) 또는 가상 직원과 대화 */
+type Route = { kind: "order"; deptId: string | null } | { kind: "chat" };
+
+/** 일을 시키는 말 — 이런 말이 있으면 요청문을 만들어요 */
+const WORK_WORDS =
+  /(만들|짜\s?줘|짜줘|정해|찾아|써\s?줘|써줘|작성|추천|정리|부탁|점검|검수|분석|계획|준비|골라|알려\s?줘|조사|디자인|설계|확인해|바꿔|고쳐|다듬|뽑아|구성해)/;
+/** 가상 사무실에 묻는 말 (현황·지연·회의 등) */
+const CHAT_WORDS =
+  /(뭐\s?해|뭐하|현황|상황|어디까지|왜|늦|지연|회의|소집|모여|브리핑 올라|지금 브리핑|집중 모드|자유 모드|속도|빨리|서둘|승인|수고|잘했|고마|자리로|복귀)/;
+
+function routeCommand(text: string): Route {
+  const q = text.trim().toLowerCase();
+  if (!q) return { kind: "chat" };
+  if (!WORK_WORDS.test(q) || (CHAT_WORDS.test(q) && !/줘|해 ?줘|하자|부탁/.test(q))) return { kind: "chat" };
+  // 부서 이름·키워드·직원 이름 중 가장 길게 맞는 팀
+  let best: string | null = null;
+  let bestLen = 0;
+  for (const d of DEPARTMENTS) {
+    for (const word of [d.name, d.name.replace(/팀$/, ""), ...d.keywords]) {
+      const w = word.toLowerCase();
+      if (w.length > bestLen && q.includes(w)) {
+        best = d.id;
+        bestLen = w.length;
+      }
+    }
+  }
+  if (!best) {
+    const person = STAFF.find((st) => q.includes(st.name) || (st.callsign && q.includes(st.callsign)));
+    if (person) best = person.deptId;
+  }
+  return { kind: "order", deptId: best };
+}
+
 function todayText() {
   const d = new Date();
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
@@ -91,7 +124,28 @@ export default function Home() {
   const [briefing, setBriefing] = useState(false);
   const [filter, setFilter] = useState<"전체" | DeptStatus>("전체");
   const [toast, setToast] = useState("");
-  const [orderDept, setOrderDept] = useState<string | null>(null);
+  /** 열려 있는 일 시키기 창 (deptId가 null이면 팀부터 골라요) */
+  const [order, setOrder] = useState<{ deptId: string | null; request: string } | null>(null);
+  const setOrderDept = useCallback((deptId: string) => setOrder({ deptId, request: "" }), []);
+
+  /** 지시창에서 온 일: 대화 기록에 남기고 일 시키기 창을 연다 */
+  const orderFromConsole = useCallback(
+    (deptId: string | null, request: string) => {
+      engine.pushChat("ceo", CEO.name, request);
+      if (deptId) {
+        const dept = DEPT_BY_ID[deptId];
+        const lead = DEPT_LEAD[deptId];
+        const agent = lead ? engine.agentById.get(lead.id) : null;
+        if (agent && agent.status !== "출근 전") engine.say(agent, "네! 요청문 준비했어요", 3);
+        engine.pushChat("staff", lead ? `${lead.name} · ${dept.name}` : dept.name, "요청문을 준비했어요. 복사해서 결과물 프로젝트에 붙여넣어 주세요.");
+        engine.pushLog("🧾", `대표 지시 → ${dept.name}: “${request}”`, "yellow");
+      } else {
+        engine.pushChat("staff", SECRETARY_NAME, "어느 팀에 맡길지 골라주시면 요청문을 만들어 드릴게요.");
+      }
+      setOrder({ deptId, request });
+    },
+    [engine],
+  );
 
   useEffect(() => {
     let raf = 0;
@@ -222,6 +276,7 @@ export default function Home() {
             onApprove={approve}
             onCopyBrief={() => void copyBriefing()}
             onOrder={setOrderDept}
+            onConsoleOrder={orderFromConsole}
           />
         ) : (
           <DashboardView
@@ -252,7 +307,15 @@ export default function Home() {
           }}
         />
       ) : null}
-      {orderDept ? <OrderModal deptId={orderDept} onClose={() => setOrderDept(null)} onToast={showToast} /> : null}
+      {order ? (
+        <OrderModal
+          key={`${order.deptId}-${order.request}`}
+          deptId={order.deptId}
+          initialRequest={order.request}
+          onClose={() => setOrder(null)}
+          onToast={showToast}
+        />
+      ) : null}
       {briefing ? <BriefingModal snap={snap} onClose={() => setBriefing(false)} /> : null}
       <div className={`toast ${toast ? "show" : ""}`} role="status">
         {toast}
@@ -270,6 +333,7 @@ function LiveView({
   onApprove,
   onCopyBrief,
   onOrder,
+  onConsoleOrder,
 }: {
   engine: Company;
   snap: Snapshot;
@@ -279,6 +343,7 @@ function LiveView({
   onApprove: () => void;
   onCopyBrief: () => void;
   onOrder: (deptId: string) => void;
+  onConsoleOrder: (deptId: string | null, request: string) => void;
 }) {
   const progress = Math.round((snap.phaseIndex / (PHASES.length - 1)) * 100);
 
@@ -330,7 +395,7 @@ function LiveView({
       <OfficeWorld engine={engine} snap={snap} selectedId={selectedId} onSelect={onSelect} controls={controls} />
       <StatusLine snap={snap} onApprove={onApprove} />
       <section className="bottom-grid">
-        <CommandPanel engine={engine} snap={snap} />
+        <CommandPanel engine={engine} snap={snap} onOrder={onConsoleOrder} />
         <ProgressPanel snap={snap} />
       </section>
       <WorkOrderCard onOrder={onOrder} />
@@ -476,12 +541,57 @@ function WorkOrderCard({ onOrder }: { onOrder: (deptId: string) => void }) {
   );
 }
 
-function OrderModal({ deptId, onClose, onToast }: { deptId: string; onClose: () => void; onToast: (m: string) => void }) {
-  const dept = DEPT_BY_ID[deptId];
-  const lead = DEPT_LEAD[deptId];
-  const [request, setRequest] = useState("");
+function OrderModal({
+  deptId,
+  initialRequest = "",
+  onClose,
+  onToast,
+}: {
+  deptId: string | null;
+  initialRequest?: string;
+  onClose: () => void;
+  onToast: (m: string) => void;
+}) {
+  const [teamId, setTeamId] = useState<string | null>(deptId);
+  const [request, setRequest] = useState(initialRequest);
   const [copied, setCopied] = useState(false);
-  if (!dept) return null;
+  const dept = teamId ? DEPT_BY_ID[teamId] : null;
+  const lead = teamId ? DEPT_LEAD[teamId] : null;
+
+  // 팀을 아직 못 정했으면 팀부터 고른다
+  if (!dept) {
+    return (
+      <div className="modal-backdrop" onClick={onClose}>
+        <section className="win team-modal order-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="팀 고르기">
+          <div className="win-bar">
+            <span>🧾 어느 팀에 맡길까요?</span>
+            <button className="window-close" onClick={onClose}>
+              ✕
+            </button>
+          </div>
+          <div className="win-body">
+            {request ? <p className="order-quote">“{request}”</p> : null}
+            <div className="order-body">
+              {DIVISION_ORDER.map((div) => (
+                <div className={`order-div div-${div}`} key={div}>
+                  <b>
+                    {DIVISIONS[div].icon} {DIVISIONS[div].name}
+                  </b>
+                  <div className="order-chips">
+                    {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
+                      <button key={d.id} onClick={() => setTeamId(d.id)}>
+                        {d.icon} {d.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
   const prompt = fillOrder(dept.order, request, dept.name);
 
   const copy = async () => {
@@ -520,6 +630,25 @@ function OrderModal({ deptId, onClose, onToast }: { deptId: string; onClose: () 
                 {dept.task}
               </p>
             </div>
+            <select
+              className="order-switch"
+              aria-label="다른 팀에 맡기기"
+              value={dept.id}
+              onChange={(event) => {
+                setTeamId(event.target.value);
+                setCopied(false);
+              }}
+            >
+              {DIVISION_ORDER.map((div) => (
+                <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
+                  {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.icon} {d.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </div>
           <label className="tiny-label" htmlFor="order-request">
             오늘 시킬 일
@@ -565,7 +694,15 @@ const QUICK_ORDERS = [
   { label: "속도 올려", command: "속도 좀 올려줘" },
 ];
 
-function CommandPanel({ engine, snap }: { engine: Company; snap: Snapshot }) {
+function CommandPanel({
+  engine,
+  snap,
+  onOrder,
+}: {
+  engine: Company;
+  snap: Snapshot;
+  onOrder: (deptId: string | null, request: string) => void;
+}) {
   const [draft, setDraft] = useState("");
   const [tab, setTab] = useState<"chat" | "feed">("chat");
   const logRef = useRef<HTMLDivElement>(null);
@@ -576,10 +713,20 @@ function CommandPanel({ engine, snap }: { engine: Company; snap: Snapshot }) {
     if (el && tab === "chat") el.scrollTop = el.scrollHeight;
   }, [count, tab]);
 
+  const route = routeCommand(draft);
+
+  /** 빠른 버튼은 항상 가상 사무실 대화로 */
+  const ask = (text: string) => {
+    engine.command(text);
+    setTab("chat");
+  };
+
   const send = (text: string) => {
     const value = text.trim();
     if (!value) return;
-    engine.command(value);
+    const r = routeCommand(value);
+    if (r.kind === "order") onOrder(r.deptId, value);
+    else engine.command(value);
     setDraft("");
     setTab("chat");
   };
@@ -633,7 +780,7 @@ function CommandPanel({ engine, snap }: { engine: Company; snap: Snapshot }) {
 
       <div className="console-quick">
         {QUICK_ORDERS.map((item) => (
-          <button key={item.label} onClick={() => send(item.command)}>
+          <button key={item.label} onClick={() => ask(item.command)}>
             {item.label}
           </button>
         ))}
@@ -656,11 +803,20 @@ function CommandPanel({ engine, snap }: { engine: Company; snap: Snapshot }) {
               send(draft);
             }
           }}
-          placeholder="여기에 지시를 쓰고 Enter (줄바꿈은 Shift+Enter) · 예: 수학팀 지금 뭐해?"
+          placeholder="일을 시키거나 물어보세요 · 예: 다음 주 수학 분량 정해줘 / 수학팀 지금 뭐해?  (Enter로 보내기, Shift+Enter 줄바꿈)"
           aria-label="대표 지시 입력"
         />
-        <button type="submit">보내기</button>
+        <button type="submit">{draft.trim() && route.kind === "order" ? "일 시키기" : "보내기"}</button>
       </form>
+      <p className={`route-hint ${draft.trim() ? route.kind : ""}`}>
+        {!draft.trim()
+          ? "“~해줘”처럼 일을 적으면 알맞은 팀의 요청문을 만들어요. “뭐해? / 왜 늦어?”는 사무실 직원들이 대답해요."
+          : route.kind === "order"
+            ? route.deptId
+              ? `🧾 ${DEPT_BY_ID[route.deptId].icon} ${DEPT_BY_ID[route.deptId].name}에게 일 시키기 — 요청문을 만들어요 (다음 창에서 팀을 바꿀 수 있어요)`
+              : "🧾 일 시키기 — 맡길 팀은 다음 창에서 골라요"
+            : "💬 사무실 직원들에게 물어보기"}
+      </p>
     </section>
   );
 }

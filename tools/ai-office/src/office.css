@@ -1004,7 +1004,9 @@ body { background-image: none; }
   background: #fff;
 }
 .console-line { border: 1px solid var(--line); background: #fbf6ef; }
-.console-line.ceo { border-color: #f1c99d; background: #fff1e2; }
+.console-line.ceo { border-color: #f1c99d; background: #fff1e2; color: var(--ink); }
+.console-line.ceo b { color: var(--pink-deep); }
+.console-line.ceo small { color: var(--ink-faint); }
 .console-line b { color: var(--pink-deep); }
 .feed-log .feed-list li { border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; background: none; }
 .feed-now { border: 1px solid var(--line); background: #fff6ec; }
@@ -1079,3 +1081,22 @@ body { background-image: none; }
   .status-counts { margin-left: 0; }
   .world-viewport { height: 56vh; }
 }
+
+/* 지시창 → 일 시키기 안내 */
+.route-hint { margin: 8px 2px 0; color: var(--ink-faint); font-size: 12px; line-height: 1.5; }
+.route-hint.order { color: var(--pink-deep); font-weight: 800; }
+.route-hint.chat { color: var(--ink-soft); font-weight: 700; }
+.order-head { position: relative; }
+.order-switch {
+  align-self: flex-start;
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.order-quote { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--pink); background: #fff6ec; font-size: 14px; }
