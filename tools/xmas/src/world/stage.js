@@ -28,7 +28,8 @@ export function createStage(container) {
   scene.fog = new THREE.Fog(FOG, 34, 78);
 
   // 밤하늘 반구광(위는 푸른빛, 아래는 보랏빛 눈 반사) + 푸른 달빛
-  scene.add(new THREE.HemisphereLight('#B7C0EE', '#7F84AE', 1.4));
+  const hemi = new THREE.HemisphereLight('#B7C0EE', '#7F84AE', 1.4);
+  scene.add(hemi);
   const moon = new THREE.DirectionalLight('#D2DCFF', 1.15);
   moon.position.set(-14, 26, 12);
   moon.target.position.set(0, 0, -2);
@@ -39,6 +40,8 @@ export function createStage(container) {
   moon.shadow.bias = -0.0008;
   moon.shadow.normalBias = 0.04;
   scene.add(moon, moon.target);
+  // 시점에 따라 밝기를 바꿀 수 있게 기억해 둬요(CameraRig.setView)
+  scene.userData.mood = { hemi, moon };
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
 
@@ -94,10 +97,10 @@ export class CameraRig {
     this.look = this.target.clone();
     this.view = 'follow';
     this.ahead = new THREE.Vector3();
-    this.lead = new THREE.Vector3(0, 0, -3.6);
+    this.lead = new THREE.Vector3(0, 0, -6);
     this.offsets = {
-      follow: new THREE.Vector3(0, 15.5, 12.5), // 약 50° 내려다보기, ref2처럼 가깝게
-      overview: new THREE.Vector3(0, 25, 19), // ref1처럼 위에서: 둥근 광장이 보이고 아치는 화면 밖
+      follow: new THREE.Vector3(0, 13.2, 14.9), // 거리는 그대로, 약 42°로 들어서 위쪽에 트리·가게가 보여요
+      overview: new THREE.Vector3(0, 19, 15.5), // ref1처럼 위에서 가깝게: 트리가 크고 아치는 화면 밖
     };
     this.pos = this.target.clone().add(this.offsets.follow);
   }
@@ -106,13 +109,19 @@ export class CameraRig {
     this.view = v;
     // 입장 화면(위에서 본 전체 모습)은 안개를 가깝게 해서 먼 숲이 밤하늘색으로 흐려져요
     const fog = this.camera.parent?.fog || this.scene?.fog;
-    if (fog) [fog.near, fog.far] = v === 'overview' ? [20, 50] : [34, 78];
+    if (fog) [fog.near, fog.far] = v === 'overview' ? [16, 42] : [34, 78];
+    // 입장 화면은 더 어둡고 대비가 강한 밤 분위기
+    const mood = this.scene?.userData.mood;
+    if (mood) {
+      mood.hemi.intensity = v === 'overview' ? 0.95 : 1.4;
+      mood.moon.intensity = v === 'overview' ? 1.35 : 1.15;
+    }
     if (snap) this.update(1, true);
   }
 
   update(dt, snap = false) {
     // 캐릭터보다 조금 앞(북쪽)을 봐서 캐릭터가 화면 아래쪽에 오고 앞이 넓게 보여요
-    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -5) : this.ahead.copy(this.target).add(this.lead);
+    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -4.5) : this.ahead.copy(this.target).add(this.lead);
     const k = snap ? 1 : 1 - Math.exp(-dt * 4);
     this.look.lerp(goal, k);
     const off = this.offsets[this.view];

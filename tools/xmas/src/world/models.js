@@ -8,7 +8,7 @@ const Cyl = (rt, rb, h, seg = 7) => new THREE.CylinderGeometry(rt, rb, h, seg, 1
 const Box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const Ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
 
-/** 눈 덮인 전나무(높이 약 4.6). 숲에서 InstancedMesh로 여러 번 그려요. */
+/** 눈 덮인 전나무(높이 약 6.3). 숲에서 InstancedMesh로 여러 번 그려요. */
 export function pineGeometry() {
   // 위로 갈수록 좁아지는 뾰족한 원뿔 4단. 키 약 6.3
   const tiers = [
@@ -20,13 +20,11 @@ export function pineGeometry() {
   const parts = [part(Cyl(0.2, 0.26, 1.0, 6), C.logDark, { y: 0.5 })];
   tiers.forEach((t, i) => {
     const ry = i * 0.45;
-    parts.push(part(Cone(t.r, t.h), i % 2 ? '#2B6253' : '#24564A', { y: t.y, ry }, 0.1));
-    // 각 단의 끝(위쪽 절반)을 두꺼운 눈이 덮어요. 원뿔보다 살짝 크게 해서 눈이 얹힌 것처럼 보여요
-    const k = 0.56, capH = t.h * k * 1.06, capR = t.r * k * 1.2;
+    parts.push(part(Cone(t.r, t.h), i % 2 ? C.pine : '#1A4239', { y: t.y, ry }, 0.1));
+    // 각 단 윗면(꼭대기 쪽)에만 눈을 살짝 얹어요
+    const k = 0.42, capH = t.h * k, capR = t.r * k * 1.12;
     const tip = t.y + t.h / 2;
-    parts.push(part(Cone(capR, capH), C.snow, { y: tip - capH / 2 + 0.06, ry }, 0.05));
-    // 눈 가장자리가 처진 듯한 두툼한 띠
-    parts.push(part(Cyl(capR * 1.02, capR * 1.1, 0.24, 7), '#E1E3F0', { y: tip - capH + 0.1, ry }, 0.05));
+    parts.push(part(Cone(capR, capH), C.snow, { y: tip - capH / 2 + 0.03, ry }, 0.05));
   });
   return merge(parts);
 }
