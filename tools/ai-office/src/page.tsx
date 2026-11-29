@@ -84,7 +84,6 @@ export default function Home() {
   const [snap, setSnap] = useState<Snapshot>(() => engine.snapshot());
   const [view, setView] = useState<View>("live");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [follow, setFollow] = useState(true);
   const [briefing, setBriefing] = useState(false);
   const [filter, setFilter] = useState<"전체" | DeptStatus>("전체");
   const [toast, setToast] = useState("");
@@ -173,49 +172,50 @@ export default function Home() {
   const filteredTeams = filter === "전체" ? teams : teams.filter((team) => team.status === filter);
   const selected = selectedId ? engine.agentById.get(selectedId) ?? null : null;
   const todo = snap.approvalPending ? 1 : 0;
-  const onDuty = engine.agents.filter((a) => a.status !== "출근 전").length;
 
   return (
     <main className="page-shell">
       <div className="wrap">
-        <nav className="app-nav" aria-label="AI Company 화면 전환">
-          <div className="brand-chip">
-            <span>{COMPANY.logoLetter}</span>
-            <b>{COMPANY.name}</b>
+        <header className="top-bar">
+          <h1 className="app-title">
+            {COMPANY.titlePrefix} {COMPANY.titleAccent}
+            <small> — 수업 · 홈스쿨링 사무실 (직원 {STAFF_COUNT}명)</small>
+          </h1>
+          <div className="top-right">
+            <span className="top-clock">
+              <b>{snap.clock}</b> {snap.phase}
+            </span>
+            <nav className="nav-tabs" aria-label="화면 전환">
+              <button className={view === "live" ? "active" : ""} onClick={() => setView("live")}>
+                라이브 오피스
+              </button>
+              <button className={view === "dashboard" ? "active" : ""} onClick={() => setView("dashboard")}>
+                대시보드
+              </button>
+              <button
+                className={`todo-tab ${todo ? "urgent" : ""}`}
+                onClick={() => {
+                  setView("live");
+                  window.setTimeout(
+                    () => document.getElementById("status-line")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                    60,
+                  );
+                }}
+              >
+                대표 할 일 <i>{todo}</i>
+              </button>
+            </nav>
           </div>
-          <div className="nav-tabs">
-            <button className={view === "live" ? "active" : ""} onClick={() => setView("live")}>
-              🎮 라이브 오피스
-            </button>
-            <button className={view === "dashboard" ? "active" : ""} onClick={() => setView("dashboard")}>
-              📊 대시보드
-            </button>
-            <button
-              className={`todo-tab ${todo ? "urgent" : ""}`}
-              onClick={() => {
-                setView("live");
-                window.setTimeout(
-                  () => document.getElementById("ceo-approval")?.scrollIntoView({ behavior: "smooth", block: "center" }),
-                  60,
-                );
-              }}
-            >
-              📋 대표 할 일 <i>{todo}</i>
-            </button>
-          </div>
-        </nav>
+        </header>
 
         {view === "live" ? (
           <LiveView
             engine={engine}
             snap={snap}
-            follow={follow}
-            setFollow={setFollow}
             selectedId={selectedId}
             onSelect={onSelect}
             onStart={start}
             onApprove={approve}
-            onDuty={onDuty}
             onCopyBrief={() => void copyBriefing()}
             onOrder={setOrderDept}
           />
@@ -232,15 +232,6 @@ export default function Home() {
             onOrder={setOrderDept}
           />
         )}
-
-        <footer>
-          이 툴은 갓생맘 🎀이 만들었어요
-          <br />
-          <a href="https://www.instagram.com/godseng.mom/" target="_blank" rel="noreferrer">
-            📷 @godseng.mom — 더 많은 크리에이터 툴 보러가기 →
-          </a>
-          <br />© godseng.mom · 자유롭게 쓰되 무단 재판매 금지
-        </footer>
       </div>
 
       {selected ? (
@@ -269,230 +260,199 @@ export default function Home() {
 function LiveView({
   engine,
   snap,
-  follow,
-  setFollow,
   selectedId,
   onSelect,
   onStart,
   onApprove,
-  onDuty,
   onCopyBrief,
   onOrder,
 }: {
   engine: Company;
   snap: Snapshot;
-  follow: boolean;
-  setFollow: (value: boolean) => void;
   selectedId: string | null;
   onSelect: (agent: Agent) => void;
   onStart: () => void;
   onApprove: () => void;
-  onDuty: number;
   onCopyBrief: () => void;
   onOrder: (deptId: string) => void;
 }) {
   const progress = Math.round((snap.phaseIndex / (PHASES.length - 1)) * 100);
 
+  // 지도 위 도구 막대 두 번째 줄: 하루 재생 도구
+  const controls = (
+    <>
+      <button className="tb-btn primary" onClick={onStart} disabled={snap.running}>
+        {snap.running ? "일하는 중…" : snap.dayComplete ? "다시 출근시키기" : "오늘 업무 시작하기"}
+      </button>
+      <button className="tb-btn" onClick={() => engine.togglePause()}>
+        {snap.paused ? "▶ 재생" : "⏸ 일시정지"}
+      </button>
+      <div className="speed-group" role="group" aria-label="재생 속도">
+        {[1, 2, 4].map((value) => (
+          <button
+            key={value}
+            className={!snap.turbo && snap.speed === value ? "on" : ""}
+            onClick={() => engine.setSpeed(value)}
+            title={value === 1 ? "말풍선 읽기용" : value === 4 ? "결과만 빠르게" : "기본"}
+          >
+            {value}x
+          </button>
+        ))}
+        <button
+          className={`skip ${snap.turbo ? "on" : ""}`}
+          onClick={() => engine.skipToDecision()}
+          disabled={!snap.running || snap.approvalPending}
+          title="대표님이 결정할 일이 생길 때까지 건너뛰어요"
+        >
+          {snap.turbo ? "건너뛰는 중…" : "⏭ 결정까지"}
+        </button>
+      </div>
+      <div className="tb-progress" title="하루 진행">
+        <span>
+          {snap.phase} · {progress}%
+        </span>
+        <i>
+          <b style={{ width: `${progress}%` }} />
+        </i>
+      </div>
+      <button className="tb-btn accent" onClick={onCopyBrief} title="지금까지의 브리핑을 글로 복사해요">
+        브리핑 복사
+      </button>
+    </>
+  );
+
   return (
     <>
-      <header className="live-hero">
-        <div>
-          <p className="eyebrow">LIVE OFFICE · {STAFF_COUNT} AI STAFF · 수업 + 홈스쿨링</p>
-          <h1>
-            {COMPANY.titlePrefix} <em className="highlight">{COMPANY.titleAccent}</em>
-          </h1>
-          <p>{COMPANY.tagline}</p>
-        </div>
-        <div className="live-clock">
-          <span>SEOUL</span>
-          <b>{snap.clock}</b>
-          <small>{snap.phase}</small>
-        </div>
-      </header>
-
-      <section className="live-bar">
-        <button className="btn btn-primary" onClick={onStart} disabled={snap.running}>
-          {snap.running ? "직원들이 일하는 중…" : snap.dayComplete ? "다시 출근시키기" : "오늘 업무 시작하기"}
-        </button>
-        <button className="btn btn-ghost" onClick={() => engine.togglePause()}>
-          {snap.paused ? "▶ 재생" : "⏸ 일시정지"}
-        </button>
-        <div className="speed-wrap">
-          <span className="speed-label" title="시뮬레이션 전체(걷기·업무·대사)가 함께 빨라져요. 실제 외부 작업 속도와는 무관합니다.">
-            재생 속도
-          </span>
-          <div className="speed-group" role="group" aria-label="재생 속도">
-            {[1, 2, 4].map((value) => (
-              <button
-                key={value}
-                className={!snap.turbo && snap.speed === value ? "on" : ""}
-                onClick={() => engine.setSpeed(value)}
-                title={value === 1 ? "말풍선 읽기·화면녹화용" : value === 4 ? "결과만 빠르게" : "기본"}
-              >
-                {value}x
-              </button>
-            ))}
-            <button
-              className={`skip ${snap.turbo ? "on" : ""}`}
-              onClick={() => engine.skipToDecision()}
-              disabled={!snap.running || snap.approvalPending}
-              title="대표님이 결정할 일이 생길 때까지 단숨에 건너뜁니다"
-            >
-              {snap.turbo ? "건너뛰는 중…" : "⏭ 결정까지"}
-            </button>
-          </div>
-        </div>
-        <button className={`btn btn-ghost ${follow ? "on" : ""}`} onClick={() => setFollow(!follow)}>
-          🎥 자동 추적 {follow ? "ON" : "OFF"}
-        </button>
-        <button
-          className="btn btn-ghost publish-btn"
-          onClick={onCopyBrief}
-          title="지금까지의 브리핑을 글로 복사해요. 노트나 Claude에 붙여넣을 수 있어요"
-        >
-          📋 브리핑 복사
-        </button>
-        <div className="live-progress">
-          <span>
-            {snap.phase} · {progress}%
-          </span>
-          <i>
-            <b style={{ width: `${progress}%` }} />
-          </i>
-        </div>
-        <div className="live-counts">
-          <span className="lc on-duty">근무 {onDuty}</span>
-          <span className="lc done">완료 {snap.stats.done}</span>
-          <span className="lc working">진행 {snap.stats.working}</span>
-          <span className="lc blocked">연동대기 {snap.stats.blocked}</span>
-        </div>
+      <OfficeWorld engine={engine} snap={snap} selectedId={selectedId} onSelect={onSelect} controls={controls} />
+      <StatusLine snap={snap} onApprove={onApprove} />
+      <section className="bottom-grid">
+        <CommandPanel engine={engine} snap={snap} />
+        <ProgressPanel snap={snap} />
       </section>
-
-      <section className="live-grid">
-        <OfficeWorld engine={engine} snap={snap} selectedId={selectedId} follow={follow} onSelect={onSelect} />
-
-        <aside className="live-rail">
-          <CeoConsole engine={engine} snap={snap} />
-          <WorkOrderCard onOrder={onOrder} />
-
-          <section className="win rail-card" id="ceo-approval">
-            <div className="win-bar">
-              <span>✅ ceo.approval</span>
-              <span className="window-controls">—　▢　✕</span>
-            </div>
-            <div className={`win-body approval-body ${snap.approvalPending ? "pending" : ""}`}>
-              {snap.approvalPending ? (
-                <>
-                  <div className="approval-top">
-                    <span className="mini-badge yellow">{APPROVAL.badge}</span>
-                    <span className="score blink">결재 대기</span>
-                  </div>
-                  <h3>{APPROVAL.title}</h3>
-                  <p>
-                    회의실에서 {["brand", "strategy1", "secretary"].map((d) => DEPT_LEAD[d]?.name).filter(Boolean).join("·")}이
-                    대표님을 기다리고 있어요.
-                  </p>
-                  <div className="reason-list">
-                    {APPROVAL.items.map((item) => (
-                      <span key={item}>{item}</span>
-                    ))}
-                  </div>
-                  <button className="btn approve-button" onClick={onApprove}>
-                    {APPROVAL.approveLabel}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="approval-top">
-                    <span className="mini-badge mint">{snap.approved ? "오늘 결재 완료" : "결재 대기 없음"}</span>
-                  </div>
-                  <h3>{snap.approved ? "승인하신 안으로 제작 중이에요" : "아직 올라온 안건이 없어요"}</h3>
-                  <p>
-                    {snap.approved
-                      ? "교안 → 슬라이드·학습지·툴 제작 → 최종 검수까지 이어져요. 주간 계획은 확정됐어요."
-                      : "업무를 시작하면 수업 기획팀과 학습 컨설팅팀이 결재안을 올려요."}
-                  </p>
-                </>
-              )}
-            </div>
-          </section>
-
-          <section className="win rail-card feed-card">
-            <div className="win-bar">
-              <span>📡 live.feed</span>
-              <span className="window-controls">—　▢　✕</span>
-            </div>
-            <div className="win-body feed-body">
-              {snap.meetingTitle ? <div className="feed-now">💬 회의 진행 중 — {snap.meetingTitle}</div> : null}
-              <ul className="feed-list">
-                {snap.log.map((entry) => (
-                  <li key={entry.id} className={entry.tone}>
-                    <b>{entry.time}</b>
-                    <i>{entry.icon}</i>
-                    <span>{entry.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-
-          <section className="win rail-card">
-            <div className="win-bar">
-              <span>👥 staff.roster</span>
-              <span className="window-controls">—　▢　✕</span>
-            </div>
-            <div className="win-body roster-body">
-              {DIVISION_ORDER.map((div) => (
-                <div className={`roster-div div-${div}`} key={div}>
-                  <h4>
-                    {DIVISIONS[div].icon} {DIVISIONS[div].name}
-                  </h4>
-              {DEPT_ROOMS.filter((room) => DEPT_BY_ID[room.id]?.division === div).map((room) => (
-                <div className="roster-dept" key={room.id}>
-                  <p>
-                    <b>
-                      {room.icon} {room.name}
-                    </b>
-                    <i className={`rm-dot ${statusClass[snap.deptStatus[room.id] ?? "대기"]}`} />
-                  </p>
-                  <div className="roster-chips">
-                    {STAFF.filter((s) => s.deptId === room.id).map((seed) => {
-                      const agent = engine.agentById.get(seed.id);
-                      return (
-                        <button
-                          key={seed.id}
-                          className={`roster-chip ${selectedId === seed.id ? "on" : ""}`}
-                          onClick={() => agent && onSelect(agent)}
-                        >
-                          <i style={{ background: seed.shirt, borderColor: seed.hair }} />
-                          {seed.name}
-                          <small>{agent?.status ?? "출근 전"}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-                </div>
-              ))}
-            </div>
-          </section>
-        </aside>
-      </section>
+      <WorkOrderCard onOrder={onOrder} />
     </>
+  );
+}
+
+/** 지도 아래 상태 한 줄 */
+function StatusLine({ snap, onApprove }: { snap: Snapshot; onApprove: () => void }) {
+  const working = Object.entries(snap.deptStatus)
+    .filter(([, status]) => status === "진행 중")
+    .map(([dept]) => DEPT_BY_ID[dept]?.name ?? dept);
+  let tone = "work";
+  let text: string;
+  if (snap.approvalPending) {
+    tone = "alert";
+    text = `대표님 결재를 기다리고 있어요 — ${APPROVAL.title}`;
+  } else if (!snap.running && !snap.dayComplete) {
+    tone = "idle";
+    text = `전원 출근 전이에요 (직원 ${STAFF_COUNT}명). ‘오늘 업무 시작하기’를 누르면 하루가 시작돼요.`;
+  } else if (snap.dayComplete) {
+    tone = "done";
+    text = "오늘 업무가 모두 끝났어요. 아래 ‘팀에게 일 시키기’로 진짜 일을 맡겨보세요.";
+  } else if (working.length) {
+    text = `${working.join(" · ")} 작업 중이에요 (${snap.phase})`;
+  } else if (snap.meetingTitle) {
+    text = `회의 중 — ${snap.meetingTitle}`;
+  } else {
+    text = `${snap.phase} — 다음 팀으로 넘기는 중이에요`;
+  }
+  // 대표(나)는 숫자에서 빼요
+  const c = { ...snap.counts };
+  c["업무 중"] = Math.max(0, (c["업무 중"] ?? 0) - (snap.ceoWorking ? 1 : 0));
+  return (
+    <section className={`status-line ${tone}`} id="status-line">
+      <i className="sl-dot" />
+      <div className="status-text">
+        <p>{text}</p>
+        {snap.approvalPending ? (
+          <small>
+            {APPROVAL.items.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+          </small>
+        ) : null}
+      </div>
+      {snap.approvalPending ? (
+        <button className="tb-btn primary" onClick={onApprove}>
+          {APPROVAL.approveLabel}
+        </button>
+      ) : null}
+      <span className="status-counts">
+        작업 중 <b>{c["업무 중"] ?? 0}</b> / 회의 <b>{c["회의 중"] ?? 0}</b> / 대기 <b>{(c["대기"] ?? 0) + (c["이동 중"] ?? 0)}</b> / 휴식{" "}
+        <b>{c["휴식"] ?? 0}</b>
+      </span>
+    </section>
+  );
+}
+
+/** 원 그래프 하나 */
+function Ring({ value, label, sub, tone }: { value: number; label: string; sub: string; tone: string }) {
+  const r = 40;
+  const len = 2 * Math.PI * r;
+  return (
+    <div className="gauge-card">
+      <svg viewBox="0 0 100 100" className="gauge" aria-hidden="true">
+        <circle cx="50" cy="50" r={r} className="gauge-track" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          className={`gauge-fill ${tone}`}
+          strokeDasharray={len}
+          strokeDashoffset={len * (1 - value / 100)}
+          transform="rotate(-90 50 50)"
+        />
+        <text x="50" y="52" className="gauge-num">
+          {value}
+        </text>
+        <text x="50" y="68" className="gauge-unit">
+          % 완료
+        </text>
+      </svg>
+      <b>{label}</b>
+      <small>{sub}</small>
+    </div>
+  );
+}
+
+/** 오늘 진행 — 부서별 원 그래프 */
+function ProgressPanel({ snap }: { snap: Snapshot }) {
+  const division = (div: DivisionId) => {
+    const ids = DEPARTMENTS.filter((d) => d.division === div).map((d) => d.id);
+    const done = ids.filter((id) => snap.deptStatus[id] === "완료").length;
+    const working = ids.filter((id) => snap.deptStatus[id] === "진행 중").length;
+    return {
+      pct: ids.length ? Math.round((done / ids.length) * 100) : 0,
+      sub: `${done}/${ids.length}팀 완료${working ? ` · ${working}팀 작업 중` : ""}`,
+    };
+  };
+  const cls = division("class");
+  const home = division("home");
+  const day = Math.round((snap.phaseIndex / (PHASES.length - 1)) * 100);
+  return (
+    <section className="panel progress-panel">
+      <div className="panel-head">
+        <h2>오늘 진행</h2>
+      </div>
+      <div className="gauge-grid">
+        <Ring value={cls.pct} label={`${DIVISIONS.class.icon} ${DIVISIONS.class.name}`} sub={cls.sub} tone="class" />
+        <Ring value={home.pct} label={`${DIVISIONS.home.icon} ${DIVISIONS.home.name}`} sub={home.sub} tone="home" />
+        <Ring value={day} label="🕘 하루 진행" sub={snap.dayComplete ? "업무 종료" : snap.phase} tone="day" />
+      </div>
+    </section>
   );
 }
 
 /** 팀에게 일 시키기 — 팀을 고르면 요청문 창이 열린다 */
 function WorkOrderCard({ onOrder }: { onOrder: (deptId: string) => void }) {
   return (
-    <section className="win rail-card" id="work-order">
-      <div className="win-bar">
-        <span>🧾 work.order — 팀에게 일 시키기</span>
-        <span className="window-controls">—　▢　✕</span>
+    <section className="panel order-panel" id="work-order">
+      <div className="panel-head">
+        <h2>팀에게 일 시키기</h2>
+        <span className="panel-hint">팀을 고르고 할 일을 적으면, Claude에 붙여넣을 요청문을 만들어 드려요.</span>
       </div>
-      <div className="win-body order-body">
-        <p className="order-hint">팀을 고르고 할 일을 적으면, Claude에 붙여넣을 요청문을 만들어 드려요.</p>
+      <div className="order-cols">
         {DIVISION_ORDER.map((div) => (
           <div className={`order-div div-${div}`} key={div}>
             <b>
@@ -601,37 +561,48 @@ const QUICK_ORDERS = [
   { label: "속도 올려", command: "속도 좀 올려줘" },
 ];
 
-function CeoConsole({ engine, snap }: { engine: Company; snap: Snapshot }) {
+function CommandPanel({ engine, snap }: { engine: Company; snap: Snapshot }) {
   const [draft, setDraft] = useState("");
+  const [tab, setTab] = useState<"chat" | "feed">("chat");
   const logRef = useRef<HTMLDivElement>(null);
   const count = snap.chat.length;
 
   useEffect(() => {
     const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [count]);
+    if (el && tab === "chat") el.scrollTop = el.scrollHeight;
+  }, [count, tab]);
 
   const send = (text: string) => {
     const value = text.trim();
     if (!value) return;
     engine.command(value);
     setDraft("");
+    setTab("chat");
   };
 
   return (
-    <section className="win rail-card console-card" id="ceo-console">
-      <div className="win-bar">
-        <span>🎤 ceo.console — 대표 지시창</span>
-        <span className="window-controls">—　▢　✕</span>
-      </div>
-      <div className="win-body console-body">
-        <div className="console-status">
-          <span className={`mini-badge ${snap.focusMode ? "yellow" : "mint"}`}>
-            {snap.focusMode ? "집중 모드 ON" : "평시 운영"}
-          </span>
-          {snap.busyWithOrder ? <span className="mini-badge lav">지시 처리 중…</span> : null}
+    <section className="panel command-panel" id="ceo-console">
+      <div className="panel-head">
+        <h2>대표 지시</h2>
+        <div className="panel-tabs" role="tablist">
+          <button className={tab === "chat" ? "on" : ""} onClick={() => setTab("chat")}>
+            대화
+          </button>
+          <button className={tab === "feed" ? "on" : ""} onClick={() => setTab("feed")}>
+            실시간 기록
+          </button>
         </div>
+        <label className="panel-check">
+          <input
+            type="checkbox"
+            checked={snap.focusMode}
+            onChange={(event) => engine.command(event.target.checked ? "집중 모드" : "자유 모드")}
+          />
+          집중 모드
+        </label>
+      </div>
 
+      {tab === "chat" ? (
         <div className="console-log" ref={logRef}>
           {snap.chat.map((entry) => (
             <div key={entry.id} className={`console-line ${entry.from}`}>
@@ -641,31 +612,51 @@ function CeoConsole({ engine, snap }: { engine: Company; snap: Snapshot }) {
             </div>
           ))}
         </div>
-
-        <div className="console-quick">
-          {QUICK_ORDERS.map((item) => (
-            <button key={item.label} onClick={() => send(item.command)}>
-              {item.label}
-            </button>
-          ))}
+      ) : (
+        <div className="console-log feed-log">
+          {snap.meetingTitle ? <div className="feed-now">💬 회의 중 — {snap.meetingTitle}</div> : null}
+          <ul className="feed-list">
+            {snap.log.map((entry) => (
+              <li key={entry.id}>
+                <b>{entry.time}</b>
+                <i>{entry.icon}</i>
+                <span>{entry.text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
+      )}
 
-        <form
-          className="console-input"
-          onSubmit={(event) => {
-            event.preventDefault();
-            send(draft);
-          }}
-        >
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="예: 수학팀 지금 뭐해? / 왜 늦어져?"
-            aria-label="대표 지시 입력"
-          />
-          <button type="submit">지시</button>
-        </form>
+      <div className="console-quick">
+        {QUICK_ORDERS.map((item) => (
+          <button key={item.label} onClick={() => send(item.command)}>
+            {item.label}
+          </button>
+        ))}
       </div>
+
+      <form
+        className="console-input"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send(draft);
+        }}
+      >
+        <textarea
+          value={draft}
+          rows={2}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              send(draft);
+            }
+          }}
+          placeholder="여기에 지시를 쓰고 Enter (줄바꿈은 Shift+Enter) · 예: 수학팀 지금 뭐해?"
+          aria-label="대표 지시 입력"
+        />
+        <button type="submit">보내기</button>
+      </form>
     </section>
   );
 }

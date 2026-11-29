@@ -2,18 +2,20 @@
 @import "tailwindcss";
 
 :root {
-  --pink: #ff8fc0;
-  --pink-deep: #ff5fa8;
-  --pink-bg: #ffe6f2;
-  --pink-line: #ffb9d9;
-  --ink: #4a2b3c;
-  --ink-soft: #8a6076;
-  --ink-faint: #b98aa4;
-  --lav: #c9b8ff;
-  --mint: #b8f0dd;
-  --yellow: #fff3b0;
-  --win: #ffffff;
-  --shadow: 6px 6px 0 rgba(255, 95, 168, 0.25);
+  /* 따뜻한 나무·베이지 톤 + 주황 강조색 하나 (이름은 원본 변수 그대로 둠) */
+  --pink: #e8913a;        /* 강조색 (주황) */
+  --pink-deep: #d27526;   /* 진한 강조색 */
+  --pink-bg: #f4e9dc;     /* 페이지 바탕 */
+  --pink-line: #e7d5bf;   /* 옅은 선 */
+  --ink: #5b4636;         /* 글자 · 진한 선 */
+  --ink-soft: #8c735f;
+  --ink-faint: #b39c87;
+  --lav: #ece2d4;         /* 중립 (회색빛 베이지) */
+  --mint: #dcebd0;        /* 완료 (옅은 초록) */
+  --yellow: #f8e6c8;      /* 진행 (옅은 밀색) */
+  --win: #fffaf3;         /* 카드 바탕 */
+  --line: #e7d5bf;
+  --shadow: 0 2px 10px rgba(91, 70, 54, .06);
 }
 
 * { box-sizing: border-box; }

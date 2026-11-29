@@ -124,6 +124,8 @@ export type Snapshot = {
   focusMode: boolean;
   spotlight: string | null;
   busyWithOrder: boolean;
+  /** 대표가 업무 중 상태인지 (상태 한 줄 숫자에서 빼려고) */
+  ceoWorking: boolean;
 };
 
 const PHASES = [
@@ -1286,6 +1288,7 @@ export class Company {
       focusMode: this.focusMode,
       spotlight: this.spotlight,
       busyWithOrder: this.side.gen !== null,
+      ceoWorking: this.agentById.get("ceo")?.status === "업무 중",
     };
   }
 }

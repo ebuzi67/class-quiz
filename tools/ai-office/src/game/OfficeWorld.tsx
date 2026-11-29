@@ -1,5 +1,5 @@
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Agent, Company, DeptStatus, Snapshot } from "./sim";
 import { DIVISIONS } from "../../company.config";
 import { DEPT_BY_ID } from "./staff";
@@ -29,8 +29,9 @@ type Props = {
   engine: Company;
   snap: Snapshot;
   selectedId: string | null;
-  follow: boolean;
   onSelect: (agent: Agent) => void;
+  /** 도구 막대 두 번째 줄에 들어갈 재생 도구 */
+  controls?: ReactNode;
 };
 
 type Cam = { x: number; y: number; scale: number };
@@ -158,7 +159,8 @@ const PropLayer = memo(function PropLayer() {
   );
 });
 
-export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect }: Props) {
+export default function OfficeWorld({ engine, snap, selectedId, onSelect, controls }: Props) {
+  const follow = true;
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const agentRefs = useRef(new Map<string, HTMLDivElement>());
@@ -169,6 +171,8 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
   const [zoom, setZoom] = useState<"fit" | "close">("fit");
   /** 방 바로가기로 고른 곳 (없으면 전체/가까이 모드) */
   const [viewId, setViewId] = useState<string | null>(null);
+  const [showTags, setShowTags] = useState(true);
+  const [showBubbles, setShowBubbles] = useState(true);
   const view = viewId ? ALL_VIEWS.get(viewId) ?? null : null;
 
   const goView = useCallback((id: string | null) => {
@@ -325,33 +329,60 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
 
   return (
     <div className="world-frame">
-      <nav className="world-nav" aria-label="방 바로가기">
-        <button className={!view && zoom === "fit" ? "on" : ""} onClick={() => goView(null)}>
-          🗺️ 전체
-        </button>
-        {QUICK_VIEWS.map((item) => (
-          <button key={item.id} className={viewId === item.id ? "on" : ""} onClick={() => goView(item.id)}>
-            {item.label}
-          </button>
-        ))}
-        <select
-          aria-label="팀 방으로 가기"
-          className={view && ROOM_VIEWS.some((r) => r.id === viewId) ? "on" : ""}
-          value={view && ROOM_VIEWS.some((r) => r.id === viewId) ? viewId ?? "" : ""}
-          onChange={(event) => goView(event.target.value || null)}
-        >
-          <option value="">🚪 팀 방으로 가기</option>
-          {(["class", "home", "shared"] as const).map((div) => (
-            <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
-              {ROOM_VIEWS.filter((r) => DEPT_BY_ID[r.id]?.division === div).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
+      <div className="tool-bar">
+        <div className="tool-row">
+          <nav className="world-nav" aria-label="방 바로가기">
+            <button className={!view && zoom === "fit" ? "on" : ""} onClick={() => goView(null)}>
+              전체
+            </button>
+            {QUICK_VIEWS.map((item) => (
+              <button key={item.id} className={viewId === item.id ? "on" : ""} onClick={() => goView(item.id)}>
+                {item.label}
+              </button>
+            ))}
+            <select
+              aria-label="팀 방으로 가기"
+              className={view && ROOM_VIEWS.some((r) => r.id === viewId) ? "on" : ""}
+              value={view && ROOM_VIEWS.some((r) => r.id === viewId) ? viewId ?? "" : ""}
+              onChange={(event) => goView(event.target.value || null)}
+            >
+              <option value="">팀 방으로 가기</option>
+              {(["class", "home", "shared"] as const).map((div) => (
+                <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
+                  {ROOM_VIEWS.filter((r) => DEPT_BY_ID[r.id]?.division === div).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
-            </optgroup>
-          ))}
-        </select>
-      </nav>
+            </select>
+          </nav>
+          <span className="tool-sep" />
+          <div className="tool-checks">
+            <label title="일하는 팀을 따라가며 가까이 봐요">
+              <input
+                type="checkbox"
+                checked={!view && zoom === "close"}
+                onChange={(event) => {
+                  setViewId(null);
+                  setZoom(event.target.checked ? "close" : "fit");
+                }}
+              />
+              따라가기
+            </label>
+            <label>
+              <input type="checkbox" checked={showTags} onChange={(event) => setShowTags(event.target.checked)} />
+              이름표
+            </label>
+            <label>
+              <input type="checkbox" checked={showBubbles} onChange={(event) => setShowBubbles(event.target.checked)} />
+              말풍선
+            </label>
+          </div>
+        </div>
+        {controls ? <div className="tool-row controls">{controls}</div> : null}
+      </div>
       <div
         className="world-viewport"
         ref={viewportRef}
@@ -361,7 +392,11 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
         onPointerCancel={onPointerUp}
         onPointerLeave={onPointerUp}
       >
-        <div className="world-stage" ref={stageRef} style={{ width: WORLD_W, height: WORLD_H }}>
+        <div
+          className={`world-stage${showTags ? "" : " hide-tags"}${showBubbles ? "" : " hide-bubbles"}`}
+          ref={stageRef}
+          style={{ width: WORLD_W, height: WORLD_H }}
+        >
           <div className="world-floor" />
 
           {ZONES.map((zone) => (
@@ -383,7 +418,7 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
                 key={room.id}
                 className={`rm rm-${room.kind} ${status ? STATUS_CLASS[status] : ""} ${
                   hotRoom === room.id ? "hot" : ""
-                } ${viewId === room.id ? "viewing" : ""}`}
+                } ${viewId === room.id ? "viewing" : ""} ${DEPT_BY_ID[room.id] ? `div-${DEPT_BY_ID[room.id].division}` : ""}`}
                 onPointerUp={() => {
                   if (!dragRef.current.moved && viewId !== room.id) goView(room.id);
                 }}
@@ -416,18 +451,6 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
           <AgentLayer agents={engine.agents} register={register} onPick={onPick} />
         </div>
 
-        <div className="world-hud">
-          <button
-            className={!view && zoom === "close" ? "on" : ""}
-            onClick={() => {
-              setViewId(null);
-              setZoom("close");
-            }}
-            title="일하는 곳을 따라가며 가까이 봐요"
-          >
-            🔍 따라가기
-          </button>
-        </div>
         <div className="world-hint">
           {view ? `${view.label} 보는 중 · ` : ""}방을 누르면 그 방으로 · 드래그로 둘러보기 · 직원을 누르면 프로필
         </div>
