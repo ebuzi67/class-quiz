@@ -1100,3 +1100,102 @@ body { background-image: none; }
   font-weight: 700;
 }
 .order-quote { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--pink); background: #fff6ec; font-size: 14px; }
+
+/* ── 업무 기록 ── */
+.virtual-badge { padding: 2px 8px; border: 1px dashed var(--ink-faint); border-radius: 99px; color: var(--ink-soft); font-size: 11px; font-weight: 700; }
+.records-head { margin-bottom: 12px; }
+.records-head h2 { margin: 0 0 6px; font-size: 20px; font-weight: 900; }
+.records-head p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+.records-head b { color: var(--ink); }
+.rec-warn { margin-top: 6px !important; color: #b5502a !important; font-weight: 700; }
+.metric small { font-family: "Noto Sans KR", sans-serif; letter-spacing: 0; }
+.records-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; margin-bottom: 12px; align-items: start; }
+.records-side { display: grid; gap: 12px; }
+.team-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+.team-week-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.team-week-row:hover { border-color: var(--pink); background: #fff6ec; }
+.team-week-row small { color: var(--ink-soft); font-size: 11px; white-space: nowrap; }
+.integration-list { display: grid; gap: 6px; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tb-btn:disabled { color: var(--ink-faint); cursor: default; }
+.tb-btn.danger { color: #b5502a; }
+.records-list .panel-head { align-items: center; }
+.rec-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.rec-filters select, .rec-filters input, .rec-link input, .rec-note {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+.rec-filters input { width: 150px; }
+.rec-table { display: grid; }
+.rec-row {
+  display: grid;
+  grid-template-columns: 70px 120px minmax(0, 1fr) 76px minmax(170px, 220px) 120px 48px;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 4px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+.rec-row:last-child { border-bottom: 0; }
+.rec-row.done .rec-req { color: var(--ink-faint); text-decoration: line-through; }
+.rec-date { color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
+.rec-team { overflow: hidden; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.rec-team.div-class { background: #f8e6c8; }
+.rec-team.div-home { background: #dcebd0; }
+.rec-team.div-shared { background: #f3dcd3; }
+.rec-req { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
+.rec-status {
+  min-height: 30px;
+  border: 1px solid var(--pink);
+  border-radius: 99px;
+  background: #fff3e6;
+  color: var(--pink-deep);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rec-status.done { border-color: #8fc493; background: #e6f3e1; color: #3f8a47; }
+.rec-link { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.rec-link input { flex: 1; min-width: 0; }
+.rec-link a, .rec-open { color: var(--pink-deep); font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.rec-del { border: 0; background: none; color: var(--ink-faint); font-size: 12px; cursor: pointer; }
+.rec-del:hover { color: #b5502a; }
+.rec-row.compact { grid-template-columns: 70px 120px minmax(0, 1fr) 76px 64px; padding: 7px 2px; }
+.recent-records { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.recent-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.recent-head b { font-size: 14px; }
+.recent-head .text-button { min-height: 30px; color: var(--pink-deep); text-decoration: none; font-weight: 800; }
+.recent-empty { margin: 8px 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+@media (max-width: 900px) {
+  .records-grid { grid-template-columns: 1fr; }
+  .rec-row { grid-template-columns: 64px minmax(0, 1fr) 76px; }
+  .rec-row .rec-team { grid-column: 2; grid-row: 1; justify-self: start; }
+  .rec-row .rec-req { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+  .rec-row .rec-status { grid-column: 3; grid-row: 1; }
+  .rec-row .rec-link { grid-column: 1 / -1; }
+  .rec-row .rec-note { grid-column: 1 / 3; }
+  .rec-row.compact { grid-template-columns: 64px minmax(0, 1fr) 76px; }
+  .rec-row.compact .rec-open { grid-column: 1 / -1; }
+  .rec-filters { margin-left: 0; }
+}
+.rec-row.done { background: transparent; }

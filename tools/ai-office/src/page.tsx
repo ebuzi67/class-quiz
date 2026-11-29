@@ -1,11 +1,11 @@
 
 import type { CSSProperties } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import OfficeWorld from "./game/OfficeWorld";
 import { buildReport, copyText, reportToText } from "./game/report";
-import { Company, PHASES, type Agent, type DeptStatus, type Snapshot } from "./game/sim";
-import { CEO, DEPT_BRIEF, DEPT_BY_ID, DEPT_LEAD, SECRETARY_NAME, STAFF } from "./game/staff";
-import { DEPT_ROOMS } from "./game/world";
+import { isThisWeek, shortDate, useRecords, weekStart, type RecordsApi, type WorkRecord } from "./records";
+import { Company, PHASES, type Agent, type Snapshot } from "./game/sim";
+import { CEO, DEPT_BY_ID, DEPT_LEAD, SECRETARY_NAME, STAFF } from "./game/staff";
 import {
   APPROVAL,
   CLAUDE_LINK,
@@ -14,21 +14,13 @@ import {
   DEPARTMENTS,
   DIVISIONS,
   ORDER_FOOTER,
-  OUTPUTS,
   REFERENCES,
   STORAGE_LINK,
   type DivisionId,
 } from "../company.config";
 
-type View = "live" | "dashboard";
+type View = "live" | "records";
 
-const statusClass: Record<DeptStatus, string> = {
-  "완료": "done",
-  "진행 중": "working",
-  "승인 대기": "approval",
-  "연동 대기": "blocked",
-  "대기": "waiting",
-};
 
 /** 대시보드 '참고 자료' 창에 뜨는 링크 */
 const referenceRows = [
@@ -122,9 +114,9 @@ export default function Home() {
   const [view, setView] = useState<View>("live");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [briefing, setBriefing] = useState(false);
-  const [filter, setFilter] = useState<"전체" | DeptStatus>("전체");
   const [toast, setToast] = useState("");
   /** 열려 있는 일 시키기 창 (deptId가 null이면 팀부터 골라요) */
+  const records = useRecords();
   const [order, setOrder] = useState<{ deptId: string | null; request: string } | null>(null);
   const setOrderDept = useCallback((deptId: string) => setOrder({ deptId, request: "" }), []);
 
@@ -209,25 +201,6 @@ export default function Home() {
     showToast("승인 완료! 교안·제작팀이 바로 움직여요");
   };
 
-  const teams = useMemo(
-    () =>
-      DEPT_ROOMS.map((room) => {
-        const lead = DEPT_LEAD[room.id];
-        const status = snap.deptStatus[room.id] ?? "대기";
-        return {
-          id: room.id,
-          icon: room.icon,
-          name: room.name,
-          room: room.short,
-          lead,
-          status,
-          ...DEPT_BRIEF[room.id],
-        };
-      }),
-    [snap.deptStatus],
-  );
-
-  const filteredTeams = filter === "전체" ? teams : teams.filter((team) => team.status === filter);
   const selected = selectedId ? engine.agentById.get(selectedId) ?? null : null;
   const todo = snap.approvalPending ? 1 : 0;
 
@@ -247,8 +220,8 @@ export default function Home() {
               <button className={view === "live" ? "active" : ""} onClick={() => setView("live")}>
                 라이브 오피스
               </button>
-              <button className={view === "dashboard" ? "active" : ""} onClick={() => setView("dashboard")}>
-                대시보드
+              <button className={view === "records" ? "active" : ""} onClick={() => setView("records")}>
+                업무 기록 {records.list.filter((r) => r.status === "진행 중").length ? <i>{records.list.filter((r) => r.status === "진행 중").length}</i> : null}
               </button>
               <button
                 className={`todo-tab ${todo ? "urgent" : ""}`}
@@ -277,19 +250,14 @@ export default function Home() {
             onCopyBrief={() => void copyBriefing()}
             onOrder={setOrderDept}
             onConsoleOrder={orderFromConsole}
+            records={records}
+            onShowRecords={() => {
+              setView("records");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         ) : (
-          <DashboardView
-            teams={teams}
-            filteredTeams={filteredTeams}
-            filter={filter}
-            setFilter={setFilter}
-            snap={snap}
-            onStart={start}
-            onApprove={approve}
-            onSelect={(id) => setSelectedId(id)}
-            onOrder={setOrderDept}
-          />
+          <RecordsView records={records} onOrder={setOrderDept} />
         )}
       </div>
 
@@ -312,6 +280,7 @@ export default function Home() {
           key={`${order.deptId}-${order.request}`}
           deptId={order.deptId}
           initialRequest={order.request}
+          records={records}
           onClose={() => setOrder(null)}
           onToast={showToast}
         />
@@ -334,6 +303,8 @@ function LiveView({
   onCopyBrief,
   onOrder,
   onConsoleOrder,
+  records,
+  onShowRecords,
 }: {
   engine: Company;
   snap: Snapshot;
@@ -344,6 +315,8 @@ function LiveView({
   onCopyBrief: () => void;
   onOrder: (deptId: string) => void;
   onConsoleOrder: (deptId: string | null, request: string) => void;
+  records: RecordsApi;
+  onShowRecords: () => void;
 }) {
   const progress = Math.round((snap.phaseIndex / (PHASES.length - 1)) * 100);
 
@@ -398,7 +371,7 @@ function LiveView({
         <CommandPanel engine={engine} snap={snap} onOrder={onConsoleOrder} />
         <ProgressPanel snap={snap} />
       </section>
-      <WorkOrderCard onOrder={onOrder} />
+      <WorkOrderCard onOrder={onOrder} records={records} onShowRecords={onShowRecords} />
     </>
   );
 }
@@ -503,6 +476,7 @@ function ProgressPanel({ snap }: { snap: Snapshot }) {
     <section className="panel progress-panel">
       <div className="panel-head">
         <h2>오늘 진행</h2>
+        <span className="virtual-badge" title="화면 속 하루는 연출이에요. 진짜 기록은 '업무 기록'에 있어요">가상 하루</span>
       </div>
       <div className="gauge-grid">
         <Ring value={cls.pct} label={`${DIVISIONS.class.icon} ${DIVISIONS.class.name}`} sub={cls.sub} tone="class" />
@@ -514,7 +488,16 @@ function ProgressPanel({ snap }: { snap: Snapshot }) {
 }
 
 /** 팀에게 일 시키기 — 팀을 고르면 요청문 창이 열린다 */
-function WorkOrderCard({ onOrder }: { onOrder: (deptId: string) => void }) {
+function WorkOrderCard({
+  onOrder,
+  records,
+  onShowRecords,
+}: {
+  onOrder: (deptId: string) => void;
+  records: RecordsApi;
+  onShowRecords: () => void;
+}) {
+  const recent = records.list.slice(0, 5);
   return (
     <section className="panel order-panel" id="work-order">
       <div className="panel-head">
@@ -537,6 +520,19 @@ function WorkOrderCard({ onOrder }: { onOrder: (deptId: string) => void }) {
           </div>
         ))}
       </div>
+      <div className="recent-records">
+        <div className="recent-head">
+          <b>최근 맡긴 일</b>
+          <button className="text-button" onClick={onShowRecords}>
+            업무 기록 전체 보기 →
+          </button>
+        </div>
+        {recent.length ? (
+          recent.map((r) => <RecordRow key={r.id} record={r} records={records} compact />)
+        ) : (
+          <p className="recent-empty">아직 기록이 없어요. 팀에게 일을 시키고 “요청문 복사”를 누르면 여기에 남아요.</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -544,17 +540,21 @@ function WorkOrderCard({ onOrder }: { onOrder: (deptId: string) => void }) {
 function OrderModal({
   deptId,
   initialRequest = "",
+  records,
   onClose,
   onToast,
 }: {
   deptId: string | null;
   initialRequest?: string;
+  records: RecordsApi;
   onClose: () => void;
   onToast: (m: string) => void;
 }) {
   const [teamId, setTeamId] = useState<string | null>(deptId);
   const [request, setRequest] = useState(initialRequest);
   const [copied, setCopied] = useState(false);
+  /** 이 창에서 남긴 기록 (다시 복사하면 같은 기록을 고쳐요) */
+  const [recordId, setRecordId] = useState<string | null>(null);
   const dept = teamId ? DEPT_BY_ID[teamId] : null;
   const lead = teamId ? DEPT_LEAD[teamId] : null;
 
@@ -597,7 +597,15 @@ function OrderModal({
   const copy = async () => {
     const ok = await copyText(prompt);
     setCopied(ok);
-    onToast(ok ? "요청문을 복사했어요. Claude에 붙여넣으세요" : "복사가 안 됐어요. 아래 글을 직접 선택해서 복사해주세요");
+    if (ok) {
+      if (recordId) records.update(recordId, { deptId: dept.id, request: request.trim() || "(할 일 내용 없음)" });
+      else setRecordId(records.add(dept.id, request));
+    }
+    onToast(
+      ok
+        ? "요청문을 복사했고 업무 기록에 남겼어요. 프로젝트에 붙여넣으세요"
+        : "복사가 안 됐어요. 아래 글을 직접 선택해서 복사해주세요",
+    );
   };
 
   return (
@@ -678,7 +686,7 @@ function OrderModal({
               닫기
             </button>
           </div>
-          <p className="order-tip">① 할 일 적기 → ② 요청문 복사 → ③ 프로젝트 열어서 새 대화에 붙여넣기. 결과물은 그 프로젝트에 [{dept.name}] 제목으로 모여요. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
+          <p className="order-tip">① 할 일 적기 → ② 요청문 복사 → ③ 프로젝트 열어서 새 대화에 붙여넣기. 결과물은 그 프로젝트에 [{dept.name}] 제목으로 모여요. 복사하면 업무 기록에 자동으로 남아요. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
         </div>
       </section>
     </div>
@@ -943,132 +951,195 @@ function BriefingModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
   );
 }
 
-type TeamRow = {
-  id: string;
-  icon: string;
-  name: string;
-  room: string;
-  lead: (typeof DEPT_LEAD)[string];
-  status: DeptStatus;
-  task: string;
-  report: string;
-};
+/** 기록 한 줄 — 완료 체크 · 결과물 링크 · 메모 */
+function RecordRow({ record, records, compact = false }: { record: WorkRecord; records: RecordsApi; compact?: boolean }) {
+  const dept = DEPT_BY_ID[record.deptId];
+  const done = record.status === "완료";
+  const safeLink = /^https?:\/\//i.test(record.link.trim()) ? record.link.trim() : "";
+  return (
+    <div className={`rec-row ${done ? "done" : ""} ${compact ? "compact" : ""}`}>
+      <span className="rec-date">{shortDate(record.createdAt)}</span>
+      <span className={`rec-team div-${dept?.division ?? "shared"}`}>
+        {dept ? `${dept.icon} ${dept.name}` : record.deptId}
+      </span>
+      <p className="rec-req" title={record.request}>
+        {record.request}
+      </p>
+      <button
+        className={`rec-status ${done ? "done" : ""}`}
+        onClick={() => records.update(record.id, { status: done ? "진행 중" : "완료" })}
+        title={done ? "누르면 진행 중으로 돌려요" : "끝났으면 눌러서 완료로 바꿔요"}
+      >
+        {done ? "✔ 완료" : "진행 중"}
+      </button>
+      {compact ? (
+        safeLink ? (
+          <a className="rec-open" href={safeLink} target="_blank" rel="noreferrer">
+            결과물 ↗
+          </a>
+        ) : null
+      ) : (
+        <>
+          <div className="rec-link">
+            <input
+              value={record.link}
+              onChange={(event) => records.update(record.id, { link: event.target.value })}
+              placeholder="결과물 링크 붙여넣기"
+              aria-label="결과물 링크"
+            />
+            {safeLink ? (
+              <a href={safeLink} target="_blank" rel="noreferrer">
+                열기 ↗
+              </a>
+            ) : null}
+          </div>
+          <input
+            className="rec-note"
+            value={record.note}
+            onChange={(event) => records.update(record.id, { note: event.target.value })}
+            placeholder="메모"
+            aria-label="메모"
+          />
+          <button
+            className="rec-del"
+            title="이 기록 지우기"
+            onClick={() => {
+              if (window.confirm("이 기록을 지울까요?")) records.remove(record.id);
+            }}
+          >
+            지우기
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
 
-function DashboardView({
-  teams,
-  filteredTeams,
-  filter,
-  setFilter,
-  snap,
-  onStart,
-  onApprove,
-  onSelect,
-  onOrder,
-}: {
-  teams: TeamRow[];
-  filteredTeams: TeamRow[];
-  filter: "전체" | DeptStatus;
-  setFilter: (value: "전체" | DeptStatus) => void;
-  snap: Snapshot;
-  onStart: () => void;
-  onApprove: () => void;
-  onSelect: (id: string) => void;
-  onOrder: (deptId: string) => void;
-}) {
-  const rows = referenceRows;
+/** 업무 기록 화면 — 진짜로 맡긴 일만 보여줘요 */
+function RecordsView({ records, onOrder }: { records: RecordsApi; onOrder: (deptId: string) => void }) {
+  const [period, setPeriod] = useState<"week" | "all">("week");
+  const [team, setTeam] = useState("");
+  const [status, setStatus] = useState<"" | "진행 중" | "완료">("");
+  const [query, setQuery] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const all = records.list;
+  const week = all.filter((r) => isThisWeek(r.createdAt));
+  const stats = {
+    week: week.length,
+    weekDone: week.filter((r) => r.status === "완료").length,
+    open: all.filter((r) => r.status === "진행 중").length,
+    links: all.filter((r) => /^https?:\/\//i.test(r.link.trim())).length,
+    total: all.length,
+  };
+  const shown = (period === "week" ? week : all).filter(
+    (r) =>
+      (!team || r.deptId === team) &&
+      (!status || r.status === status) &&
+      (!query.trim() || `${r.request} ${r.note}`.includes(query.trim())),
+  );
+  const ws = weekStart();
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify({ app: "ai-office", exportedAt: new Date().toISOString(), records: all }, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ai-office-records-${todayText().replace(/\./g, "")}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const importJson = async (file: File) => {
+    try {
+      const added = records.merge(JSON.parse(await file.text()));
+      window.alert(`불러왔어요. 새 기록 ${added}개를 더했어요.`);
+    } catch {
+      window.alert("이 파일은 읽을 수 없어요. 업무 기록에서 내보낸 JSON 파일인지 확인해 주세요.");
+    }
+  };
 
   return (
     <>
-      <header className="win hero">
-        <div className="win-bar">
-          <span>🎀 {COMPANY.windowLabel}</span>
-          <span className="window-controls" aria-hidden="true">
-            —　▢　✕
-          </span>
+      <section className="panel records-head">
+        <div>
+          <h2>업무 기록</h2>
+          <p>
+            “팀에게 일 시키기”에서 요청문을 복사하면 여기에 남아요. 끝난 일은 <b>완료</b>를 누르고, Claude 프로젝트에서 받은
+            결과물 주소를 붙여 두세요. 기록은 <b>이 기기에만</b> 저장돼요.
+          </p>
+          {!records.saved ? <p className="rec-warn">⚠️ 이 브라우저에서는 기록이 저장되지 않아요 (사생활 보호 창일 수 있어요).</p> : null}
         </div>
-        <div className="hero-body">
-          <div className="hero-copy">
-            <p className="eyebrow">TODAY · 수업 + 홈스쿨링</p>
-            <h1>
-              수업 준비와 우리 아이 공부를 <em className="highlight">한눈에</em> 챙겨요
-            </h1>
-            <p>
-              AI는 비서, 결정은 대표님. 12개 팀 {STAFF_COUNT}명이 수업 자료부터 아이 학습 계획까지 나눠서 맡아요. 팀을 누르면
-              일을 시킬 수 있어요.
-            </p>
-          </div>
-          <div className="hero-actions">
-            <button className="btn btn-primary" onClick={onStart} disabled={snap.running}>
-              {snap.running ? "AI 팀원들이 근무 중…" : "오늘 업무 시작하기"}
-            </button>
-            <span className="trust-copy">진짜 일은 🧾 일 시키기로 Claude에게 맡겨요</span>
-          </div>
-        </div>
-      </header>
+      </section>
 
-      <section className="summary-grid" aria-label="오늘 업무 요약">
-        <article className="metric yellow">
-          <span>AI 직원</span>
-          <strong>{STAFF_COUNT}</strong>
-          <small>STAFF</small>
+      <section className="summary-grid" aria-label="업무 기록 요약">
+        <article className="metric">
+          <span>이번 주 맡긴 일</span>
+          <strong>{stats.week}</strong>
+          <small>{`${ws.getMonth() + 1}/${ws.getDate()}부터`}</small>
         </article>
-        <article className="metric mint">
-          <span>완료</span>
-          <strong>{snap.stats.done}</strong>
+        <article className="metric">
+          <span>이번 주 완료</span>
+          <strong>{stats.weekDone}</strong>
           <small>DONE</small>
         </article>
-        <article className="metric pink">
-          <span>진행 중</span>
-          <strong>{snap.stats.working}</strong>
-          <small>WORKING</small>
+        <article className="metric">
+          <span>진행 중 (전체)</span>
+          <strong>{stats.open}</strong>
+          <small>OPEN</small>
         </article>
-        <article className="metric lav">
-          <span>대표 확인</span>
-          <strong>{snap.stats.approval}</strong>
-          <small>APPROVAL</small>
+        <article className="metric">
+          <span>결과물 링크</span>
+          <strong>{stats.links}</strong>
+          <small>LINKS</small>
         </article>
-        <article className="metric white">
-          <span>준비 대기</span>
-          <strong>{snap.stats.blocked}</strong>
-          <small>WAITING</small>
+        <article className="metric">
+          <span>전체 기록</span>
+          <strong>{stats.total}</strong>
+          <small>TOTAL</small>
         </article>
       </section>
 
-      <section className="workspace">
-        <aside className="side-stack">
-          <section className="win">
-            <div className="win-bar">
-              <span>⚡ automation.status</span>
-              <span className="window-controls">—　▢　✕</span>
-            </div>
-            <div className="win-body">
-              <div className="schedule-card">
-                <div>
-                  <span className="tiny-label">NEXT RUN</span>
-                  <strong>오늘 업무 시작하기</strong>
-                  <p>버튼을 누르면 하루 흐름이 돌아가요</p>
-                </div>
-                <span className="toggle-on">ON</span>
+      <section className="records-grid">
+        <section className="panel">
+          <div className="panel-head">
+            <h2>팀별 이번 주</h2>
+            <span className="panel-hint">팀을 누르면 바로 일을 시킬 수 있어요</span>
+          </div>
+          {DIVISION_ORDER.map((div) => (
+            <div className={`team-div div-${div}`} key={div}>
+              <p className="team-div-title">
+                {DIVISIONS[div].icon} <b>{DIVISIONS[div].name}</b>
+              </p>
+              <div className="team-week">
+                {DEPARTMENTS.filter((d) => d.division === div).map((d) => {
+                  const mine = week.filter((r) => r.deptId === d.id);
+                  const doneCount = mine.filter((r) => r.status === "완료").length;
+                  return (
+                    <button key={d.id} className="team-week-row" onClick={() => onOrder(d.id)} title="이 팀에게 일 시키기">
+                      <span>
+                        {d.icon} {d.name}
+                      </span>
+                      <small>{mine.length ? `${mine.length}건 · 완료 ${doneCount}` : "이번 주 없음"}</small>
+                    </button>
+                  );
+                })}
               </div>
-              <div className="flow-list">
-                {PHASES.slice(1, 12).map((item, index) => (
-                  <div className={`flow-row ${snap.phaseIndex > index + 1 ? "past" : ""}`} key={item}>
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <b>{item}</b>
-                    <i>{snap.phaseIndex === index + 1 ? "●" : snap.phaseIndex > index + 1 ? "✓" : "·"}</i>
-                  </div>
-                ))}
-              </div>
             </div>
-          </section>
+          ))}
+        </section>
 
-          <section className="win">
-            <div className="win-bar">
-              <span>🔗 references.link — 참고 자료</span>
-              <span className="window-controls">—　▢　✕</span>
+        <aside className="records-side">
+          <section className="panel">
+            <div className="panel-head">
+              <h2>참고 자료</h2>
             </div>
-            <div className="win-body integration-list">
-              {rows.map((item) => (
+            <div className="integration-list">
+              {referenceRows.map((item) => (
                 <a key={item.name} href={item.href} target="_blank" rel="noreferrer" className="integration-row">
                   <b>{item.name}</b>
                   <span className={`mini-badge ${item.tone}`}>{item.status}</span>
@@ -1076,172 +1147,89 @@ function DashboardView({
               ))}
             </div>
           </section>
+          <section className="panel">
+            <div className="panel-head">
+              <h2>기록 옮기기 · 백업</h2>
+            </div>
+            <p className="panel-hint">다른 기기에서도 보려면 내보낸 파일을 그 기기에서 불러오세요.</p>
+            <div className="backup-actions">
+              <button className="tb-btn" onClick={exportJson} disabled={!all.length}>
+                내보내기 (JSON)
+              </button>
+              <button className="tb-btn" onClick={() => fileRef.current?.click()}>
+                불러오기
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void importJson(file);
+                  event.target.value = "";
+                }}
+              />
+              <button
+                className="tb-btn danger"
+                disabled={!all.length}
+                onClick={() => {
+                  if (window.confirm("업무 기록을 모두 지울까요? 지운 기록은 되살릴 수 없어요. (먼저 내보내기를 해 두면 안전해요)")) records.clear();
+                }}
+              >
+                모두 지우기
+              </button>
+            </div>
+          </section>
         </aside>
-
-        <div className="main-stack">
-          <section className="win">
-            <div className="win-bar">
-              <span>🏢 team_office.board</span>
-              <span className="window-controls">—　▢　✕</span>
-            </div>
-            <div className="win-body">
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow">LIVE OFFICE</p>
-                  <h2>수업 · 홈스쿨링 12개 팀 근무 현황</h2>
-                </div>
-                <div className="filter-tabs" role="group" aria-label="팀 상태 필터">
-                  {(["전체", "진행 중", "완료", "승인 대기", "연동 대기"] as const).map((item) => (
-                    <button key={item} className={filter === item ? "active" : ""} onClick={() => setFilter(item)}>
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {DIVISION_ORDER.map((div) => {
-                const list = filteredTeams.filter((team) => DEPT_BY_ID[team.id]?.division === div);
-                if (!list.length) return null;
-                return (
-                  <div className={`team-div div-${div}`} key={div}>
-                    <p className="team-div-title">
-                      {DIVISIONS[div].icon} <b>{DIVISIONS[div].name}</b> <small>{DIVISIONS[div].desc}</small>
-                    </p>
-              <div className="team-grid">
-                {list.map((team) => (
-                  <button className="team-card" key={team.id} onClick={() => onOrder(team.id)} title="이 팀에게 일 시키기">
-                    <span className={`status-dot ${statusClass[team.status]}`} aria-hidden="true" />
-                    <span className="mini-pixel">
-                      <PixelEmployee hair={team.lead.hair} shirt={team.lead.shirt} accent={team.lead.accent} />
-                    </span>
-                    <span className="team-copy">
-                      <b>
-                        {team.lead.name} · {team.name}
-                      </b>
-                      <small>{team.task}</small>
-                    </span>
-                    <span className={`status-pill ${statusClass[team.status]}`}>{team.status}</span>
-                  </button>
-                ))}
-              </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="two-col">
-            <section className="win">
-              <div className="win-bar">
-                <span>✅ ceo.approval</span>
-                <span className="window-controls">—　▢　✕</span>
-              </div>
-              <div className="win-body approval-body">
-                <div className="approval-top">
-                  <span className="mini-badge yellow">{APPROVAL.badge}</span>
-                </div>
-                <h3>{APPROVAL.title}</h3>
-                <p>{APPROVAL.desc}</p>
-                <div className="reason-list">
-                  {APPROVAL.items.map((item) => (
-                    <span key={item}>{item}</span>
-                  ))}
-                </div>
-                <button
-                  className={`btn approve-button ${snap.approved ? "approved" : ""}`}
-                  onClick={onApprove}
-                  disabled={!snap.approvalPending}
-                >
-                  {snap.approved ? "승인 완료 · 제작 시작" : snap.approvalPending ? APPROVAL.approveLabel : "대기 중인 안건 없음"}
-                </button>
-              </div>
-            </section>
-
-            <section className="win secretary">
-              <div className="win-bar">
-                <span>📋 kim_secretary.brief</span>
-                <span className="window-controls">—　▢　✕</span>
-              </div>
-              <div className="win-body">
-                <p className="brief-date">{todayText()} · {snap.clock} 현재</p>
-                <h3>{snap.dayComplete ? "대표님, 오늘 업무가 정리됐어요." : "대표님, 현재 진행 상황이에요."}</h3>
-                <ul>
-                  <li>
-                    <span className="dot green" />
-                    {snap.phase} 진행 중 — 완료 {snap.stats.done}팀
-                  </li>
-                  <li>
-                    <span className={`dot ${snap.approvalPending ? "yellow" : "green"}`} />
-                    {snap.approvalPending ? "결재 2건 대표 확인 필요" : "대기 중인 결재 없음"}
-                  </li>
-                  <li>
-                    <span className="dot gray" />
-                    진짜 일은 팀 카드를 눌러 Claude에게 맡겨요
-                  </li>
-                </ul>
-                <div className="decision-box">
-                  <span className="tiny-label">대표님이 오늘 결정할 1개</span>
-                  <strong>
-                    {snap.approvalPending
-                      ? "이번 주 수업안과 아이 주간 계획을 승인해주세요."
-                      : snap.approved
-                        ? "결정 완료! 수업 자료를 만들고 아이 체크리스트를 챙겨요."
-                        : "아직 올라온 안건이 없어요."}
-                  </strong>
-                </div>
-              </div>
-            </section>
-          </section>
-        </div>
       </section>
 
-      <section className="win storage">
-        <div className="win-bar">
-          <span>📦 result_storage</span>
-          <span className="window-controls">—　▢　✕</span>
-        </div>
-        <div className="win-body">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">RECENT OUTPUTS</p>
-              <h2>결과물 창고</h2>
-            </div>
-            {STORAGE_LINK ? (
-              <a className="btn btn-small" href={STORAGE_LINK} target="_blank" rel="noreferrer">
-                보관함 열기
-              </a>
-            ) : null}
+      <section className="panel records-list">
+        <div className="panel-head">
+          <h2>기록 목록</h2>
+          <div className="panel-tabs">
+            <button className={period === "week" ? "on" : ""} onClick={() => setPeriod("week")}>
+              이번 주
+            </button>
+            <button className={period === "all" ? "on" : ""} onClick={() => setPeriod("all")}>
+              전체
+            </button>
           </div>
-          <div className="result-table">
-            <div className="result-row header">
-              <span>결과물</span>
-              <span>담당팀</span>
-              <span>상태</span>
-              <span>바로가기</span>
-            </div>
-            {OUTPUTS.map((output) => {
-              const dept = DEPT_BY_ID[output.dept];
-              const done = snap.dayComplete || snap.deptStatus[output.dept] === "완료";
-              return (
-                <div className="result-row" key={output.name}>
-                  <b>{output.name}</b>
-                  <span>{dept ? `${dept.icon} ${dept.name}` : "—"}</span>
-                  <span className={`status-pill ${done ? "done" : "waiting"}`}>{done ? "오늘 완성" : "제작 예정"}</span>
-                  <span>
-                    <button className="text-button" onClick={() => onOrder(output.dept)}>
-                      일 시키기
-                    </button>
-                  </span>
-                </div>
-              );
-            })}
+          <div className="rec-filters">
+            <select value={team} onChange={(event) => setTeam(event.target.value)} aria-label="팀으로 거르기">
+              <option value="">모든 팀</option>
+              {DIVISION_ORDER.map((div) => (
+                <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
+                  {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.icon} {d.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <select value={status} onChange={(event) => setStatus(event.target.value as "" | "진행 중" | "완료")} aria-label="상태로 거르기">
+              <option value="">모든 상태</option>
+              <option value="진행 중">진행 중</option>
+              <option value="완료">완료</option>
+            </select>
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="할 일·메모 찾기" aria-label="기록 찾기" />
           </div>
         </div>
+        {shown.length ? (
+          <div className="rec-table">
+            {shown.map((r) => (
+              <RecordRow key={r.id} record={r} records={records} />
+            ))}
+          </div>
+        ) : (
+          <p className="recent-empty">
+            {all.length
+              ? "조건에 맞는 기록이 없어요."
+              : "아직 기록이 없어요. 라이브 오피스의 “대표 지시”나 “팀에게 일 시키기”로 일을 맡기고 요청문을 복사해 보세요."}
+          </p>
+        )}
       </section>
-
-      <p className="dash-note">
-        대표 {CEO.name}({CEO.callsign}) · AI 직원 {teams.length}개 팀 {STAFF_COUNT}명 · 이 화면은 라이브 오피스와 같은 상태를
-        공유해요.
-      </p>
     </>
   );
 }

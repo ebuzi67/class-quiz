@@ -521,17 +521,6 @@ export const APPROVAL = {
   approveLabel: "둘 다 승인하기",
 };
 
-/**
- * 결과물 창고에 보여줄 오늘의 산출물 (하루가 끝나면 '오늘 완성'으로 바뀌어요)
- */
-export const OUTPUTS = [
-  { name: "수업 교안", dept: "strategy2" },
-  { name: "수업 슬라이드 (PPT · HTML)", dept: "finance" },
-  { name: "학습지 (HTML · PDF)", dept: "finance" },
-  { name: "수업용 웹 툴", dept: "reels" },
-  { name: "우리 아이 주간 학습 계획", dept: "strategy1" },
-  { name: "수학 주간 점검 · 다음 주 분량", dept: "carousel" },
-];
 
 /**
  * 아직 준비가 안 된 팀 → 화면에 "연동 대기"(회색)로 표시돼요.
