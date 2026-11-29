@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>역사 탐험대</title>
+  <meta name="description" content="초등 5학년 2학기 사회(한국사) 예습·복습 앱">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#7a5a3a">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="역사 탐험대">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="top-back" id="top-back" href="#/" aria-label="뒤로">←</a>
+    <h1 class="top-title" id="top-title">역사 탐험대</h1>
+    <button class="top-btn" id="sound-btn" type="button" aria-label="소리 켜기/끄기">🔊</button>
+  </header>
+  <main id="app" class="screen" aria-live="polite"></main>
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div id="modal-body"></div>
+      <button class="btn" id="modal-close" type="button">닫기</button>
+    </div>
+  </div>
+  <noscript>이 앱은 자바스크립트를 켜야 쓸 수 있어요.</noscript>
+
+  <script src="config.js"></script>
+  <script src="data/core.js"></script>
+  <script src="data/eras/01-prehistory.js"></script>
+  <script src="data/eras/02-gojoseon.js"></script>
+  <script src="data/eras/03-three-kingdoms.js"></script>
+  <script src="data/eras/04-unified-silla.js"></script>
+  <script src="data/eras/05-goryeo.js"></script>
+  <script src="data/eras/06-joseon-early.js"></script>
+  <script src="data/eras/07-joseon-late.js"></script>
+  <script src="data/eras/08-colonial.js"></script>
+  <script src="data/eras/09-modern.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

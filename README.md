@@ -15,6 +15,7 @@
 ├─ pe/                       체육시간
 │  ├─ mugunghwa/ jumprope/ wall/ balloon/ dodge/
 ├─ roblox/                   로블록스 스튜디오 퀴즈 (tower-defense/, jump-map/)
+├─ history/                  역사 탐험대 (5-2 한국사 예습·복습, history/README.md)
 ├─ motion/                   무브무브 놀이터 (모션 게임 8가지, 앱 하나)
 ├─ village/                  꼬마 발명가 마을
 ├─ pixel-lab/                픽셀 마법사 연구소 (코딩 블록으로 픽셀 그림·애니메이션 만들기)
