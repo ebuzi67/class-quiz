@@ -23,7 +23,15 @@ const EMOTIONS = [
   { id: "proud", group: "keep", name: "뿌듯함", cloth: "반짝이 단추 셔츠", after: "향기 입은 반짝이 셔츠", example: "내가 해냈을 때", color: "#FFE19A", shape: "shirt", deco: "stars" },
   { id: "excited", group: "keep", name: "설렘", cloth: "리본 달린 원피스", after: "향기 입은 원피스", example: "기다리는 일이 있을 때", color: "#FFC9DD", shape: "dress", deco: "" },
   { id: "thankful", group: "keep", name: "고마움", cloth: "포근한 담요", after: "더 포근해진 담요", example: "누군가 날 도와줬을 때", color: "#F6D8B5", shape: "blanket", deco: "hearts" },
-  { id: "calm", group: "keep", name: "편안함", cloth: "햇볕에 말린 잠옷", after: "햇살 향 잠옷", example: "마음이 느긋할 때", color: "#CDE7C5", shape: "pajama", deco: "sun" }
+  { id: "calm", group: "keep", name: "편안함", cloth: "햇볕에 말린 잠옷", after: "햇살 향 잠옷", example: "마음이 느긋할 때", color: "#CDE7C5", shape: "pajama", deco: "sun" },
+  { id: "joy", group: "keep", name: "기쁨", cloth: "해님 티셔츠", after: "더 환해진 해님 티셔츠", example: "웃음이 멈추지 않을 때", color: "#FFE7A3", shape: "shirt", deco: "sun" },
+  { id: "fun", group: "keep", name: "즐거움", cloth: "꽃무늬 치마", after: "향기 입은 꽃무늬 치마", example: "친구랑 신나게 놀았을 때", color: "#FFD3C4", shape: "skirt", deco: "flowers" },
+  { id: "hyped", group: "keep", name: "신남", cloth: "통통 양말", after: "더 통통해진 양말", example: "몸이 저절로 들썩일 때", color: "#C6E8F6", shape: "sock", deco: "stars" },
+  { id: "loved", group: "keep", name: "사랑받는 마음", cloth: "하트 장갑", after: "따끈해진 하트 장갑", example: "누가 날 꼭 안아 줬을 때", color: "#F9CFE0", shape: "mitten", deco: "hearts" },
+  { id: "brave", group: "keep", name: "용기", cloth: "든든한 앞치마", after: "더 든든해진 앞치마", example: "무서워도 한번 해 봤을 때", color: "#C9E3B6", shape: "apron", deco: "stars" },
+  { id: "light", group: "keep", name: "홀가분함", cloth: "바람 탄 손수건", after: "산들바람 향 손수건", example: "걱정이 휙 날아갔을 때", color: "#D3E8F8", shape: "hanky", deco: "breeze" },
+  { id: "curious", group: "keep", name: "호기심", cloth: "별무늬 스웨터", after: "반짝 향기 스웨터", example: "궁금한 게 생겼을 때", color: "#DAD3F5", shape: "sweater", deco: "stars" },
+  { id: "hope", group: "keep", name: "희망", cloth: "무지개 우산", after: "향기 입은 무지개 우산", example: "잘될 것 같은 느낌이 들 때", color: "#CFE2FF", shape: "umbrella", deco: "rainbow" }
 ];
 
 // 얼룩 크기 (감정의 세기)
@@ -84,6 +92,14 @@ const WORDS = {
   excited: ["두근두근, 향기가 퍼진다.", "기다리는 마음도 참 예뻐.", "이 설렘 오래 간직하자."],
   thankful: ["고마운 마음은 더 포근해져.", "따뜻한 하루였구나.", "이 담요, 잘 개어 둘게."],
   calm: ["느긋한 마음, 향기로 남겨 두자.", "햇살 냄새가 나.", "이런 날도 꼭 기억하자."],
+  joy: ["웃음소리가 여기까지 들려.", "이 기쁨, 오래오래 간직하자.", "환한 날이었구나!"],
+  fun: ["신나게 놀았구나! 꽃향기가 퍼져.", "즐거운 기억은 잘 개어 둘게.", "오늘 참 재밌었겠다."],
+  hyped: ["통통 튀는 마음, 몽이도 신나!", "들썩들썩, 좋은 에너지야.", "이 신나는 기분 기억하자."],
+  loved: ["사랑받은 마음은 오래 따뜻해.", "꼭 안긴 느낌, 잘 간직하자.", "너는 정말 소중해."],
+  brave: ["무서웠는데 해 봤구나. 멋지다.", "그 용기, 든든하게 개어 둘게.", "한 걸음 내디딘 거야."],
+  light: ["걱정이 날아가니 가볍지?", "산들바람 향기가 나.", "홀가분한 마음, 오래 가자."],
+  curious: ["궁금한 마음은 반짝반짝해.", "무엇이 궁금했을까? 멋진 마음이야.", "호기심은 좋은 향기가 나."],
+  hope: ["무지개가 떴어!", "잘될 거라는 마음, 소중해.", "이 희망, 꼭 간직하자."],
   common: ["그럴 수 있어.", "잘 다녀왔어.", "오늘도 와 줘서 고마워."]
 };
 
@@ -93,7 +109,8 @@ const GUIDE = {
   basketFull: "바구니가 꽉 찼어. 이대로 빨러 가 볼까?",
   unknown: "몰라도 괜찮아. 그냥 넣어도 빨려요.",
   keep: "좋은 마음은 향기를 입혀서 간직해 줄게.",
-  detergent: "다 빨고 나면 어떤 기분이면 좋겠어?",
+  detergent: "다 빨고 나면 어떤 기분이면 좋겠어? 세제는 3개까지 섞어도 돼.",
+  detergentFull: "세제는 3개까지 넣을 수 있어. 하나를 빼면 다른 걸 넣을 수 있어.",
   course: "얼마나 돌릴까?",
   washing: "퐁퐁, 잘 빨리고 있어.",
   scenting: "솔솔, 향기가 배는 중이야.",
