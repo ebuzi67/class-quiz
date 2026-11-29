@@ -5,7 +5,8 @@ import { C } from '../config/colors.js';
 import { LAYOUT } from '../config/layout.js';
 import { flatMat, mesh, instances, rng, paint, glowMat, part, merge } from './kit.js';
 import * as M from './models.js';
-import { signBoard, glowTexture } from './labels.js';
+import { signBoard, glowTexture, pillLabel } from './labels.js';
+import { wrapById, ribbonById } from '../ui/patterns.js';
 import { Snowman } from './character.js';
 
 export function buildVillage(scene, { shadows = true } = {}) {
@@ -104,7 +105,7 @@ export function buildVillage(scene, { shadows = true } = {}) {
   }
   tree.add(giftGroup);
   root.add(tree);
-  colliders.push({ x: T.x, z: T.z, r: T.r });
+  colliders.push({ x: T.x, z: T.z, r: T.r + 0.6 }); // 트리 밑 선물 상자까지 둘러서
 
   // ── 가게 3채 + 가게 주인
   const cab = M.cabinGeometry();
@@ -256,10 +257,47 @@ export function buildVillage(scene, { shadows = true } = {}) {
     bellLight.intensity = k * k * 14;
   });
 
+  // ── 보낸 선물: 트리 아래에 받는 친구 이름표를 단 상자로 쌓여요
+  const sentGroup = new THREE.Group();
+  tree.add(sentGroup);
+  const drops = [];
+  let giftCount = 0;
+  function addGift(g, { animate = true } = {}) {
+    const i = giftCount++;
+    const ring = Math.floor(i / 9);
+    const order = [0, 1, -1, 2, -2, 3, -3, 4, -4][i % 9];
+    const a = Math.PI / 2 + order * 0.36 + (ring % 2) * 0.18; // 앞 가운데(화면 쪽)부터 양옆으로
+    const r = 3.0 + ring * 0.8;
+    const box = new THREE.Group();
+    box.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    box.rotation.y = -a + Math.PI / 2 + ((i * 37) % 10 - 5) * 0.04;
+    const size = 0.5 + (g.items?.length || 1) * 0.06;
+    const m = new THREE.Mesh(M.giftBoxGeometry(wrapById(g.wrap).base, ribbonById(g.ribbon).color, size), flatMat);
+    m.castShadow = false;
+    box.add(m);
+    if (g.to) {
+      const tag = pillLabel(`${g.to}에게`, { bg: '#FBF6EC', fg: '#2A2420', height: 0.017, bold: 700 });
+      tag.position.y = size + 0.45;
+      box.add(tag);
+    }
+    sentGroup.add(box);
+    if (animate) { box.position.y = 4; drops.push({ box, v: 0 }); }
+    return box;
+  }
+  animated.push(() => {
+    for (let k = drops.length - 1; k >= 0; k--) {
+      const d = drops[k];
+      d.v += 0.018;
+      d.box.position.y = Math.max(0, d.box.position.y - d.v);
+      if (d.box.position.y === 0) drops.splice(k, 1);
+    }
+  });
+
   return {
     root,
     colliders,
     tree,
+    addGift,
     ringBell() { bellAt = now; },
     update(t) {
       for (const f of animated) f(t);

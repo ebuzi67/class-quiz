@@ -7,6 +7,9 @@ const { chromium } = require('playwright');
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);
+  // 처음 안내 카드는 본 것으로 해 두고 시작해요
+  await page.evaluate(() => localStorage.setItem('xmas-state-v1', JSON.stringify({ guideSeen: true })));
+  await page.reload();
   await page.waitForTimeout(1500);
   const pos = () => page.evaluate(() => { const p = window.__xmas.me.group.position; return [+p.x.toFixed(2), +p.z.toFixed(2)]; });
   console.log('시작', await pos());
@@ -22,7 +25,8 @@ const { chromium } = require('playwright');
   const dTree = Math.hypot(b[0] - 0, b[1] + 4);
   console.log('트리 쪽', b, dTree >= 2.7 ? 'OK 트리 밖' : '실패: 트리 안');
   for (const k of ['shop', 'post', 'tree', 'photo']) {
-    await page.click(`[data-warp="${k}"]`);
+    await page.click('[aria-label="바로가기"]');
+    await page.click(`.pop [data-warp="${k}"]`);
     await page.waitForTimeout(1200);
     console.log('바로가기', k, await pos());
     await page.screenshot({ path: `${outDir}/warp-${k}.png` });

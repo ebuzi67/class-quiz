@@ -53,7 +53,8 @@ export class Hud {
       h('button.round.lg', { 'aria-label': '감정 표현', onclick: (e) => this.togglePop('emo', e.currentTarget) }, '😊', h('small', {}, '표현'))));
     // 하단 가운데: 주요 행동 버튼 하나
     this.actionBtn = h('button.action', { onclick: () => { sfx.click(); this.onAction?.(this.actionKey); } });
-    this.root.append(h('div.hud.bc', {}, this.actionBtn));
+    this.secondBtn = h('button.action.second.hidden', { onclick: () => { sfx.click(); this.onAction?.(this.secondKey); } });
+    this.root.append(h('div.hud.bc', {}, h('div.row', {}, this.secondBtn, this.actionBtn)));
 
     this.toastEl = h('div.toast.ui', { role: 'status', 'aria-live': 'polite' });
     document.body.append(this.toastEl);
@@ -80,6 +81,19 @@ export class Hud {
     this.actionKey = key;
     this.actionBtn.textContent = label;
     this.actionBtn.classList.toggle('red', red);
+  }
+
+  /** 주요 버튼 옆의 작은 버튼(예: 우체국에서 "마을로 나가기"). key가 없으면 숨겨요 */
+  setSecondary(key, label) {
+    this.secondKey = key;
+    this.secondBtn.classList.toggle('hidden', !key);
+    if (key) this.secondBtn.textContent = label;
+  }
+
+  /** 마을/우체국에 따라 모서리 버튼 보이기 */
+  setPlace(place) {
+    this.root.querySelector('.hud.bl').classList.toggle('hidden', place !== 'village');
+    this.root.querySelector('.hud.br').classList.toggle('hidden', place !== 'village');
   }
 
   togglePop(kind, anchor) {
@@ -163,8 +177,8 @@ export class Hud {
   }
 
   /** 3D 위치 위에 말풍선 띄우기. project(): 화면 좌표 {x,y} 돌려주는 함수 */
-  bubble(text, project, ms = 2200) {
-    const b = h('div.bubble', {}, text);
+  bubble(text, project, ms = 2200, cls = '') {
+    const b = h(`div.bubble${cls ? '.' + cls : ''}`, {}, text);
     document.body.append(b);
     const t0 = performance.now();
     const tick = () => {

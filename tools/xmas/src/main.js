@@ -1,10 +1,11 @@
-// 학생 화면(마을). 마일스톤 3: 3D 마을 + 입장 화면 + HUD + 가게 패널.
+// 학생 화면(마을). 마일스톤 4: 3D 마을 + 입장 화면 + HUD + 가게 패널 + 산타우체국(포장·편지·보내기).
 import * as THREE from 'three';
 import './ui/fonts.css';
 import './ui/tokens.css';
 import './ui/base.css';
 import './ui/components.css';
 import './ui/entry.css';
+import './ui/post.css';
 import { LAYOUT, WARPS } from './config/layout.js';
 import { createStage, CameraRig, FpsWatch } from './world/stage.js';
 import { buildVillage } from './world/village.js';
@@ -14,6 +15,9 @@ import { TapToWalk, Walker } from './world/walk.js';
 import { Hud } from './ui/hud.js';
 import { ShopPanel } from './ui/shop.js';
 import { showEntry } from './ui/entry.js';
+import { PostPanel } from './ui/post.js';
+import { buildPostOffice } from './world/postoffice.js';
+import { h } from './ui/dom.js';
 import { anySheetOpen } from './ui/sheet.js';
 import { state, stamp } from './state.js';
 import { sfx } from './sound/sfx.js';
@@ -63,7 +67,55 @@ const hud = new Hud({
     if (key === 'light') setLight(on);
   },
 });
-const shop = new ShopPanel({ onGoPost: () => warp('post') });
+const shop = new ShopPanel({ onGoPost: () => enterPost() });
+const post = new PostPanel({
+  me: ME,
+  onGoShop: () => { exitPost(); setTimeout(() => warp('shop'), 350); },
+  onToast: (...a) => hud.toast(...a),
+  onSent: (gift) => village.addGift(gift),
+});
+post.onExit = () => exitPost('tree'); // 보낸 뒤에는 트리 앞으로 가서 내 선물 상자를 봐요
+
+// 이미 보낸 선물은 처음부터 트리 아래에 놓여 있어요
+for (const g of state.sent) village.addGift(g, { animate: false });
+
+// ── 산타우체국 실내 (처음 들어갈 때 만들어요)
+let place = 'village';
+let office = null;
+const fadeEl = h('div.fade');
+document.body.append(fadeEl);
+function fade(fn) {
+  fadeEl.classList.add('on');
+  setTimeout(() => { fn(); requestAnimationFrame(() => fadeEl.classList.remove('on')); }, 300);
+}
+function enterPost() {
+  fade(() => {
+    if (!office) office = buildPostOffice({ me: ME });
+    office.fit(camera.aspect);
+    place = 'post';
+    tap.enabled = false;
+    hud.setPlace('post');
+    hud.setAction('wrap', state.basket.length ? '✉️ 포장 이어서 하기' : '🧺 선물 고르러 가기', true);
+    hud.setSecondary('exit', '🚪 마을로 나가기');
+    if (stamp('post')) setTimeout(() => hud.stampToast('post'), 600);
+    setTimeout(() => {
+      hud.bubble(state.basket.length ? '어서 오세요! 바로 포장해 드릴게요' : '먼저 가게에서 선물을 담아 오세요!', () => screenOf(office.santa.group, 3.2), 3200, 'talk');
+      post.open(1);
+    }, 450);
+  });
+}
+function exitPost(to = 'post') {
+  if (place !== 'post') return;
+  post.sheet.close(true);
+  fade(() => {
+    place = 'village';
+    tap.enabled = true;
+    hud.setPlace('village');
+    hud.setSecondary(null);
+    warp(to);
+    if (to === 'tree') me.heading = Math.PI;
+  });
+}
 
 function warp(k) {
   const w = WARPS[k];
@@ -79,9 +131,11 @@ function doAction(k) {
     if (stamp('shop')) hud.stampToast('shop');
     shop.open(nearShop()?.id);
   } else if (k === 'gopost') warp('post');
-  else if (k === 'post') {
-    if (stamp('post')) hud.stampToast('post');
-    else hud.toast('✉️', '산타우체국', '포장과 편지 쓰기는 다음 단계(마일스톤 4)에서 열려요');
+  else if (k === 'post') enterPost();
+  else if (k === 'exit') exitPost();
+  else if (k === 'wrap') {
+    if (state.basket.length) post.open(post.step >= 1 && post.step <= 3 ? post.step : 1);
+    else { exitPost(); setTimeout(() => warp('shop'), 350); }
   } else if (k === 'bell') {
     sfx.bell();
     village.ringBell?.();
@@ -111,9 +165,10 @@ function updateAction() {
 // 3D 위치 → 화면 좌표
 const v3 = new THREE.Vector3();
 function screenOf(objOrVec, up = 0) {
+  const cam = place === 'post' && office ? office.camera : camera;
   if (objOrVec.isObject3D) objOrVec.getWorldPosition(v3); else v3.copy(objOrVec);
   v3.y += up;
-  v3.project(camera);
+  v3.project(cam);
   if (v3.z > 1) return null;
   const r = renderer.domElement.getBoundingClientRect();
   return { x: r.left + ((v3.x + 1) / 2) * r.width, y: r.top + ((1 - v3.y) / 2) * r.height };
@@ -137,6 +192,16 @@ const tap = new TapToWalk({
     marker.scale.setScalar(1);
   },
 });
+
+// 우체국 안에서는 "나가는 문"을 누르면 마을로 나가요
+const ray = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (place !== 'post' || !office) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), office.camera);
+  if (ray.intersectObject(office.doorHit).length) exitPost();
+});
+window.addEventListener('resize', () => office?.fit(camera.aspect));
 
 // ── 입장 화면 → 마을
 let entered = false;
@@ -178,9 +243,14 @@ function frame() {
     marker.material.opacity = Math.max(0, marker.material.opacity - dt * 1.4);
     marker.scale.multiplyScalar(1 + dt * 0.6);
   }
-  if (entered) updateAction();
-  snow.update(t, rig.look, renderer.domElement.height / renderer.getPixelRatio());
-  renderer.render(scene, camera);
+  if (place === 'post' && office) {
+    office.update(t, dt);
+    renderer.render(office.scene, office.camera);
+  } else {
+    if (entered) updateAction();
+    snow.update(t, rig.look, renderer.domElement.height / renderer.getPixelRatio());
+    renderer.render(scene, camera);
+  }
   fps.tick(dt);
   if (fpsEl) fpsEl.textContent = `${fps.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws`;
   requestAnimationFrame(frame);
@@ -188,4 +258,4 @@ function frame() {
 requestAnimationFrame(frame);
 
 // 테스트용으로 밖에서 볼 수 있게
-window.__xmas = { me, walker, rig, renderer, village, scene, hud, shop, state };
+window.__xmas = { me, walker, rig, renderer, village, scene, hud, shop, post, state, enterPost, exitPost, get place() { return place; } };

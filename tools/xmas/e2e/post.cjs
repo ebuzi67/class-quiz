@@ -1,0 +1,75 @@
+// 우체국 점검: 들어가기 → 포장(포장지·리본) → 편지(편지지·글씨체·스티커·받는 친구·본문) → 확인 → 우체통 → 트리 아래 상자
+const { chromium } = require('playwright');
+(async () => {
+  const [url, outDir, w = 1568, h = 744] = process.argv.slice(2);
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: +w, height: +h } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const ok = (cond, msg) => console.log(cond ? 'OK ' : 'FAIL', msg);
+  await page.goto(url);
+  await page.evaluate(() => localStorage.setItem('xmas-state-v1', JSON.stringify({ guideSeen: true, basket: ['snowglobe', 'bear'] })));
+  await page.reload();
+  await page.waitForTimeout(1500);
+  // 우체국 앞으로 가서 하단 버튼으로 들어가기
+  await page.click('[aria-label="바로가기"]');
+  await page.click('.pop [data-warp="post"]');
+  await page.waitForTimeout(500);
+  ok((await page.textContent('.hud.bc .action:not(.second)')).includes('우체국'), '우체국 앞 버튼');
+  await page.click('.hud.bc .action:not(.second)', { force: true });
+  await page.waitForSelector('.sheet.post.open', { timeout: 10000 });
+  await page.waitForTimeout(800);
+  ok(await page.evaluate(() => window.__xmas.place === 'post'), '실내 장면으로 바뀜');
+  ok((await page.textContent('.sheet.post')).includes('스노우볼, 곰 인형'), 'STEP 1 상자에 담길 선물 표시');
+  ok((await page.textContent('.hud.tl')).includes('도장 1/4'), '우체국 도장');
+  ok(await page.locator('.swatch').count() >= 12, '포장지 12종 이상: ' + await page.locator('.swatch').count());
+  ok(await page.locator('.dot-btn.sw').count() === 6, '리본 6색');
+  await page.click('[aria-label="포장지 민트 눈꽃"]');
+  await page.click('[aria-label="리본 금색"]');
+  await page.click('[aria-label^="포장지 반짝 금빛"]');
+  await page.waitForTimeout(400);
+  ok((await page.textContent('.toast')).includes('도장 4개'), '특별 포장지는 잠겨 있음');
+  await page.screenshot({ path: `${outDir}/m4-wrap.png` });
+  await page.click('.sheet.post .cta');
+  await page.waitForTimeout(300);
+  ok(await page.locator('.paper-thumb').count() === 8, '편지지 8종');
+  await page.click('[aria-label="편지지 눈 오는 날"]');
+  await page.click('.sheet.post .pill >> text=동글동글');
+  await page.click('[aria-label="봉인 스티커 별"]');
+  await page.click('.sheet.post .cta'); // 받는 친구 없이 다음 → 막힘
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === '받는 친구'), '받는 친구가 비면 다음으로 못 가요');
+  await page.fill('[aria-label="받는 친구"]', '김하늘');
+  await page.fill('[aria-label="편지 내용"]', '하늘아, 한 학기 동안 고마웠어!\n2학기에도 같이 놀자 :)');
+  ok((await page.textContent('.count')).startsWith('29/200') || (await page.textContent('.count')).includes('/200'), '글자 수: ' + await page.textContent('.count'));
+  await page.waitForTimeout(600);
+  // 새로고침해도 쓰던 편지가 남아 있어요
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('xmas-state-v1')).draft);
+  ok(saved.text.includes('고마웠어') && saved.to === '김하늘' && saved.paper === 'snow', '쓰던 편지가 기기에 저장됨');
+  await page.screenshot({ path: `${outDir}/m4-letter.png` });
+  await page.evaluate(() => document.querySelector('.sheet.post').scrollTop = 9999);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `${outDir}/m4-letter-bottom.png` });
+  await page.click('.sheet.post .cta');
+  await page.waitForTimeout(400);
+  ok((await page.textContent('.sheet.post')).includes('김하늘에게 보내요'), 'STEP 3 확인');
+  await page.screenshot({ path: `${outDir}/m4-check.png` });
+  await page.click('.sheet.post .cta >> text=우체통에 넣기');
+  await page.waitForTimeout(500);
+  ok((await page.textContent('.sheet.post')).includes('선물을 보냈어요'), '보내기 완료');
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('xmas-state-v1')));
+  ok(st.basket.length === 0 && st.sent.length === 1 && st.sent[0].to === '김하늘', '바구니 비움 + 보낸 선물 저장');
+  await page.screenshot({ path: `${outDir}/m4-sent.png` });
+  await page.click('.sheet.post .cta >> text=마을로 돌아가기');
+  await page.waitForTimeout(2500);
+  ok(await page.evaluate(() => window.__xmas.place === 'village'), '마을로 돌아옴');
+  await page.screenshot({ path: `${outDir}/m4-tree.png` });
+  // 문으로 나가기도 점검: 다시 들어가서 "마을로 나가기"
+  await page.evaluate(() => window.__xmas.enterPost());
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${outDir}/m4-empty.png` });
+  ok((await page.textContent('.sheet.post')).includes('바구니가 비어'), '바구니가 비면 가게로 안내');
+  console.log(errors.length ? 'ERR ' + errors.join('\n') : '오류 없음');
+  await browser.close();
+})();

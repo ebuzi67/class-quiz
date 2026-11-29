@@ -1,0 +1,43 @@
+/* 우체국 패널 (ref4, ref5) */
+.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 2px 0 10px; }
+.progress i { height: 3px; border-radius: 3px; background: var(--cream-line); }
+.progress i.on { background: var(--accent-red); }
+.field-label { font-size: calc(var(--fs) - 3px); color: var(--ink-soft); font-weight: 700; margin: 10px 0 5px; display: flex; justify-content: space-between; }
+.box-preview { display: grid; place-items: center; padding: 2px 0; }
+.box-preview svg { transition: transform .25s; }
+.box-preview.bump svg { transform: scale(1.06) rotate(-2deg); }
+.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+.swatch { aspect-ratio: 1; border-radius: 7px; border: 1.5px solid var(--cream-line); background-size: 22px 22px; padding: 0; position: relative; min-height: 26px; }
+.swatch.on { outline: 2px solid var(--ink); outline-offset: 1.5px; }
+.swatch.locked::after { content: '🔒'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; background: rgba(255, 255, 255, .55); border-radius: 6px; }
+.dots-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.dot-btn { width: max(var(--tap), 32px); height: max(var(--tap), 32px); border-radius: 50%; border: 1.5px solid var(--cream-line); padding: 0; display: grid; place-items: center; background: #fff; }
+.dot-btn.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+.dot-btn.sw { box-shadow: inset 0 0 0 3px #fff; }
+.papers { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x proximity; }
+.paper-thumb { flex: none; width: 54px; padding: 0; border: 0; background: none; text-align: center; scroll-snap-align: start; }
+.paper-thumb .pv { height: 62px; border-radius: 6px; border: 1.5px solid var(--cream-line); font-size: 9px; padding: 5px; text-align: left; box-sizing: border-box; overflow: hidden; }
+.paper-thumb.on .pv { outline: 2px solid var(--ink); outline-offset: 1px; }
+.paper-thumb small { font-size: 10px; color: var(--ink-soft); }
+.text-input { width: 100%; box-sizing: border-box; min-height: max(var(--tap), 40px); border: 1px solid var(--cream-line); border-radius: 10px; padding: 0 12px; font-size: var(--fs); background: #fff; }
+.text-input:read-only { background: #F7F1E6; color: var(--ink-soft); }
+.letter-wrap { position: relative; }
+.letter { width: 100%; box-sizing: border-box; height: 172px; resize: none; border: 1px solid var(--cream-line); border-radius: 10px; padding: 6px 12px; font-size: calc(var(--fs) + 3px); line-height: 28px; outline: none; }
+:root[data-easy="1"] .letter { font-size: 22px; }
+.letter-wrap .seal-on { position: absolute; top: -8px; right: -6px; filter: drop-shadow(0 2px 2px #0003); pointer-events: none; }
+.count { text-align: right; font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
+.count.over { color: var(--accent-red); font-weight: 700; }
+.two { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
+.item-chips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.item-chip { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--cream-line); border-radius: 999px; padding: 2px 10px 2px 3px; font-size: calc(var(--fs) - 2px); font-weight: 600; }
+.item-chip .art { width: 24px; height: 24px; }
+.to-line { text-align: center; font-family: var(--font-title); font-size: calc(var(--fs) + 4px); font-weight: 700; margin: 4px 0 10px; }
+.to-line span { color: var(--accent-red); }
+.letter-card { position: relative; border-radius: 10px; padding: 12px 14px; min-height: 120px; line-height: 28px; font-size: calc(var(--fs) + 3px); white-space: pre-wrap; word-break: keep-all; box-shadow: var(--shadow-soft); }
+.letter-card .from { text-align: right; margin-top: 6px; font-size: calc(var(--fs) + 1px); }
+.letter-card .seal-on { position: absolute; top: -10px; right: -8px; }
+.sent-done { text-align: center; padding: 8px 0 4px; }
+.sent-done .big { font-size: 46px; animation: pop .4s ease-out; }
+.empty-post { text-align: center; padding: 12px 0; }
+.empty-post .big { font-size: 40px; }
+.bubble.talk { font-size: 13px; font-weight: 700; padding: 6px 12px; white-space: nowrap; }

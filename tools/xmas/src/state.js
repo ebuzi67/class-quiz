@@ -8,12 +8,15 @@ const defaults = () => ({
   stamps: { shop: false, post: false, bell: false, photo: false },
   settings: { sound: false, light: false, easy: false, speech: false },
   guideSeen: false,
+  // 쓰던 포장·편지(네트워크가 끊겨도 날아가지 않게 기기에 저장)
+  draft: { wrap: 'red', ribbon: 'cream', paper: 'plain', font: 'hand', seal: 'heart', to: '', text: '' },
+  sent: [],                   // 보낸 선물 (마일스톤 5에서 서버로 가요)
 });
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s) return { ...defaults(), ...s, stamps: { ...defaults().stamps, ...s.stamps }, settings: { ...defaults().settings, ...s.settings } };
+    if (s) return { ...defaults(), ...s, stamps: { ...defaults().stamps, ...s.stamps }, settings: { ...defaults().settings, ...s.settings }, draft: { ...defaults().draft, ...s.draft } };
   } catch { /* 저장소를 못 쓰는 기기(사생활 보호 모드 등)는 기본값으로 */ }
   return defaults();
 }
@@ -52,3 +55,28 @@ export function stamp(key) {
 }
 
 export const stampCount = () => Object.values(state.stamps).filter(Boolean).length;
+
+/** 편지·포장 고른 것 저장 (글자를 칠 때마다 부르면 너무 잦아서 잠깐 모았다가 저장) */
+let draftTimer = null;
+export function saveDraft(patch, { now = false } = {}) {
+  Object.assign(state.draft, patch);
+  clearTimeout(draftTimer);
+  if (now) save();
+  else draftTimer = setTimeout(save, 400);
+}
+
+/** 선물 보내기: 바구니를 비우고 보낸 목록에 넣어요 */
+export function sendGift() {
+  const d = state.draft;
+  const gift = {
+    id: `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    items: [...state.basket],
+    wrap: d.wrap, ribbon: d.ribbon, paper: d.paper, font: d.font, seal: d.seal,
+    to: d.to.trim(), text: d.text.trim(), at: Date.now(),
+  };
+  state.sent.push(gift);
+  state.basket = [];
+  state.draft = { ...state.draft, to: '', text: '' };
+  save();
+  return gift;
+}

@@ -27,6 +27,6 @@ export const LAYOUT = {
 export const WARPS = {
   shop: { x: -13.5, z: -1.2, label: '가게' },
   post: { x: -13.2, z: 6, label: '우체국' },
-  tree: { x: 0, z: 1, label: '트리' },
+  tree: { x: 2.6, z: 1.4, label: '트리' },
   photo: { x: 5.6, z: 4.8, label: '포토존' },
 };
