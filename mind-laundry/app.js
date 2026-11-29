@@ -1,0 +1,1163 @@
+// 마음 빨래방 (1차)
+// 모든 기록은 이 기기의 localStorage에만 저장해요. 바깥으로는 아무것도 보내지 않아요.
+"use strict";
+
+const STORE = "mindLaundry.v1";
+// 확인용: 주소 끝에 ?speed=10 을 붙이면 세탁·건조가 10배 빨라져요.
+const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get("speed")) || 1);
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const app = $("#app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const EMO = Object.fromEntries(EMOTIONS.map((e) => [e.id, e]));
+const DET = Object.fromEntries(DETERGENTS.map((d) => [d.id, d]));
+const COURSE = Object.fromEntries(COURSES.map((c) => [c.id, c]));
+const STEP_NAMES = ["빨랫감", "세제", "세탁", "건조", "개기", "확인증"];
+
+/* ───────────── 저장 ───────────── */
+
+function freshDb() {
+  return {
+    v: 1,
+    settings: { bigText: false, sound: false, calm: false },
+    profiles: DEFAULT_PROFILES.map((p) => ({ ...p })),
+    // vault[프로필] = { locked: false, data } 또는 { locked: true, salt, iv, ct } (잠긴 보관함은 그림 비밀번호로 암호화)
+    vault: {}
+  };
+}
+
+function loadDb() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE));
+    if (d && d.v === 1 && Array.isArray(d.profiles)) {
+      const base = freshDb();
+      return { ...base, ...d, settings: { ...base.settings, ...d.settings }, vault: d.vault || {} };
+    }
+  } catch (e) { /* 망가진 기록은 새로 시작 */ }
+  return freshDb();
+}
+
+let db = loadDb();
+function saveDb() {
+  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { toast("저장 공간이 부족해요."); }
+}
+
+const emptyPriv = () => ({ receipts: [], no: 0, session: null });
+
+// 지금 들어와 있는 사람
+let cur = { pid: null, key: null, salt: null, priv: null };
+// 화면 상태 (저장하지 않는 것들)
+let ui = { screen: "who", modal: null, say: null, tmp: {} };
+
+/* ───────────── 그림 비밀번호 암호화 ───────────── */
+// 그림 순서로 열쇠를 만들어 보관함 내용을 잠가요. 열쇠는 어디에도 저장하지 않아요.
+
+const te = new TextEncoder();
+const td = new TextDecoder();
+function toB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function makeKey(seq, salt) {
+  const base = await crypto.subtle.importKey("raw", te.encode("mind-laundry:" + seq.join("-")), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+  );
+}
+
+async function openVault(v, seq) {
+  const salt = fromB64(v.salt);
+  const key = await makeKey(seq, salt);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(v.iv) }, key, fromB64(v.ct));
+  return { key, salt, data: JSON.parse(td.decode(plain)) };
+}
+
+// 저장은 차례대로 해요 (암호화가 끝나기 전에 다음 저장이 끼어들지 않게)
+let saveChain = Promise.resolve();
+function savePriv() {
+  if (!cur.pid) return saveChain;
+  const pid = cur.pid, key = cur.key, salt = cur.salt;
+  const json = JSON.stringify(cur.priv);
+  saveChain = saveChain.then(async () => {
+    if (key) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(json));
+      db.vault[pid] = { locked: true, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct) };
+    } else {
+      db.vault[pid] = { locked: false, data: JSON.parse(json) };
+    }
+    saveDb();
+  }).catch(() => toast("저장하지 못했어요."));
+  return saveChain;
+}
+
+/* ───────────── 도우미 ───────────── */
+
+const profile = (id) => db.profiles.find((p) => p.id === id);
+const me = () => profile(cur.pid);
+const sess = () => cur.priv && cur.priv.session;
+
+function hasBatchim(word) {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return false;
+  return (c - 0xac00) % 28 !== 0;
+}
+function appName() {
+  const kid = db.profiles.find((p) => p.kid) || db.profiles[0];
+  const n = (kid.name || "우리").trim();
+  return `${n}${hasBatchim(n) ? "이네" : "네"} 마음 빨래방`;
+}
+
+function actText(act) {
+  if (typeof act === "string") return act;
+  return me() && me().kid ? act.kid : act.adult;
+}
+
+function fmtDate(t) {
+  const d = new Date(t);
+  const days = "일월화수목금토";
+  const h = d.getHours();
+  const ampm = h < 12 ? "오전" : "오후";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} (${days[d.getDay()]}) ${ampm} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+const fmtNo = (n) => "No." + String(n).padStart(4, "0");
+const fmtTime = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const f = (v) => Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt);
+  return "#" + [f(r), f(g), f(b)].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 2400);
+}
+
+const isKeepOnly = (items) => items.length > 0 && items.every((it) => EMO[it.id].group === "keep");
+const hasKeep = (items) => items.some((it) => EMO[it.id].group === "keep");
+function courseTitle(items) {
+  if (isKeepOnly(items)) return "향기 입히기";
+  if (hasKeep(items)) return "세탁 + 향기 입히기";
+  return "세탁";
+}
+
+/* ───────────── 소리 (Web Audio, 기본 꺼짐) ───────────── */
+
+const Sound = {
+  ctx: null,
+  water: null,
+  get on() { return db.settings.sound; },
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    return this.ctx;
+  },
+  tone(freq, start, dur, vol = 0.12, type = "sine", glide = 0) {
+    const c = this.ensure();
+    if (!c) return;
+    const t = c.currentTime + start;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  },
+  pop() { if (this.on) this.tone(480, 0, 0.14, 0.1, "sine", 1.8); },
+  chime() {
+    if (!this.on) return;
+    [659, 880, 1047].forEach((f, i) => this.tone(f, i * 0.14, 0.6, 0.07, "triangle"));
+  },
+  setWater(want) {
+    want = want && this.on;
+    if (want && !this.water) {
+      const c = this.ensure();
+      if (!c) return;
+      const len = c.sampleRate * 2;
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; }
+      const src = c.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const filt = c.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 700;
+      const g = c.createGain();
+      g.gain.value = 0.0001;
+      g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 1.2);
+      const lfo = c.createOscillator(), lfoGain = c.createGain();
+      lfo.frequency.value = 0.25; lfoGain.gain.value = 0.07;
+      lfo.connect(lfoGain).connect(g.gain);
+      src.connect(filt).connect(g).connect(c.destination);
+      src.start(); lfo.start();
+      this.water = { src, lfo, g };
+    } else if (!want && this.water) {
+      const { src, lfo, g } = this.water;
+      const c = this.ctx;
+      g.gain.cancelScheduledValues(c.currentTime);
+      g.gain.setValueAtTime(g.gain.value, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.6);
+      src.stop(c.currentTime + 0.7); lfo.stop(c.currentTime + 0.7);
+      this.water = null;
+    }
+  }
+};
+
+/* ───────────── 그림: 몽이와 빨랫감 ───────────── */
+
+function mongSVG(cls = "") {
+  return `<svg class="mong ${cls}" viewBox="0 0 120 110" aria-hidden="true">
+    <path d="M60 10 C79 10 91 24 91 38 C105 40 113 52 111 66 C109 84 94 96 76 96 H44 C25 96 9 84 9 66 C9 51 18 40 30 38 C30 23 42 10 60 10 Z" fill="#DCEBFF" stroke="#A9D4FF" stroke-width="3"/>
+    <ellipse cx="44" cy="30" rx="9" ry="5" fill="#fff" opacity=".8" transform="rotate(-20 44 30)"/>
+    <ellipse class="eye" cx="46" cy="60" rx="4.5" ry="6" fill="#3D6FB8"/>
+    <ellipse class="eye" cx="74" cy="60" rx="4.5" ry="6" fill="#3D6FB8"/>
+    <circle cx="47.5" cy="57.5" r="1.6" fill="#fff"/><circle cx="75.5" cy="57.5" r="1.6" fill="#fff"/>
+    <ellipse cx="36" cy="72" rx="7" ry="4" fill="#F8BFD0" opacity=".8"/>
+    <ellipse cx="84" cy="72" rx="7" ry="4" fill="#F8BFD0" opacity=".8"/>
+    <path d="M53 72 Q60 79 67 72" fill="none" stroke="#3D6FB8" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function mongSays(text, cls = "") {
+  return `<div class="mong-say ${cls}">${mongSVG()}<p class="bubble" aria-live="polite">${esc(text)}</p></div>`;
+}
+
+const P = (d, fill, stroke, w = 2.5) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const L = (d, stroke, w = 2, extra = "") => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const star4 = (x, y, r, fill) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="${fill}"/>`;
+const SWEATER = "M33 17 L44 13 Q50 20 56 13 L67 17 L83 29 L91 72 L80 75 L71 43 L70 85 Q50 89 30 85 L29 43 L20 75 L9 72 L17 29 Z";
+const SHIRT = "M34 18 L44 13 Q50 20 56 13 L66 18 L86 31 L78 45 L69 39 L69 85 Q50 89 31 85 L31 39 L22 45 L14 31 Z";
+
+const SHAPES = {
+  shirt: (c, d) => P(SHIRT, c, d) + L("M44 13 Q50 23 56 13", d),
+  sock: (c, d) => P("M40 10 H62 V54 Q62 60 67 63 L82 71 Q91 77 86 86 Q80 94 70 89 L44 77 Q35 72 37 61 L40 52 Z", c, d) + L("M40 21 H62", d) + L("M40 26 H62", d, 1.5, 'opacity=".5"'),
+  sweater: (c, d) => P(SWEATER, c, d) + L("M30 79 Q50 83 70 79", d, 1.5) + L("M44 13 Q50 22 56 13", d),
+  blanket: (c, d, l) => P("M13 26 Q13 17 22 17 H78 Q87 17 87 26 V70 Q87 80 77 80 H23 Q13 80 13 70 Z", c, d) + L("M13 40 H87 M13 58 H87", d, 1.5, 'stroke-dasharray="4 4" opacity=".55"') + P("M87 62 L71 80 H77 Q87 80 87 70 Z", l, d, 2),
+  hanky: (c, d) => P("M20 22 Q20 18 24 18 H76 Q80 18 80 22 V76 Q80 80 76 80 H24 Q20 80 20 76 Z", c, d) + `<rect x="27" y="25" width="46" height="48" rx="3" fill="none" stroke="${d}" stroke-width="1.5" stroke-dasharray="3 3"/>`,
+  mitten: (c, d, l) => P("M34 34 Q34 15 50 15 Q66 15 66 34 V44 Q73 38 78 44 Q83 52 73 59 L66 64 V78 H34 Z", c, d) + P("M31 76 H69 V88 Q50 91 31 88 Z", l, d, 2),
+  apron: (c, d, l) => L("M40 17 Q50 5 60 17", d, 2) + P("M39 16 H61 V31 Q72 31 78 37 L72 86 Q50 90 28 86 L22 37 Q28 31 39 31 Z", c, d) + P("M40 55 H60 V67 Q50 70 40 67 Z", l, d, 2) + L("M22 40 L8 45 M78 40 L92 45", d, 2),
+  umbrella: (c, d) => L("M50 48 V80 Q50 88 42 88 Q36 88 36 82", d, 3) + P("M11 50 Q13 18 50 15 Q87 18 89 50 Q81 44 73 50 Q65 44 57 50 Q50 45 43 50 Q35 44 27 50 Q19 44 11 50 Z", c, d) + L("M50 15 Q38 30 43 49 M50 15 Q62 30 57 49", d, 1.5, 'opacity=".6"'),
+  pajama: (c, d) => P(SWEATER, c, d) + L("M50 20 V85", d, 1.5) + [36, 52, 68].map((y) => `<circle cx="55" cy="${y}" r="2.4" fill="${d}"/>`).join(""),
+  skirt: (c, d, l) => P("M31 22 H69 L85 80 Q50 90 15 80 Z", c, d) + P("M30 16 H70 V27 H30 Z", l, d, 2) + L("M42 30 L36 82 M58 30 L64 82", d, 1.5, 'opacity=".45"'),
+  mirror: (c, d, l, clean) => L("M38 93 L50 81 L62 93", d, 3) + `<ellipse cx="50" cy="44" rx="31" ry="37" fill="${c}" stroke="${d}" stroke-width="3"/><ellipse cx="50" cy="44" rx="23" ry="29" fill="#F4FAFF" stroke="${d}" stroke-width="1.5"/>`
+    + `<g transform="translate(29 25) scale(.42)">${P(SHIRT, clean ? c : "#F2B8A2", clean ? d : "#C98C77", 4)}</g>`
+    + (clean ? "" : L("M33 22 L40 30", "#fff", 3, 'opacity=".9"')),
+  dress: (c, d, l) => P("M40 12 Q50 18 60 12 L63 32 L81 84 Q50 93 19 84 L37 32 Z", c, d) + P("M50 34 L39 28 V40 Z", l, d, 2) + P("M50 34 L61 28 V40 Z", l, d, 2) + `<circle cx="50" cy="34" r="3" fill="${d}"/>`,
+  blob: (c, d, l, clean) => P("M50 16 C67 14 83 27 80 45 C87 60 75 81 56 80 C42 87 21 77 22 60 C13 45 25 25 40 26 C42 19 46 16 50 16 Z", c, d)
+    + `<text x="51" y="61" text-anchor="middle" font-size="28" font-family="Jua, sans-serif" fill="${d}" opacity="${clean ? 0.35 : 1}">?</text>`
+};
+
+const DECOS = {
+  wrinkle: (c, d, clean) => clean ? "" : L("M38 48 l6 -4 l6 4 l6 -4 l6 4 M36 66 l6 4 l6 -4 l6 4 l6 -4 l6 4", d, 1.8),
+  drops: (c, d, clean) => clean ? "" : ["M24 40 q-4 6 0 8 q4 -2 0 -8z", "M78 30 q-4 6 0 8 q4 -2 0 -8z", "M30 70 q-4 6 0 8 q4 -2 0 -8z"].map((p) => P(p, "#8EC0F2", "#5E95D6", 1.2)).join(""),
+  tangle: (c, d, clean) => clean ? L("M36 52 H64", d, 1.5, 'opacity=".4"') : L("M30 52 c10 -14 22 14 30 0 s 14 -12 10 6 s -24 10 -30 -4 s 14 -16 24 -6 c6 4 4 12 -2 14", d, 2),
+  heavy: (c, d, clean) => clean ? "" : `<text x="70" y="14" font-size="14" font-family="Jua, sans-serif" fill="${d}">Zz</text>`,
+  hearts: (c, d) => ["M34 44", "M58 30", "M64 54"].map((m) => `<path d="${m} c-3 -4 -9 -1 -6 4 l6 6 l6 -6 c3 -5 -3 -8 -6 -4z" fill="#F4A3BC"/>`).join(""),
+  smoke: (c, d, clean) => clean ? "" : `<ellipse cx="44" cy="46" rx="7" ry="5" fill="rgba(80,80,95,.28)"/><ellipse cx="60" cy="74" rx="9" ry="5" fill="rgba(80,80,95,.25)"/><ellipse cx="34" cy="70" rx="5" ry="4" fill="rgba(80,80,95,.22)"/>`,
+  rain: (c, d, clean) => clean ? `<circle cx="84" cy="14" r="7" fill="#FFE08A"/>` : L("M22 4 l-3 7 M40 2 l-3 7 M62 2 l-3 7 M80 4 l-3 7", "#6FA8F5", 2),
+  moon: (c, d, clean) => `<path d="M30 52 a7 7 0 1 0 8 -9 a6 6 0 1 1 -8 9z" fill="#FFF3B8"/>` + star4(40, 66, 3, "#FFF3B8") + (clean ? "" : DECOS.drops(c, d, false)),
+  inside: (c, d, clean) => clean ? "" : L("M34 22 L34 84 M66 22 L66 84", d, 1.5, 'stroke-dasharray="3 3"') + P("M56 20 h9 v9 h-9z", "#fff", d, 1.5),
+  rip: (c, d, clean) => clean
+    ? L("M60 60 V80", d, 1.5, 'stroke-dasharray="3 2"') + L("M57 64 l6 2 M57 70 l6 2 M57 76 l6 2", d, 1.3)
+    : P("M57 60 l6 6 l-5 6 l6 6 l-2 6 l-6 0 l-4 -6 l5 -6 l-5 -6z", "#F4FAFF", d, 1.5),
+  buttons: (c, d, clean) => L("M50 20 V86", d, 1.5) + (clean
+    ? [34, 48, 62, 76].map((y) => `<circle cx="54" cy="${y}" r="2.6" fill="#fff" stroke="${d}" stroke-width="1.2"/>`).join("")
+    : [[54, 36], [46, 50], [54, 64], [46, 78]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="${d}" stroke-width="1.2"/>`).join("")),
+  stars: (c, d) => [36, 52, 68].map((y) => star4(50, y, 4.5, "#fff")).join(""),
+  sun: (c, d) => `<circle cx="38" cy="52" r="6" fill="#FFD66B"/>` + L("M38 41 v-3 M38 63 v3 M27 52 h-3 M49 52 h3", "#FFD66B", 2)
+};
+
+const STAIN_SPOTS = [[58, 60], [41, 46], [63, 38]];
+function clothSVG(emo, { dirty = false, size = 2, cls = "" } = {}) {
+  const c = emo.color, d = shade(c, -0.32), l = shade(c, 0.45);
+  const clean = !dirty;
+  let s = SHAPES[emo.shape](c, d, l, clean);
+  if (emo.deco && DECOS[emo.deco]) s += DECOS[emo.deco](c, d, clean);
+  if (emo.group === "heavy" && dirty) {
+    for (let i = 0; i < size; i++) {
+      const [x, y] = STAIN_SPOTS[i], r = 3 + size * 2.2;
+      s += `<path d="M${x - r} ${y} q${r * 0.2} ${-r} ${r} ${-r * 0.9} q${r} ${-r * 0.1} ${r} ${r * 0.8} q${-r * 0.1} ${r} ${-r} ${r * 1.1} q${-r} ${0} ${-r} ${-r}z" fill="rgba(70,80,115,.3)"/>`;
+    }
+  } else if (emo.group === "keep") {
+    const spots = [[78, 18, 6], [20, 24, 5], [84, 62, 5]];
+    for (let i = 0; i < size; i++) s += star4(...spots[i], "#FFD66B");
+  } else if (clean) {
+    s += star4(80, 20, 6, "#fff") + star4(22, 70, 4, "#fff");
+  }
+  return `<svg class="cloth-svg ${cls}" viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+}
+
+function bottleSVG(det) {
+  return `<svg class="bottle" viewBox="0 0 80 100" aria-hidden="true">
+    <rect x="30" y="6" width="20" height="12" rx="4" fill="${det.label}"/>
+    <path d="M26 18 H54 Q58 18 58 24 V30 Q70 34 70 48 V86 Q70 94 62 94 H18 Q10 94 10 86 V48 Q10 34 22 30 V24 Q22 18 26 18 Z" fill="#fff" stroke="${det.label}" stroke-width="3"/>
+    <path d="M13 58 H67 V86 Q67 91 62 91 H18 Q13 91 13 86 Z" fill="${det.water}"/>
+    <rect x="22" y="44" width="36" height="22" rx="8" fill="${det.label}" opacity=".85"/>
+    <circle cx="20" cy="40" r="3" fill="#fff" opacity=".8"/>
+  </svg>`;
+}
+
+/* ───────────── 화면 그리기 ───────────── */
+
+let lastKey = "";
+function render() {
+  document.documentElement.classList.toggle("big-text", !!db.settings.bigText);
+  document.documentElement.classList.toggle("calm", !!db.settings.calm);
+  document.title = appName();
+  const key = ui.screen + ":" + (sess() ? sess().step : "");
+  const y = window.scrollY;
+  app.innerHTML = view() + (ui.modal ? modalView() : "");
+  window.scrollTo(0, key === lastKey ? y : 0);
+  lastKey = key;
+  if (ui.screen === "flow" && sess() && sess().step === 4) bindFold();
+  const s = sess();
+  Sound.setWater(ui.screen === "flow" && s && ((s.step === 2 && s.washAt && remain(s) > 0)));
+  const focus = $("[data-autofocus]");
+  if (focus) focus.focus({ preventScroll: true });
+}
+
+function view() {
+  switch (ui.screen) {
+    case "who": return whoView();
+    case "unlock": return unlockView();
+    case "forgot": return forgotView();
+    case "home": return homeView();
+    case "flow": return flowView();
+    case "finish": return finishView();
+    case "archive": return archiveView();
+    case "setlock": return setLockView();
+    case "settings": return settingsView();
+  }
+  return "";
+}
+
+function topBar(inner = "", left = "") {
+  return `<header class="top">
+    <div class="top-left">${left || `<span class="brand">${esc(appName())}</span>`}</div>
+    <div class="top-mid">${inner}</div>
+    <div class="top-right"></div>
+  </header>`;
+}
+
+function meChip() {
+  const p = me();
+  return `<button class="chip" data-act="home" aria-label="${esc(p.name)}의 첫 화면으로"><span class="ani">${p.animal}</span>${esc(p.name)}</button>`;
+}
+
+/* 누가 왔어요? */
+function whoView() {
+  return topBar("", `<span class="brand">${esc(appName())}</span>`).replace('<div class="top-right"></div>', `<div class="top-right"><button class="icon-btn" data-act="settings" aria-label="설정">⚙️</button></div>`) + `
+  <main class="who">
+    ${mongSays("안녕! 누가 왔어요?", "center")}
+    <div class="profiles">
+      ${db.profiles.map((p) => {
+        const v = db.vault[p.id];
+        const badge = v && v.locked ? `<span class="badge">🔒 잠금</span>` : v && v.data && v.data.session ? `<span class="badge blue">빨래 중</span>` : "";
+        return `<button class="profile" data-act="pick" data-id="${p.id}">
+          <span class="ani">${p.animal}</span><b>${esc(p.name)}</b>${badge}
+        </button>`;
+      }).join("")}
+    </div>
+    <p class="note">기록은 이 기기에만 저장돼요. 인터넷으로 보내지 않아요.</p>
+  </main>`;
+}
+
+/* 그림 비밀번호 열기 */
+function picPad(seq, act) {
+  return `<div class="dots4" aria-label="${seq.length}개 눌렀어요">${[0, 1, 2, 3].map((i) => `<span class="${i < seq.length ? "on" : ""}"></span>`).join("")}</div>
+  <div class="picpad">
+    ${PICTURES.map((p) => `<button class="pic" data-act="${act}" data-id="${p.id}" aria-label="${p.name}"><span>${p.icon}</span><small>${p.name}</small></button>`).join("")}
+  </div>`;
+}
+
+function unlockView() {
+  const p = profile(ui.tmp.unlockPid);
+  const t = ui.tmp;
+  return topBar() + `
+  <main class="narrow center ${t.wrong ? "shake" : ""}">
+    <div class="who-big"><span class="ani">${p.animal}</span><b>${esc(p.name)}</b></div>
+    ${mongSays(t.busy ? "열어 보는 중이야…" : t.wrong ? "음, 다시 해 볼까?" : "그림 비밀번호를 순서대로 눌러 줘.", "center")}
+    ${picPad(t.seq, "unlockPic")}
+    <div class="row">
+      <button class="soft" data-act="who">← 돌아가기</button>
+      <button class="soft" data-act="forgot">잊어버렸어요</button>
+    </div>
+  </main>`;
+}
+
+function forgotView() {
+  const p = profile(ui.tmp.unlockPid);
+  const sure = ui.tmp.forgotSure;
+  return topBar() + `
+  <main class="narrow center">
+    ${mongSays("괜찮아, 잊어버릴 수도 있지.", "center")}
+    <div class="card text">
+      <p>그림 비밀번호는 <b>${esc(p.name)}</b>만 알아요. 아무도 대신 열 수 없어요.</p>
+      <p>기억나지 않으면 보관함을 비우고 새로 시작할 수 있어요. 지금까지의 확인증과 하던 빨래가 <b>모두 사라지고, 되돌릴 수 없어요.</b></p>
+    </div>
+    <button class="big" data-act="unlockBack">다시 눌러 볼게요</button>
+    <button class="soft danger ${sure ? "sure" : ""}" data-act="wipeLocked">${sure ? "정말 비울까요? 한 번 더 누르면 비워져요" : "보관함 비우고 새로 시작"}</button>
+  </main>`;
+}
+
+/* 프로필 첫 화면 */
+function homeView() {
+  const p = me(), s = sess();
+  const n = cur.priv.receipts.length;
+  return topBar("", meChip()).replace('<div class="top-right"></div>', `<div class="top-right"><button class="soft small" data-act="who">다른 사람</button></div>`) + `
+  <main class="narrow center home">
+    ${mongSays(s ? `어서 와, ${p.name}! 하던 빨래가 기다리고 있어.` : `어서 와, ${p.name}! 오늘 마음은 어땠어?`, "center big-mong")}
+    <button class="big" data-act="${s ? "resume" : "start"}" data-autofocus>${s ? `이어서 하기 · ${STEP_NAMES[s.step]}` : "빨래 시작하기"}</button>
+    <div class="row">
+      <button class="soft" data-act="archive">📒 보관함${n ? ` (${n})` : ""}</button>
+      ${s ? `<button class="soft" data-act="restart">처음부터 다시</button>` : ""}
+    </div>
+  </main>`;
+}
+
+/* 진행 표시 */
+function stepDots(step) {
+  return `<ol class="steps" aria-label="${step + 1}단계 ${STEP_NAMES[step]}">${STEP_NAMES.map((n, i) =>
+    `<li class="${i < step ? "done" : i === step ? "now" : ""}"><span class="dot"></span><small>${n}</small></li>`).join("")}</ol>`;
+}
+
+function flowView() {
+  const s = sess();
+  const body = [basketView, detergentView, washView, dryView, foldView, receiptView][s.step]();
+  return topBar(stepDots(s.step), meChip()) + body;
+}
+
+/* ① 빨랫감 */
+function emoCard(e) {
+  const s = sess();
+  const inBasket = s.items.find((it) => it.id === e.id);
+  return `<button class="emo ${inBasket ? "chosen" : ""}" data-act="emo" data-id="${e.id}" style="--c:${e.color}" aria-pressed="${!!inBasket}">
+    ${clothSVG(e, { dirty: true, size: inBasket ? inBasket.size : 1 })}
+    <span class="emo-text"><b>${esc(e.name)}</b><span class="cloth-name">${esc(e.cloth)}</span><small>${esc(e.example)}</small></span>
+    ${inBasket ? `<span class="check" aria-hidden="true">✓</span>` : ""}
+  </button>`;
+}
+
+function basketView() {
+  const s = sess();
+  const say = ui.say || (s.items.length >= 3 ? GUIDE.basketFull : GUIDE.basket);
+  return `<main class="flow two">
+    <section class="pick">
+      <h2>무거운 마음</h2>
+      <div class="emo-grid">${EMOTIONS.filter((e) => e.group === "heavy").map(emoCard).join("")}</div>
+      <h2>아끼는 마음 <small>좋은 마음도 맡길 수 있어요</small></h2>
+      <div class="emo-grid">${EMOTIONS.filter((e) => e.group === "keep").map(emoCard).join("")}</div>
+    </section>
+    <aside class="side">
+      ${mongSays(say)}
+      <div class="basket">
+        <div class="basket-title">빨래 바구니 <small>${s.items.length}/3</small></div>
+        <div class="slots">
+          ${[0, 1, 2].map((i) => {
+            const it = s.items[i];
+            if (!it) return `<div class="slot empty"></div>`;
+            const e = EMO[it.id];
+            return `<button class="slot" data-act="unbasket" data-id="${it.id}" aria-label="${esc(e.name)} 빼기">
+              ${clothSVG(e, { dirty: true, size: it.size })}<b>${esc(e.name)}</b><small>${SIZES[e.group][it.size - 1]}</small><span class="x" aria-hidden="true">×</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>
+      <button class="big" data-act="toStep" data-step="1" ${s.items.length ? "" : "disabled"}>세제 고르러 가기 →</button>
+    </aside>
+  </main>`;
+}
+
+/* ② 세제 */
+function detergentView() {
+  const s = sess();
+  const det = s.det && DET[s.det];
+  return `<main class="flow two">
+    <section>
+      ${mongSays(GUIDE.detergent)}
+      <div class="det-grid">
+        ${DETERGENTS.map((d) => `<button class="det ${s.det === d.id ? "chosen" : ""}" data-act="det" data-id="${d.id}" aria-pressed="${s.det === d.id}">
+          ${bottleSVG(d)}<b>${d.name}</b><small>${d.mood}</small>
+        </button>`).join("")}
+      </div>
+      ${det ? `<div class="act-card">
+        <span class="label">돌아가서 해 볼 작은 일</span>
+        <b>${esc(actText(s.act))}</b>
+        <button class="soft small" data-act="reAct">🔄 다른 걸로</button>
+      </div>` : ""}
+    </section>
+    <aside class="side">
+      <div class="mini-window" style="--water:${det ? det.water : "rgba(220,235,255,.4)"}"><div class="mini-water"></div></div>
+      <p class="side-note">${det ? `${det.name} 세제 · ${det.mood}` : "세제를 고르면 물 색이 바뀌어요."}</p>
+      <button class="big" data-act="toStep" data-step="2" ${det ? "" : "disabled"}>코스 고르러 가기 →</button>
+      <button class="soft" data-act="toStep" data-step="0">← 빨랫감 다시 보기</button>
+    </aside>
+  </main>`;
+}
+
+/* ③ 코스 · 세탁 */
+function remain(s) {
+  const c = COURSE[s.course];
+  if (s.step === 2 && s.washAt) return Math.max(0, (s.washAt + (c.wash * 1000) / SPEED - Date.now()) / 1000 * SPEED);
+  if (s.step === 3 && s.dryAt) return Math.max(0, (s.dryAt + (c.dry * 1000) / SPEED - Date.now()) / 1000 * SPEED);
+  return 0;
+}
+
+function machine(mode, s, done) {
+  const det = DET[s.det];
+  const keepOnly = isKeepOnly(s.items);
+  const items = s.items.map((it, i) => `<div class="tumble" style="--i:${i};--n:${s.items.length}">${clothSVG(EMO[it.id], { dirty: mode === "wash" && !done, size: it.size })}</div>`).join("");
+  const bubbles = Array.from({ length: 10 }, (_, i) => `<span style="--x:${8 + ((i * 37) % 84)}%;--d:${2.4 + (i % 4) * 0.7}s;--w:${8 + (i % 3) * 6}px;--delay:${(i * 0.45).toFixed(2)}s"></span>`).join("");
+  return `<div class="machine ${mode} ${done ? "done" : ""} ${keepOnly ? "scent" : ""}" style="--water:${mode === "wash" ? det.water : "transparent"}">
+    <div class="panel">
+      <span class="knob"></span>
+      <span class="screen" data-remain>${done ? "끝!" : fmtTime(remain(s))}</span>
+      <span class="lamp"></span>
+    </div>
+    <div class="door"><div class="glass">
+      <div class="water"><svg class="wave" viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10 Q25 0 50 10 T100 10 T150 10 T200 10 V20 H0 Z"/></svg></div>
+      <div class="drum">${items}</div>
+      <div class="bubbles">${bubbles}</div>
+      <div class="shine"></div>
+    </div></div>
+  </div>`;
+}
+
+function waitExtras(s) {
+  const memoOpen = ui.tmp.memoOpen ?? !!s.memo;
+  return `<div class="wait-pick" role="group" aria-label="기다리는 동안">
+      <button class="toggle ${memoOpen ? "" : "on"}" data-act="memo" data-open="0">☁️ 화면 보며 쉬기</button>
+      <button class="toggle ${memoOpen ? "on" : ""}" data-act="memo" data-open="1">✏️ 마음 한 줄 남기기</button>
+    </div>
+    ${memoOpen ? `<label class="memo"><span>나만 보는 한 줄 (안 써도 돼요)</span>
+      <textarea data-input="memo" maxlength="60" rows="2" placeholder="떠오르는 말을 적어도 되고, 비워 둬도 돼요.">${esc(s.memo)}</textarea></label>` : ""}`;
+}
+
+function washView() {
+  const s = sess();
+  const title = courseTitle(s.items);
+  if (!s.washAt) {
+    return `<main class="flow two">
+      <section>
+        ${mongSays(GUIDE.course)}
+        <div class="course-grid">
+          ${COURSES.map((c) => `<button class="course ${s.course === c.id ? "chosen" : ""}" data-act="course" data-id="${c.id}" aria-pressed="${s.course === c.id}">
+            <b>${c.name}</b><small>${c.desc.replace("세탁", title === "향기 입히기" ? "향기" : "세탁")}</small>
+          </button>`).join("")}
+        </div>
+      </section>
+      <aside class="side">
+        <p class="side-note">오늘은 <b>${title}</b> 코스예요.</p>
+        <button class="big" data-act="startWash" ${s.course ? "" : "disabled"}>${title} 시작!</button>
+        <button class="soft" data-act="toStep" data-step="1">← 세제 다시 고르기</button>
+      </aside>
+    </main>`;
+  }
+  const r = remain(s), done = r <= 0;
+  const say = done ? GUIDE.washed : isKeepOnly(s.items) ? GUIDE.scenting : GUIDE.washing;
+  return `<main class="flow wait">
+    <div class="wait-main">
+      ${machine("wash", s, done)}
+      <div class="wait-side">
+        ${mongSays(say)}
+        ${waitExtras(s)}
+        <button class="big" data-act="toDry" ${done ? "" : "disabled"}>${done ? "건조기로 옮기기 →" : `${title} 중… <span data-remain>${fmtTime(r)}</span>`}</button>
+      </div>
+    </div>
+  </main>`;
+}
+
+/* ④ 건조 */
+function dryView() {
+  const s = sess();
+  const r = remain(s), done = r <= 0;
+  return `<main class="flow wait">
+    <div class="wait-main">
+      ${machine("dry", s, done)}
+      <div class="wait-side">
+        ${mongSays(done ? GUIDE.dried : GUIDE.drying)}
+        ${waitExtras(s)}
+        <button class="big" data-act="toFold" ${done ? "" : "disabled"}>${done ? "개러 가기 →" : `말리는 중… <span data-remain>${fmtTime(r)}</span>`}</button>
+      </div>
+    </div>
+  </main>`;
+}
+
+/* ⑤ 개기 */
+function foldedSquare(e, tilt = 0, cls = "") {
+  return `<div class="folded ${cls}" style="--c:${e.color};--d:${shade(e.color, -0.18)};--tilt:${tilt}deg">${clothSVG(e, { dirty: false, size: 1 })}</div>`;
+}
+
+function foldView() {
+  const s = sess();
+  const tilts = s.tilts || [];
+  const allDone = s.folded >= s.items.length;
+  const stack = s.items.slice(0, s.folded).map((it, i) => foldedSquare(EMO[it.id], tilts[i] || 0)).reverse().join("");
+  if (allDone) {
+    return `<main class="flow two">
+      <section class="table done-table">
+        ${mongSays(GUIDE.folded)}
+        <div class="stack big-stack">${stack}</div>
+      </section>
+      <aside class="side">
+        <p class="side-note">${s.items.map((it) => esc(EMO[it.id].after)).join(", ")}</p>
+        <button class="big" data-act="toReceipt" data-autofocus>확인증 받기 →</button>
+      </aside>
+    </main>`;
+  }
+  const it = s.items[s.folded], e = EMO[it.id];
+  const st = ui.tmp.foldStage || 0;
+  const c = e.color, back = shade(c, -0.1);
+  let cloth;
+  if (st === 0) {
+    cloth = `<div class="cloth st0" tabindex="0" role="button" aria-label="${esc(e.after)} 반으로 접기" style="--c:${c};--b:${back}">
+      <div class="half"></div>
+      <div class="flap"><div class="face front"></div><div class="face back"></div></div>
+      <div class="guide v"></div><div class="hand h-right" aria-hidden="true">👉</div>
+    </div>`;
+  } else if (st === 1) {
+    cloth = `<div class="cloth st1" tabindex="0" role="button" aria-label="${esc(e.after)} 한 번 더 접기" style="--c:${c};--b:${back}">
+      <div class="half"></div>
+      <div class="flap"><div class="face front"></div><div class="face back"></div></div>
+      <div class="guide h"></div><div class="hand h-down" aria-hidden="true">👇</div>
+    </div>`;
+  } else {
+    cloth = foldedSquare(e, ui.tmp.tilt || 0, "pop");
+  }
+  const hint = st === 0 ? "왼쪽을 오른쪽으로 끌어서 접어요" : st === 1 ? "위쪽을 아래로 끌어서 접어요" : "네모나게 개었어요!";
+  return `<main class="flow two">
+    <section class="table">
+      ${mongSays(GUIDE.fold)}
+      <div class="fold-name"><b>${esc(e.after)}</b> <small>${s.folded + 1} / ${s.items.length}</small></div>
+      <div class="fold-area">${cloth}</div>
+      <p class="hint">${hint}<br><small>두 번 톡톡 눌러도 접혀요</small></p>
+    </section>
+    <aside class="side">
+      <div class="stack">${stack || `<p class="side-note">갠 빨래가 여기 쌓여요</p>`}</div>
+      <button class="big" disabled>다 개면 확인증이 나와요</button>
+    </aside>
+  </main>`;
+}
+
+function bindFold() {
+  const cloth = $(".cloth");
+  if (!cloth) return;
+  const flap = $(".flap", cloth);
+  const st = ui.tmp.foldStage || 0;
+  const axis = st === 0 ? "Y" : "X";
+  const sign = st === 0 ? 1 : -1;
+  let start = null, prog = 0, moved = false, lastTap = 0, finished = false;
+  const set = (p) => { flap.style.transform = `rotate${axis}(${sign * p * 180}deg)`; };
+  const complete = () => {
+    if (finished) return;
+    finished = true;
+    flap.style.transition = "";
+    set(1);
+    $(".hand", cloth)?.remove();
+    Sound.pop();
+    setTimeout(() => foldNext(), 420);
+  };
+  cloth.addEventListener("pointerdown", (ev) => {
+    if (finished) return;
+    start = { x: ev.clientX, y: ev.clientY };
+    moved = false;
+    cloth.setPointerCapture(ev.pointerId);
+    flap.style.transition = "none";
+  });
+  cloth.addEventListener("pointermove", (ev) => {
+    if (!start || finished) return;
+    const d = st === 0 ? ev.clientX - start.x : ev.clientY - start.y;
+    if (Math.abs(ev.clientX - start.x) + Math.abs(ev.clientY - start.y) > 8) moved = true;
+    const full = st === 0 ? cloth.clientWidth : cloth.clientHeight;
+    prog = clamp(d / full, 0, 1);
+    set(prog);
+  });
+  const up = () => {
+    if (!start || finished) return;
+    start = null;
+    flap.style.transition = "";
+    if (moved) {
+      if (prog > 0.2) complete();
+      else { prog = 0; set(0); }
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTap < 450) complete();
+    lastTap = now;
+  };
+  cloth.addEventListener("pointerup", up);
+  cloth.addEventListener("pointercancel", up);
+  cloth.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); complete(); }
+  });
+}
+
+function foldNext() {
+  const s = sess();
+  if (!s || s.step !== 4) return;
+  const st = ui.tmp.foldStage || 0;
+  if (st < 1) { ui.tmp.foldStage = st + 1; render(); return; }
+  ui.tmp.foldStage = 2;
+  ui.tmp.tilt = Math.round((Math.random() * 10 - 5) * 10) / 10;
+  render();
+  setTimeout(() => {
+    const s2 = sess();
+    if (!s2 || s2.step !== 4) return;
+    s2.tilts = s2.tilts || [];
+    s2.tilts[s2.folded] = ui.tmp.tilt;
+    s2.folded += 1;
+    ui.tmp.foldStage = 0;
+    if (s2.folded >= s2.items.length) Sound.chime();
+    savePriv();
+    render();
+  }, 750);
+}
+
+/* ⑥ 확인증 */
+function receiptCard(r, { showMemo = true } = {}) {
+  const det = DET[r.det], course = COURSE[r.course];
+  return `<article class="receipt" aria-label="마음 확인증 ${fmtNo(r.no)}">
+    <header>
+      ${mongSVG("tiny")}
+      <div><b class="r-title">마음 확인증</b><span class="r-shop">${esc(appName())}</span></div>
+    </header>
+    <div class="r-meta"><span>${fmtDate(r.at)}</span><span>${fmtNo(r.no)}</span></div>
+    <div class="r-who">${esc(r.who || "")}님이 맡긴 빨래</div>
+    <hr>
+    <ul class="r-items">
+      ${r.items.map((it) => {
+        const e = EMO[it.id];
+        return `<li>${clothSVG(e, { dirty: false, size: it.size })}
+          <span class="r-line"><span class="r-from">${esc(e.cloth)}</span><span class="r-arrow">→</span><b>${esc(e.after)}</b>
+          <small>${esc(e.name)} · ${SIZES[e.group][it.size - 1]} <span class="size-dots">${"●".repeat(it.size)}${"○".repeat(3 - it.size)}</span></small></span>
+        </li>`;
+      }).join("")}
+    </ul>
+    <hr>
+    <dl class="r-info">
+      <dt>세제</dt><dd>${det.name} <small>(${det.mood})</small></dd>
+      <dt>코스</dt><dd>${course.name} <small>${esc(courseTitle(r.items))}</small></dd>
+      <dt>오늘의 작은 일</dt><dd><b>${esc(r.act)}</b></dd>
+    </dl>
+    <hr>
+    <div class="r-words ${r.stamp ? "has-stamp" : ""}"><span>빨래방지기 몽이의 한마디</span><p>“${esc(r.words)}”</p>
+      ${r.stamp ? `<div class="stamp" aria-label="${esc(r.stamp)} 도장"><span>${esc(r.stamp)}</span></div>` : ""}</div>
+    ${showMemo && r.memo ? `<div class="r-memo"><span>나만 보는 한 줄</span><p>${esc(r.memo)}</p></div>` : ""}
+    <div class="r-thanks">또 만나요 ☁</div>
+  </article>`;
+}
+
+function makeReceipt() {
+  const s = sess();
+  const e = EMO[pick(s.items).id];
+  const words = Math.random() < 0.2 ? pick(WORDS.common) : pick(WORDS[e.id] || WORDS.common);
+  const nth = cur.priv.receipts.length + 1;
+  return {
+    no: cur.priv.no + 1,
+    at: Date.now(),
+    who: me().name,
+    items: s.items.map((it) => ({ ...it })),
+    det: s.det,
+    act: actText(s.act),
+    course: s.course,
+    words,
+    stamp: STAMPS[nth] || "",
+    memo: (s.memo || "").trim()
+  };
+}
+
+function receiptView() {
+  const s = sess();
+  if (!s.receipt) { s.receipt = makeReceipt(); savePriv(); }
+  return `<main class="flow two receipt-step">
+    <section class="center">${receiptCard(s.receipt)}</section>
+    <aside class="side">
+      ${mongSays(GUIDE.receipt)}
+      <button class="big" data-act="keep" data-autofocus>보관함에 넣기</button>
+    </aside>
+  </main>`;
+}
+
+/* 마무리 */
+function finishView() {
+  const act = ui.tmp.finishAct || "";
+  return topBar("", meChip()) + `
+  <main class="narrow center finish">
+    ${mongSays("오늘은 여기까지! 작은 일 하나 하러 가 볼까?", "center big-mong")}
+    <div class="act-card big-act">
+      <span class="label">오늘의 작은 일</span>
+      <b>${esc(act)}</b>
+      <small>화면을 끄고 해 봐요</small>
+    </div>
+    <button class="big" data-act="bye" data-autofocus>다녀올게요 👋</button>
+    <button class="soft" data-act="archive">📒 보관함 보기</button>
+  </main>`;
+}
+
+/* 보관함 */
+function archiveView() {
+  const list = cur.priv.receipts;
+  const v = db.vault[cur.pid];
+  const locked = !!cur.key;
+  return topBar("<b class='top-title'>📒 보관함</b>", meChip()) + `
+  <main class="narrow archive">
+    ${list.length ? `<div class="r-list">
+      ${list.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => `<button class="r-mini" data-act="openReceipt" data-i="${i}">
+        <span class="r-mini-top"><b>${fmtNo(r.no)}</b>${r.stamp ? `<span class="mini-stamp">${esc(r.stamp)}</span>` : ""}</span>
+        <span class="r-mini-icons">${r.items.map((it) => clothSVG(EMO[it.id], { dirty: false, size: it.size })).join("")}</span>
+        <small>${fmtDate(r.at)}</small>
+        <span class="r-mini-names">${r.items.map((it) => esc(EMO[it.id].name)).join(" · ")}</span>
+      </button>`).join("")}
+    </div>` : `${mongSays("아직 확인증이 없어. 빨래를 하면 여기 모여.", "center")}`}
+
+    <section class="card lock-card">
+      ${locked ? `<h3>🔒 그림 비밀번호로 잠겨 있어요</h3>
+        <p>이 프로필에 들어올 때 그림 비밀번호를 눌러야 해요. 엄마 아빠도 열 수 없어요.</p>
+        <div class="row"><button class="soft" data-act="setlock">비밀번호 바꾸기</button><button class="soft" data-act="unlockRemove">잠금 풀기</button></div>`
+      : `<h3>🔓 보관함 잠그기</h3>
+        <p>그림 4개를 순서대로 눌러 비밀번호를 만들어요. 잠그면 ${esc(me().name)}만 열 수 있어요. 잊어버리면 보관함을 비우고 새로 시작해야 해요.</p>
+        <div class="row"><button class="soft" data-act="setlock">그림 비밀번호 만들기</button></div>`}
+    </section>
+    <div class="row"><button class="big" data-act="home">← 돌아가기</button></div>
+  </main>`;
+}
+
+/* 그림 비밀번호 만들기 */
+function setLockView() {
+  const t = ui.tmp;
+  const msg = t.lockMsg || (t.lockFirst ? "한 번 더 똑같이 눌러 줘." : "그림 4개를 순서대로 눌러 줘. 같은 그림을 또 눌러도 돼.");
+  return topBar("<b class='top-title'>그림 비밀번호</b>", meChip()) + `
+  <main class="narrow center">
+    ${mongSays(msg, "center")}
+    ${picPad(t.lockSeq, "lockPic")}
+    <p class="note">비밀번호는 이 기기 어디에도 그대로 적어 두지 않아요. 잊으면 아무도 열 수 없어요.</p>
+    <button class="soft" data-act="archive">← 그만두기</button>
+  </main>`;
+}
+
+/* 설정 */
+function settingsView() {
+  const st = db.settings;
+  const toggle = (k, label, desc) => `<label class="switch-row"><span><b>${label}</b><small>${desc}</small></span>
+    <input type="checkbox" data-setting="${k}" ${st[k] ? "checked" : ""}><span class="switch" aria-hidden="true"></span></label>`;
+  return topBar("<b class='top-title'>⚙️ 설정</b>") + `
+  <main class="narrow settings">
+    <section class="card">
+      <h3>가족 프로필</h3>
+      ${db.profiles.map((p) => `<div class="prof-row">
+        <button class="ani-btn" data-act="cycleAnimal" data-id="${p.id}" aria-label="${esc(p.name)} 동물 바꾸기">${p.animal}</button>
+        <input type="text" maxlength="6" value="${esc(p.name)}" data-input="name" data-id="${p.id}" aria-label="이름">
+        ${p.kid ? `<small class="tag">아이</small>` : ""}
+      </div>`).join("")}
+      <p class="note left">동물을 누르면 다른 동물로 바뀌어요.</p>
+    </section>
+    <section class="card">
+      <h3>화면과 소리</h3>
+      ${toggle("bigText", "글씨 크게", "모든 글씨를 조금 더 크게 보여 줘요")}
+      ${toggle("sound", "소리", "물소리와 퐁 소리 (기본은 꺼짐)")}
+      ${toggle("calm", "움직임 줄이기", "구름, 거품, 세탁기 움직임을 줄여요")}
+    </section>
+    <section class="card">
+      <h3>기록 지우기</h3>
+      <p>지우면 그 사람의 확인증, 하던 빨래, 그림 비밀번호가 모두 사라져요. 되돌릴 수 없어요.</p>
+      <div class="row wrap">${db.profiles.map((p) => `<button class="soft danger" data-act="askWipe" data-id="${p.id}">${p.animal} ${esc(p.name)} 기록 지우기</button>`).join("")}</div>
+    </section>
+    <p class="note">모든 기록은 이 기기에만 저장돼요. 인터넷으로 아무것도 보내지 않아요.</p>
+    <div class="row"><button class="big" data-act="who">← 돌아가기</button></div>
+  </main>`;
+}
+
+/* 팝업 */
+function modalView() {
+  const m = ui.modal;
+  let inner = "";
+  if (m.type === "size") {
+    const e = EMO[m.id];
+    const q = e.group === "keep" ? "이 마음은 얼마나 커?" : "얼룩이 얼마나 커?";
+    inner = `<h3>${esc(e.name)} · ${esc(e.cloth)}</h3>
+      ${e.id === "unknown" ? `<p class="soft-text">${GUIDE.unknown}</p>` : ""}
+      <p>${q}</p>
+      <div class="size-grid">${[1, 2, 3].map((n) => `<button class="size" data-act="size" data-n="${n}">
+        ${clothSVG(e, { dirty: true, size: n })}<b>${SIZES[e.group][n - 1]}</b></button>`).join("")}</div>
+      <button class="soft" data-act="closeModal">안 넣을래</button>`;
+  } else if (m.type === "receipt") {
+    inner = receiptCard(cur.priv.receipts[m.i]) + `<button class="big" data-act="closeModal">닫기</button>`;
+  } else if (m.type === "confirm") {
+    inner = `<p class="confirm-text">${m.text}</p>
+      <div class="row"><button class="soft" data-act="closeModal">아니요</button>
+      <button class="soft danger ${m.sure ? "sure" : ""}" data-act="confirmYes">${m.sure ? "정말요? 한 번 더 누르면 실행돼요" : m.yes}</button></div>`;
+  }
+  return `<div class="modal-back" data-act="closeModalBack"><div class="modal ${m.type}" role="dialog" aria-modal="true">${inner}</div></div>`;
+}
+
+/* ───────────── 동작 ───────────── */
+
+function newSession() {
+  return { step: 0, items: [], det: null, act: null, course: null, memo: "", washAt: null, dryAt: null, folded: 0, tilts: [], receipt: null, startedAt: Date.now() };
+}
+
+function enterProfile(pid, priv, key = null, salt = null) {
+  cur = { pid, key, salt, priv: { ...emptyPriv(), ...priv } };
+  ui.say = null;
+  ui.tmp = {};
+  ui.screen = "home";
+  render();
+}
+
+function leaveProfile() {
+  flushMemo();
+  cur = { pid: null, key: null, salt: null, priv: null };
+  ui = { screen: "who", modal: null, say: null, tmp: {} };
+  render();
+}
+
+let memoTimer = 0;
+function flushMemo() {
+  if (memoTimer) { clearTimeout(memoTimer); memoTimer = 0; savePriv(); }
+}
+
+const ACTIONS = {
+  who: () => leaveProfile(),
+  settings: () => { ui.screen = "settings"; render(); },
+  pick: ({ id }) => {
+    const v = db.vault[id];
+    if (v && v.locked) {
+      ui.tmp = { unlockPid: id, seq: [] };
+      ui.screen = "unlock";
+      render();
+    } else enterProfile(id, (v && v.data) || emptyPriv());
+  },
+  unlockPic: async ({ id }) => {
+    const t = ui.tmp;
+    if (t.busy || t.seq.length >= 4) return;
+    t.seq.push(id);
+    t.wrong = false;
+    if (t.seq.length < 4) { render(); return; }
+    t.busy = true;
+    render();
+    try {
+      const opened = await openVault(db.vault[t.unlockPid], t.seq);
+      enterProfile(t.unlockPid, opened.data, opened.key, opened.salt);
+    } catch (e) {
+      ui.tmp = { unlockPid: t.unlockPid, seq: [], wrong: true };
+      render();
+    }
+  },
+  forgot: () => { ui.tmp.forgotSure = false; ui.screen = "forgot"; render(); },
+  unlockBack: () => { ui.tmp = { unlockPid: ui.tmp.unlockPid, seq: [] }; ui.screen = "unlock"; render(); },
+  wipeLocked: () => {
+    if (!ui.tmp.forgotSure) { ui.tmp.forgotSure = true; render(); return; }
+    const pid = ui.tmp.unlockPid;
+    db.vault[pid] = { locked: false, data: emptyPriv() };
+    saveDb();
+    toast("보관함을 비웠어요. 새로 시작해요!");
+    enterProfile(pid, emptyPriv());
+  },
+  home: () => { flushMemo(); ui.modal = null; ui.say = null; ui.screen = "home"; render(); },
+  start: () => { cur.priv.session = newSession(); savePriv(); ui.say = null; ui.screen = "flow"; render(); },
+  resume: () => { ui.say = null; ui.tmp = {}; ui.screen = "flow"; render(); },
+  restart: () => {
+    ui.modal = { type: "confirm", text: "하던 빨래를 그만두고 처음부터 다시 할까요?", yes: "처음부터 다시", run: () => { cur.priv.session = null; savePriv(); ACTIONS.start(); } };
+    render();
+  },
+  emo: ({ id }) => {
+    const s = sess();
+    const i = s.items.findIndex((it) => it.id === id);
+    if (i >= 0) { s.items.splice(i, 1); ui.say = null; savePriv(); render(); return; }
+    if (s.items.length >= 3) { ui.say = "바구니가 꽉 찼어. 하나를 빼면 다른 걸 넣을 수 있어."; render(); return; }
+    ui.modal = { type: "size", id };
+    render();
+  },
+  size: ({ n }) => {
+    const s = sess(), id = ui.modal.id;
+    s.items.push({ id, size: Number(n) });
+    ui.modal = null;
+    ui.say = id === "unknown" ? GUIDE.unknown : EMO[id].group === "keep" ? GUIDE.keep : null;
+    Sound.pop();
+    savePriv();
+    render();
+  },
+  unbasket: ({ id }) => { const s = sess(); s.items = s.items.filter((it) => it.id !== id); ui.say = null; savePriv(); render(); },
+  toStep: ({ step }) => {
+    const s = sess();
+    s.step = Number(step);
+    ui.say = null;
+    savePriv();
+    render();
+  },
+  det: ({ id }) => {
+    const s = sess();
+    if (s.det !== id) { s.det = id; s.act = pick(DET[id].acts); }
+    Sound.pop();
+    savePriv();
+    render();
+  },
+  reAct: () => {
+    const s = sess(), acts = DET[s.det].acts;
+    if (acts.length > 1) {
+      let a;
+      do { a = pick(acts); } while (actText(a) === actText(s.act));
+      s.act = a;
+    }
+    savePriv();
+    render();
+  },
+  course: ({ id }) => { sess().course = id; Sound.pop(); savePriv(); render(); },
+  startWash: () => { const s = sess(); s.washAt = Date.now(); ui.tmp.memoOpen = undefined; savePriv(); render(); },
+  toDry: () => { const s = sess(); s.step = 3; s.dryAt = Date.now(); savePriv(); render(); },
+  toFold: () => { const s = sess(); s.step = 4; s.folded = 0; s.tilts = []; ui.tmp.foldStage = 0; savePriv(); render(); },
+  toReceipt: () => { const s = sess(); s.step = 5; savePriv(); render(); },
+  memo: ({ open }) => { ui.tmp.memoOpen = open === "1"; render(); if (open === "1") $("textarea[data-input=memo]")?.focus(); },
+  keep: () => {
+    const s = sess();
+    cur.priv.receipts.push(s.receipt);
+    cur.priv.no = s.receipt.no;
+    ui.tmp.finishAct = s.receipt.act;
+    cur.priv.session = null;
+    savePriv();
+    Sound.chime();
+    toast("보관함에 넣었어요");
+    ui.screen = "finish";
+    render();
+  },
+  bye: () => leaveProfile(),
+  archive: () => { ui.screen = "archive"; render(); },
+  openReceipt: ({ i }) => { ui.modal = { type: "receipt", i: Number(i) }; render(); },
+  closeModal: () => { ui.modal = null; render(); },
+  closeModalBack: (_, el, ev) => { if (ev.target === el) ACTIONS.closeModal(); },
+  confirmYes: () => {
+    const m = ui.modal;
+    if (!m.sure) { m.sure = true; render(); return; }
+    ui.modal = null;
+    m.run();
+  },
+  setlock: () => { ui.tmp = { lockSeq: [], lockFirst: null, lockMsg: "" }; ui.screen = "setlock"; render(); },
+  lockPic: async ({ id }) => {
+    const t = ui.tmp;
+    if (t.busy || t.lockSeq.length >= 4) return;
+    t.lockSeq.push(id);
+    t.lockMsg = "";
+    if (t.lockSeq.length < 4) { render(); return; }
+    if (!t.lockFirst) { t.lockFirst = t.lockSeq; t.lockSeq = []; render(); return; }
+    if (t.lockFirst.join() !== t.lockSeq.join()) {
+      ui.tmp = { lockSeq: [], lockFirst: null, lockMsg: "둘이 달랐어. 처음부터 다시 해 볼까?" };
+      render();
+      return;
+    }
+    t.busy = true;
+    t.lockMsg = "잠그는 중이야…";
+    render();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    cur.key = await makeKey(t.lockSeq, salt);
+    cur.salt = salt;
+    await savePriv();
+    toast("보관함을 잠갔어요 🔒");
+    ui.tmp = {};
+    ui.screen = "archive";
+    render();
+  },
+  unlockRemove: () => {
+    ui.modal = { type: "confirm", text: "잠금을 풀까요? 풀면 누구나 이 프로필의 보관함을 볼 수 있어요.", yes: "잠금 풀기", run: async () => { cur.key = null; cur.salt = null; await savePriv(); toast("잠금을 풀었어요"); render(); } };
+    render();
+  },
+  cycleAnimal: ({ id }) => {
+    const p = profile(id);
+    p.animal = ANIMALS[(ANIMALS.indexOf(p.animal) + 1) % ANIMALS.length];
+    saveDb();
+    render();
+  },
+  askWipe: ({ id }) => {
+    const p = profile(id);
+    ui.modal = {
+      type: "confirm",
+      text: `<b>${esc(p.name)}</b>의 기록을 모두 지울까요?<br>확인증, 하던 빨래, 그림 비밀번호가 사라지고 되돌릴 수 없어요.`,
+      yes: "지우기",
+      run: () => { delete db.vault[id]; saveDb(); toast(`${p.name}의 기록을 지웠어요`); render(); }
+    };
+    render();
+  }
+};
+
+app.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-act]");
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (!fn) return;
+  if (el.dataset.act !== "closeModalBack") Sound.pop();
+  fn(el.dataset, el, ev);
+});
+
+app.addEventListener("input", (ev) => {
+  const el = ev.target;
+  if (el.dataset.input === "memo" && sess()) {
+    sess().memo = el.value.slice(0, 60);
+    clearTimeout(memoTimer);
+    memoTimer = setTimeout(() => { memoTimer = 0; savePriv(); }, 400);
+  } else if (el.dataset.input === "name") {
+    const p = profile(el.dataset.id);
+    p.name = el.value.trim().slice(0, 6) || p.name;
+    saveDb();
+    document.title = appName();
+  }
+});
+
+app.addEventListener("change", (ev) => {
+  const el = ev.target;
+  if (el.dataset.setting) {
+    db.settings[el.dataset.setting] = el.checked;
+    saveDb();
+    if (el.dataset.setting === "sound" && el.checked) Sound.chime();
+    render();
+  } else if (el.dataset.input === "name") render();
+});
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && ui.modal) ACTIONS.closeModal();
+});
+
+// 세탁·건조 시간 세기
+setInterval(() => {
+  const s = sess();
+  if (ui.screen !== "flow" || !s || (s.step !== 2 && s.step !== 3)) return;
+  if (s.step === 2 && !s.washAt) return;
+  const r = remain(s);
+  const done = r <= 0;
+  const key = s.step + ":" + done;
+  if (done && ui.tmp.doneKey !== key) {
+    ui.tmp.doneKey = key;
+    if (!ui.modal) { Sound.chime(); render(); }
+    return;
+  }
+  if (!done) document.querySelectorAll("[data-remain]").forEach((el) => (el.textContent = fmtTime(r)));
+}, 500);
+
+addEventListener("pagehide", flushMemo);
+
+// 이 기기 설정이 '움직임 줄이기'면 처음부터 줄여요
+if (!localStorage.getItem(STORE) && matchMedia("(prefers-reduced-motion: reduce)").matches) db.settings.calm = true;
+
+render();
+
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

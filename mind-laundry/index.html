@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>마음 빨래방</title>
+  <meta name="description" content="우리 가족만 쓰는 감정 정리 빨래방. 기록은 이 기기에만 저장돼요.">
+  <meta name="theme-color" content="#EEF5FF">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="마음 빨래방">
+  <!-- 외부로 나가는 요청은 글꼴뿐이에요. 글꼴이 안 와도 기본 글꼴로 잘 보여요. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 배경: 천천히 떠다니는 구름과 비눗방울 -->
+  <div class="sky" aria-hidden="true">
+    <svg class="cloud c1" viewBox="0 0 200 100"><path d="M40 80 Q10 80 12 58 Q14 38 38 40 Q44 14 74 16 Q98 4 118 24 Q150 14 160 42 Q190 44 188 64 Q186 82 160 80 Z"/></svg>
+    <svg class="cloud c2" viewBox="0 0 200 100"><path d="M40 80 Q10 80 12 58 Q14 38 38 40 Q44 14 74 16 Q98 4 118 24 Q150 14 160 42 Q190 44 188 64 Q186 82 160 80 Z"/></svg>
+    <svg class="cloud c3" viewBox="0 0 200 100"><path d="M40 80 Q10 80 12 58 Q14 38 38 40 Q44 14 74 16 Q98 4 118 24 Q150 14 160 42 Q190 44 188 64 Q186 82 160 80 Z"/></svg>
+    <span class="bub b1"></span><span class="bub b2"></span><span class="bub b3"></span>
+    <span class="bub b4"></span><span class="bub b5"></span><span class="bub b6"></span>
+  </div>
+
+  <div id="app" class="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>이 앱은 자바스크립트가 켜져 있어야 써요.</noscript>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
