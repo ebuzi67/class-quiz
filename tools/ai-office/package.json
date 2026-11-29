@@ -1,0 +1,26 @@
+{
+  "name": "my-ai-office",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "나의 AI Office - AI 직원들이 돌아다니는 픽셀 사무실 (GitHub Pages용 정적 버전)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "publish-site": "npm run build && node scripts/publish.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.2.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "4.7.0",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vite": "6.4.1"
+  }
+}
