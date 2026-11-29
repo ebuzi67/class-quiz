@@ -9,8 +9,11 @@ export async function createFirebaseDb(config) {
   // ?emu=1 : 내 컴퓨터의 Firebase 에뮬레이터로 시험할 때(개발용)
   const emu = config.emulator;
   if (emu) A.connectAuthEmulator(auth, `http://${emu}:9099`, { disableWarnings: true });
-  await A.signInAnonymously(auth);
-  const user = auth.currentUser || await new Promise((res) => A.onAuthStateChanged(auth, (u) => u && res(u)));
+  // 이 기기에 지난번 로그인이 남아 있으면 그대로 써요(새로고침해도 같은 학생). 없을 때만 새로 익명 로그인
+  if (auth.authStateReady) await auth.authStateReady();
+  else await new Promise((res) => { const off = A.onAuthStateChanged(auth, () => { off(); res(); }); });
+  if (!auth.currentUser) await A.signInAnonymously(auth);
+  const user = auth.currentUser;
   const database = D.getDatabase(app);
   if (emu) D.connectDatabaseEmulator(database, emu, 9000);
   const ref = (p) => D.ref(database, p || undefined);

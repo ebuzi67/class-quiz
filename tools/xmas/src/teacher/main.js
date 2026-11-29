@@ -24,7 +24,7 @@ let db;
 
 function joinURL(code) {
   const u = new URL('./', location.href);
-  u.search = `?c=${code}`;
+  u.search = `?c=${code}${new URLSearchParams(location.search).has('practice') ? '&practice' : ''}`;
   return u.href;
 }
 function qrSvg(text) {
@@ -37,7 +37,7 @@ function qrSvg(text) {
 function header(title, sub) {
   return h('div.t-head', {},
     h('div', {}, h('div.eyebrow', {}, 'Snowflake Village · Teacher'), h('h1', {}, title), sub ? h('p', {}, sub) : null),
-    h('a.pill', { href: './', style: { textDecoration: 'none' } }, '🎄 학생 화면 열기'));
+    h('a.pill', { href: './' + location.search, style: { textDecoration: 'none' } }, '🎄 학생 화면 열기'));
 }
 
 function practiceBanner() {
@@ -135,7 +135,8 @@ function dashboard(code) {
       h('div', {}, h('div.eyebrow', {}, 'Snowflake Village · Teacher'), titleEl, h('p', {}, '학생은 태블릿에서 QR을 찍거나 입장 코드를 넣어 들어와요.')),
       h('div', { style: { display: 'flex', gap: '6px' } },
         h('a.pill', { href: url, target: '_blank', style: { textDecoration: 'none' } }, '🎄 학생 화면'),
-        h('button.pill', { onclick: () => { saveT(null); startView('open'); } }, '나가기'))),
+        h('button.pill', { onclick: () => { saveT(null); startView('open'); } }, '나가기'),
+        h('button.pill', { onclick: () => wipe() }, '🗑 학급 데이터 지우기'))),
     practiceBanner(),
     h('div.t-grid', {},
       h('div.t-card.code-box', {},
@@ -152,6 +153,17 @@ function dashboard(code) {
         h('p.sub', {}, '🟢 마을에 있음 · ✉️ 보낸 선물 · 🎁 받은 선물. 받은 선물이 0개인 친구는 빨갛게 보여요.'),
         statsEl, kidsEl,
         h('p.t-note', {}, '"이름 풀기"는 학생이 다른 기기로 바꿔 들어갈 때 눌러요. 받는 친구 정하기(무작위·마니또·직접 선택), 채워주기, 선물 열기는 다음 단계에서 붙어요.')))));
+
+  // 수업이 끝나면 이 학급의 모든 데이터(명단·선물·편지)를 한 번에 지워요
+  async function wipe() {
+    if (prompt(`이 학급의 명단·선물·편지를 모두 지워요. 되돌릴 수 없어요.\n지우려면 입장 코드 ${code}를 적어 주세요.`) !== code) return;
+    for (const off of unsubs) off?.();
+    await db.remove(c);
+    saveT(null);
+    startView('new', '');
+    alert('학급 데이터를 모두 지웠어요.');
+  }
+  const unsubs = [];
 
   const render = () => {
     const { meta, roster, claims, presence, gifts, sentBy } = live;
@@ -182,12 +194,12 @@ function dashboard(code) {
     }));
   };
   for (const k of Object.keys(live)) {
-    db.on(`${c}/${k}`, (v, err) => {
+    unsubs.push(db.on(`${c}/${k}`, (v, err) => {
       if (err && k === 'meta') return;
       if (err) { saveT(null); startView('open', '이 기기에서는 이 학급을 볼 수 없어요. PIN을 다시 넣어 주세요.'); return; }
       live[k] = v || {};
       render();
-    });
+    }));
   }
 }
 

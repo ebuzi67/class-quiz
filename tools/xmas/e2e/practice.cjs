@@ -1,11 +1,14 @@
 // 연습 모드 전체 흐름: 선생님 학급 만들기 → 학생 2명 입장 → 서로 보이기 → 선물 보내기 → 선생님 현황
 const { chromium } = require('playwright');
 (async () => {
-  const [base, outDir, extra = ''] = process.argv.slice(2); // extra: '&emu=1'이면 Firebase 에뮬레이터로
+  const [base, outDir, extraArg = ''] = process.argv.slice(2);
+  // 기본은 연습 모드(&practice=1). '&emu=1'이면 Firebase 에뮬레이터, REAL=1이면 진짜 Firebase
+  const extra = process.env.REAL ? '&real=1' : (extraArg || '&practice=1');
+  const separate = !!process.env.REAL || extra.includes('emu');
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   // 연습 모드는 한 브라우저의 탭끼리, Firebase 모드는 기기마다 다른 브라우저(로그인이 따로)
-  const pageFor = async () => (extra ? (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage() : ctx.newPage());
+  const pageFor = async () => (separate ? (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage() : ctx.newPage());
   const errors = [];
   const ok = (cond, msg) => console.log(cond ? 'OK ' : 'FAIL', msg);
   const watch = (p, tag) => { p.on('pageerror', (e) => errors.push(`${tag}: ${e}`)); p.on('console', (m) => m.type() === 'error' && errors.push(`${tag}: ${m.text()}`)); };
@@ -22,6 +25,7 @@ const { chromium } = require('playwright');
   await t.waitForSelector('.big-code', { timeout: 8000 });
   const code = (await t.textContent('.code-box .big-code')).trim();
   ok(/^\d{4}$/.test(code), '입장 코드 ' + code);
+  await t.waitForFunction(() => document.querySelectorAll('.kid').length >= 4, null, { timeout: 15000 }).catch(() => {});
   ok((await t.locator('.kid').count()) === 4, '명단 4명(번호·빈 줄·중복 정리)');
   ok(await t.isVisible('.qr svg'), 'QR 코드');
   await t.screenshot({ path: `${outDir}/m5-teacher.png` });
@@ -110,8 +114,14 @@ const { chromium } = require('playwright');
   ok(true, '맞는 PIN이면 다른 기기에서도 열려요');
   // 새로고침해도 같은 이름으로 다시 들어가요
   await a.reload();
-  await a.waitForSelector('text=다시 왔어요', { timeout: 8000 });
+  await a.waitForSelector('text=다시 왔어요', { timeout: 25000 });
   ok(true, '새로고침하면 "다시 왔어요"');
+  // 시험으로 만든 학급은 지워요 (선생님 화면의 "학급 데이터 지우기")
+  t.on('dialog', (d) => d.accept(d.type() === 'prompt' ? code : undefined));
+  await t.click('text=🗑 학급 데이터 지우기');
+  await t.waitForSelector('input[name=name]', { timeout: 8000 });
+  const left = await a.evaluate(async (c) => { try { return await window.__xmas.db.get(`classes/${c}/meta`); } catch (e) { return 'ERR ' + e.message; } }, code);
+  ok(left === null, '학급 데이터 지우기 → 남은 것 없음');
   console.log(errors.length ? 'ERR\n' + errors.join('\n') : '오류 없음');
   await browser.close();
 })();

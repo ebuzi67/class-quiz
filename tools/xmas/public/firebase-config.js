@@ -12,9 +12,9 @@
 //    GitHub에 올려도 괜찮아요. 데이터는 보안 규칙(database.rules.json)이 지켜요.
 // ─────────────────────────────────────────────────────────────
 window.XMAS_FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  appId: "",
+  apiKey: "AIzaSyAFtFA25FFmrcNniJX5P_BO6oUjYSz4mTQ",
+  authDomain: "class-xmas.firebaseapp.com",
+  databaseURL: "https://class-xmas-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "class-xmas",
+  appId: "1:634512778654:web:45b310b66b0968a97ee28f",
 };
