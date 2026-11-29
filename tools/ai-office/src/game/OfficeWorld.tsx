@@ -1,8 +1,11 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Agent, Company, DeptStatus, Snapshot } from "./sim";
+import { DIVISIONS } from "../../company.config";
+import { DEPT_BY_ID } from "./staff";
 import {
   CEO_ROOM,
+  DEPT_ROOMS,
   ENTRANCE,
   MEETING_ROOM,
   PROPS,
@@ -30,6 +33,17 @@ type Props = {
 };
 
 type Cam = { x: number; y: number; scale: number };
+
+/** 바닥 구역: 같은 부서(수업 / 홈스쿨링) 방들을 감싸는 상자 */
+const ZONES = (["class", "home"] as const).flatMap((div) => {
+  const rooms = DEPT_ROOMS.filter((room) => DEPT_BY_ID[room.id]?.division === div);
+  if (!rooms.length) return [];
+  const x1 = Math.min(...rooms.map((r) => r.x)) - 1;
+  const y1 = Math.min(...rooms.map((r) => r.y)) - 1.6;
+  const x2 = Math.max(...rooms.map((r) => r.x + r.w)) + 1;
+  const y2 = Math.max(...rooms.map((r) => r.y + r.h)) + 0.8;
+  return [{ div, x: x1, y: y1, w: x2 - x1, h: y2 - y1 }];
+});
 
 /** 직원 레이어는 한 번만 렌더하고 이후에는 rAF에서 DOM을 직접 갱신한다 */
 const AgentLayer = memo(function AgentLayer({
@@ -277,6 +291,18 @@ export default function OfficeWorld({ engine, snap, selectedId, follow, onSelect
       >
         <div className="world-stage" ref={stageRef} style={{ width: WORLD_W, height: WORLD_H }}>
           <div className="world-floor" />
+
+          {ZONES.map((zone) => (
+            <div
+              key={zone.div}
+              className={`div-zone div-${zone.div}`}
+              style={{ left: zone.x * TILE, top: zone.y * TILE, width: zone.w * TILE, height: zone.h * TILE }}
+            >
+              <span>
+                {DIVISIONS[zone.div].icon} {DIVISIONS[zone.div].name}
+              </span>
+            </div>
+          ))}
 
           {ROOMS.map((room) => {
             const status = snap.deptStatus[room.id];

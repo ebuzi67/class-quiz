@@ -2,7 +2,8 @@
 // 직원 상태머신 + A* 이동 + 회의 엔진 + 하루 시나리오 스크립트
 
 import { findPath } from "./pathfinding";
-import { CEO, DEPT_BRIEF, DEPT_LEAD, STAFF, type StaffSeed } from "./staff";
+import { BLOCK_NEED, CEO, DEPT_BRIEF, DEPT_LEAD, SECRETARY_NAME, STAFF, type StaffSeed } from "./staff";
+import { APPROVAL, DEPARTMENTS } from "../../company.config";
 import {
   CEO_REPORT_SPOT,
   CEO_SEAT,
@@ -127,44 +128,33 @@ export type Snapshot = {
 
 const PHASES = [
   "출근 대기",
-  "07:00 전사 출근",
-  "시장조사",
-  "브랜드 분석",
-  "아이디어 10개",
-  "브랜드 QA",
-  "TOP 3 선정",
-  "대표 승인 대기",
-  "대본 작성",
-  "릴스·캐러셀 제작",
-  "Notion 저장",
-  "김비서 브리핑",
+  "07:00 전원 출근",
+  "자료 탐색 · 학습 점검",
+  "과목별 주간 계획",
+  "수업 활동 아이디어",
+  "수업안 검수",
+  "결재안 정리",
+  "대표 결재 대기",
+  "교안 · 학습지 원고",
+  "슬라이드 · 툴 제작",
+  "최종 검수 · 체크리스트",
+  "비서실 브리핑",
   "업무 종료",
 ];
 
-const BLOCKED_DEPTS = new Set(["brand", "partner", "finance"]);
+/** 아직 준비가 안 된 부서 — company.config.ts 의 PENDING_INTEGRATIONS 에서 정해요 */
+const BLOCKED_DEPTS = new Set(Object.keys(BLOCK_NEED));
 
-/** 연동 대기 부서가 멈춰 있는 진짜 이유 */
-const BLOCK_REASON: Record<string, string> = {
-  brand: "Instagram 계정이 아직 연동 전이라 지표를 읽을 수 없어요. 없는 숫자를 만들지는 않습니다. 연동만 되면 바로 돌려요.",
-  partner: "Gmail 연동 전이라 협업 메일을 못 읽어요. 연결되면 답장 초안까지 준비해둡니다.",
-  finance: "재무 현황 파일이 아직 안 왔어요. 대표님이 파일만 주시면 그날 안에 정리합니다.",
-};
+/** 준비 안 된 부서가 멈춰 있는 이유 */
+const BLOCK_REASON: Record<string, string> = Object.fromEntries(
+  Object.entries(BLOCK_NEED).map(([dept, need]) => [dept, `${need} 준비를 기다리는 중이에요. 준비되면 바로 시작해요.`]),
+);
 
-/** 지시창에서 부서를 찾을 때 쓰는 키워드 — 구체적인 것부터 검사한다 */
-const DEPT_KEYWORDS: [string, string[]][] = [
-  ["qa", ["qa", "큐아", "검수", "금칙어", "윤규아"]],
-  ["brand", ["인텔", "페르소나", "박보라", "브랜드 인텔"]],
-  ["strategy1", ["전략 1", "전략1", "기획", "아이디어", "최아름", "톱3", "top 3"]],
-  ["strategy2", ["전략 2", "전략2", "대본", "한도빈", "스크립트"]],
-  ["research", ["시장조사", "리서치", "조사팀", "뉴스", "김서연"]],
-  ["reels", ["릴스", "영상", "편집", "송리원"]],
-  ["carousel", ["캐러셀", "카드뉴스", "canva", "칸바", "이가림"]],
-  ["partner", ["파트너", "협찬", "광고 제안", "메일", "정파랑"]],
-  ["finance", ["재무", "정산", "입금", "돈", "오재민"]],
-  ["review", ["성과", "리뷰", "지표", "강성아"]],
-  ["ops", ["자동화", "운영팀", "스케줄", "안도현"]],
-  ["secretary", ["비서", "김세리", "비서실"]],
-];
+/** 지시창에서 부서를 찾을 때 쓰는 말 — 부서 이름 + 설정의 keywords */
+const DEPT_KEYWORDS: [string, string[]][] = DEPARTMENTS.map((d) => [
+  d.id,
+  [d.name, d.name.replace(/팀$/, ""), ...d.keywords].map((w) => w.toLowerCase()),
+]);
 
 function rand<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -253,7 +243,7 @@ export class Company {
       this.deptStatus[room.id] = BLOCKED_DEPTS.has(room.id) ? "연동 대기" : "대기";
     }
     this.pushLog("🎀", "대표실 준비 완료. 출근 버튼을 기다리는 중이에요.", "lav");
-    this.pushChat("staff", "김세리", "대표님, 비서실장 김세리입니다. 궁금한 건 여기에 바로 물어보세요.");
+    this.pushChat("staff", SECRETARY_NAME, "대표님, 비서실장 김세리입니다. 궁금한 건 여기에 바로 물어보세요.");
   }
 
   private spawn(seed: StaffSeed, home: Pt, at: Pt) {
@@ -359,7 +349,7 @@ export class Company {
   private *dayScript(): Generator<number | (() => boolean), void, void> {
     // ① 07:00 출근
     this.phaseIndex = 1;
-    this.pushLog("🚪", "07:00 자동 출근을 시작합니다. AI 직원 32명 입장!", "yellow");
+    this.pushLog("🚪", `07:00 출근을 시작합니다. AI 직원 ${STAFF.length}명 입장!`, "yellow");
     const workers = this.agents.filter((a) => a.rank !== "ceo");
     this.lock(workers);
     for (const agent of workers) {
@@ -385,59 +375,71 @@ export class Company {
     yield 1.6;
     this.sitAtDesk(seri);
 
-    // ② 시장조사
+    // ② 자료 탐색(수업) · 학습 점검(홈스쿨링) 동시에
     this.phaseIndex = 2;
-    yield* this.runDept("research", "AI 뉴스·공식 출처 검증", 6.5, "오늘 검증된 후보 5개를 뽑았어요.");
+    yield* this.runTogether([
+      ["research", "수업 주제 자료·출처 찾기", 6.5],
+      ["strategy1", "어제 학습 · 주간 점검표 확인", 6.5],
+    ]);
+    this.leadSay("research", "쓸 만한 자료 8개 찾았어요. 출처도 다 확인했어요.");
+    this.leadSay("strategy1", "이번 주 점검 끝! 과목팀에 넘길게요.");
+    yield 1.4;
 
-    // ③ 브랜드 분석 — 연동 대기라 라운지로
-    this.phaseIndex = 3;
-    const bora = this.agentById.get("brand-lead")!;
-    this.stand(bora);
-    this.say(bora, "Instagram 미연동이라 수치는 못 만들어요.", 3);
-    this.pushLog("🧬", "브랜드 인텔리전스팀: Instagram 미연동 → 분석값을 만들지 않고 기록만 남김", "lav");
-    this.goto(bora, rand(LOUNGE_ROOM.loiter), "휴식");
-    this.enqueue(bora, { k: "wait", dur: 4 }, { k: "fn", fn: () => this.say(bora, "연결되면 바로 돌립니다.", 2.4) });
-    this.sitAtDesk(bora);
-    this.pushLog("💌", "파트너십·재무팀: Gmail·재무 파일 연동 전이라 오늘은 대기합니다.", "lav");
-
-    // ④ 회의 1 — 시장조사 → 전략1 → QA 인수인계
+    // 회의 1 — 아침 인수인계 (두 부서 팀장)
     yield* this.meeting(
-      "오늘의 후보 인수인계",
-      ["research-lead", "strategy1-lead", "qa-lead"],
+      "아침 인수인계",
+      ["research-lead", "brand-lead", "strategy1-lead", "carousel-lead"],
       [
-        ["research-lead", "오늘 검증된 후보 5개예요. 전부 공식 출처 확인했어요."],
-        ["strategy1-lead", "좋아요. 콘텐츠 각도 10개로 풀게요."],
-        ["qa-lead", "DNA랑 최근 7일 중복부터 확인할게요."],
+        ["research-lead", "수업 자료 후보예요. 바로 쓰기 좋은 건 TOP 3로 표시했어요."],
+        ["brand-lead", "좋아요. 활동 아이디어 5개로 풀어볼게요."],
+        ["strategy1-lead", "아이 쪽은 이번 주 점검표 결과 공유할게요."],
+        ["carousel-lead", "수학은 학습 관리표 기준으로 분량부터 볼게요."],
       ],
     );
 
-    // ⑤ 아이디어 10개
+    // ③ 과목별 주간 계획 (홈스쿨링 4팀 동시)
+    this.phaseIndex = 3;
+    yield* this.runTogether([
+      ["qa", "이번 주 읽을 책 · 글쓰기 과제", 6],
+      ["carousel", "교재별 진도 · 주간 점검", 6.5],
+      ["partner", "단어 · 읽기 루틴 짜기", 6],
+      ["ops", "실험 · 체험학습 고르기", 6],
+    ]);
+    this.pushLog("🏡", "홈스쿨링 과목팀 4곳: 이번 주 계획 초안 완료", "mint");
+
+    // ④ 수업 활동 아이디어
     this.phaseIndex = 4;
-    yield* this.runDept("strategy1", "아이디어 10개 · 100점 채점", 7, "10개 만들었고 평균 78점이에요.");
+    yield* this.runDept("brand", "활동 아이디어 5개 · 점수 매기기", 7, "5개 냈고 TOP 3로 좁혔어요.");
 
-    // ⑥ 브랜드 QA
+    // ⑤ 수업안 검수
     this.phaseIndex = 5;
-    yield* this.runDept("qa", "금칙어·근거·중복 검사", 5.5, "3개 반려, 7개 통과예요.");
-    this.pushLog("🛡️", "QA 반려 3건: 근거 링크 없음 / 최근 7일 중복 / 오늘 행동 누락", "lav");
+    yield* this.runDept("review", "학년 수준·시간·안전·저작권 검사", 5.5, "1개는 보완, 2개는 통과예요.");
+    this.pushLog("🛡️", "검수 보완 1건: 활동 시간 40분 초과 → 정리 활동 줄이기", "lav");
 
-    // ⑦ TOP 3 선정
+    // ⑥ 결재안 정리
     this.phaseIndex = 6;
-    const areum = this.agentById.get("strategy1-lead")!;
+    const areum = this.agentById.get("brand-lead")!;
+    const bora = this.agentById.get("strategy1-lead")!;
     this.stand(areum);
-    this.say(areum, "TOP 3 정리했어요. 1위는 92점!", 3);
-    this.pushLog("💡", "콘텐츠 전략 1팀: TOP 3 확정 (1위 92점 · AI 회사 구축기)", "pink");
+    this.stand(bora);
+    this.say(areum, "수업안 TOP 1 정했어요!", 3);
+    this.say(bora, "주간 계획도 정리 끝!", 3);
+    this.pushLog("📋", "결재안 2건 정리: 이번 주 수업안 · 우리 아이 주간 계획", "pink");
     yield 1.8;
     this.sitAtDesk(areum);
+    this.sitAtDesk(bora);
 
-    // ⑧ 대표 승인 회의
+    // ⑦ 대표 결재 회의
     this.phaseIndex = 7;
-    this.deptStatus.strategy2 = "승인 대기";
+    for (const dept of ["strategy2", "strategy1"]) {
+      if (!BLOCKED_DEPTS.has(dept)) this.deptStatus[dept] = "승인 대기";
+    }
     this.approvalPending = true;
     this.turbo = false; // 대표 결정 지점에서는 즉시 정상 속도로 돌아온다
-    this.meetingTitle = "TOP 3 대표 승인";
-    this.pushLog("📋", "대표 승인 대기: 오늘 결정할 안건 1개가 회의실에 올라왔어요.", "yellow");
+    this.meetingTitle = "대표 결재 · 수업안 + 주간 계획";
+    this.pushLog("📋", "대표 결재 대기: 오늘 결정할 안건 2개가 회의실에 올라왔어요.", "yellow");
 
-    const approvers = ["strategy1-lead", "strategy2-lead", "secretary-lead"].map((id) => this.agentById.get(id)!);
+    const approvers = ["brand-lead", "strategy1-lead", "secretary-lead"].map((id) => this.agentById.get(id)!);
     const ceo = this.agentById.get("ceo")!;
     this.lock([...approvers, ceo]);
     approvers.forEach((agent, i) => {
@@ -457,9 +459,11 @@ export class Company {
     );
     yield this.allFree([...approvers, ceo]);
 
-    this.say(approvers[0], "TOP 1은 'AI 회사가 나 대신 출근한다면?' 92점이에요.", 3.4);
+    this.say(approvers[0], APPROVAL.classLine, 3.4);
     yield 2.4;
-    this.say(approvers[2], "대표님, 오늘 결정하실 건 이거 하나예요.", 3.2);
+    this.say(approvers[1], APPROVAL.homeLine, 3.4);
+    yield 2.4;
+    this.say(approvers[2], "대표님, 오늘 결정하실 건 이 두 가지예요.", 3.2);
     yield 2.2;
     this.say(ceo, "확인해볼게요.", 2.4);
 
@@ -468,8 +472,9 @@ export class Company {
 
     this.approvalPending = false;
     this.meetingTitle = null;
-    this.say(ceo, "승인! 이대로 갑시다.", 2.8);
-    this.pushLog("✅", "대표 승인 완료 — TOP 1 콘텐츠 제작을 시작합니다.", "mint");
+    if (this.deptStatus.strategy1 === "승인 대기") this.deptStatus.strategy1 = "완료";
+    this.say(ceo, "둘 다 승인! 이대로 갑시다.", 2.8);
+    this.pushLog("✅", "대표 승인 완료 — 수업 자료 제작 시작 · 주간 학습 계획 확정", "mint");
     yield 1.6;
     for (const agent of approvers) {
       this.releaseSeat(agent);
@@ -481,42 +486,47 @@ export class Company {
     yield this.allFree([...approvers, ceo]);
     this.unlock([...approvers, ceo]);
 
-    // ⑨ 대본 작성
+    // ⑧ 교안 · 학습지 원고
     this.phaseIndex = 8;
-    yield* this.runDept("strategy2", "릴스·캐러셀 대본 집필", 7, "대본 2종 완성했어요. 결론까지 단정형으로 닫았어요.");
+    yield* this.runTogether([
+      ["strategy2", "교안 · 발문 · 활동지 원고", 7],
+      ["carousel", "수학 연습 문제 원고", 6],
+    ]);
+    this.leadSay("strategy2", "교안 완성했어요. 발문까지 다 넣었어요.");
+    yield 1.2;
 
-    // ⑩ 제작 인수인계 → 릴스·캐러셀 동시 작업
+    // ⑨ 제작 인수인계 → 수업 툴 · 디자인 동시 작업
     this.phaseIndex = 9;
-    yield* this.deliver("strategy2-lead", "reels", "릴스 대본 넘길게요. 30초 컷이에요.", "받았어요! 무음컷부터 칠게요.");
-    yield* this.deliver("strategy2-lead", "carousel", "캐러셀 원고예요. 9장 분량!", "표지 3안부터 뽑을게요.");
+    yield* this.deliver("strategy2-lead", "reels", "툴에 들어갈 활동 흐름이에요.", "받았어요! 전자칠판용으로 만들게요.");
+    yield* this.deliver("strategy2-lead", "finance", "슬라이드랑 학습지 원고예요.", "주제에 맞는 디자인부터 잡을게요.");
 
-    this.startDept("reels", "Drive 원본 접수·초안 편집", 8);
-    this.startDept("carousel", "Canva 페이지 복제·텍스트 교체", 8);
-    yield () => this.deptStatus.reels === "완료" && this.deptStatus.carousel === "완료";
-    this.pushLog("🎬", "릴스 초안 1건 · 캐러셀 9장 제작 완료 (원본 마스터는 그대로 보존)", "mint");
+    this.startDept("reels", "수업용 웹 툴 만들기", 8);
+    this.startDept("finance", "슬라이드 PPT·HTML · 학습지 HTML·PDF", 8);
+    yield this.settled(["reels", "finance"]);
+    this.pushLog("🎨", "슬라이드(PPT·HTML) · 학습지(HTML·PDF) · 수업 툴 1개 완성", "mint");
 
-    // ⑪ 저장 + 성과 기록
+    // ⑩ 최종 검수 + 아이 체크리스트
     this.phaseIndex = 10;
-    this.startDept("ops", "Notion 결과물 저장·자동화 로그", 5);
-    this.startDept("review", "성과·학습점 기록", 5);
-    yield () => this.deptStatus.ops === "완료" && this.deptStatus.review === "완료";
-    this.pushLog("📦", "Notion 결과물 창고에 오늘 산출물 2건 저장 완료", "mint");
+    this.startDept("review", "완성본 최종 검수", 5);
+    this.startDept("strategy1", "아이 오늘 할 일 체크리스트", 5);
+    yield this.settled(["review", "strategy1"]);
+    this.pushLog("📦", "수업 자료 최종 검수 통과 · 아이 체크리스트 준비 완료", "mint");
 
-    // ⑫ 김비서 브리핑
+    // ⑪ 비서실 브리핑
     this.phaseIndex = 11;
     this.lock([seri]);
     this.stand(seri);
-    this.say(seri, "전사 보고 취합했어요. 대표님께 갑니다.", 3);
+    this.say(seri, "두 부서 보고 모았어요. 대표님께 갑니다.", 3);
     this.goto(seri, CEO_REPORT_SPOT, "보고 중");
     this.enqueue(seri, { k: "face", dir: "up" });
     yield this.allFree([seri]);
-    this.say(seri, "대표님, 오늘 결정할 건 이제 없어요.", 3.2);
+    this.say(seri, "대표님, 오늘 정리 끝났어요.", 3.2);
     this.say(ceo, "고생했어요 ✨", 2.6);
     this.deptStatus.secretary = "완료";
     this.briefingReady = true;
     this.onBriefing?.();
     const stats = this.snapshot().stats;
-    this.pushLog("📋", `김비서 최종 브리핑 완료 — 완료 ${stats.done}팀 · 연동 대기 ${stats.blocked}팀`, "pink");
+    this.pushLog("📋", `비서실 최종 브리핑 완료 — 완료 ${stats.done}팀 · 연동 대기 ${stats.blocked}팀`, "pink");
     yield 3;
     this.stand(seri);
     this.sitAtDesk(seri);
@@ -538,6 +548,10 @@ export class Company {
 
   /** 부서 업무 시작(비동기) */
   private startDept(deptId: string, label: string, dur: number) {
+    if (BLOCKED_DEPTS.has(deptId)) {
+      this.pushLog(roomOf(deptId).icon, `${roomOf(deptId).name}: ${BLOCK_NEED[deptId]} 대기 중이라 건너뜁니다.`, "lav");
+      return;
+    }
     this.deptStatus[deptId] = "진행 중";
     const crew = this.deptAgents(deptId);
     this.lock(crew);
@@ -570,10 +584,26 @@ export class Company {
 
   private *runDept(deptId: string, label: string, dur: number, report: string) {
     this.startDept(deptId, label, dur);
-    yield () => this.deptStatus[deptId] === "완료";
-    const lead = this.agentById.get(DEPT_LEAD[deptId].id);
-    if (lead) this.say(lead, report, 3.2);
+    yield this.settled([deptId]);
+    this.leadSay(deptId, report);
     yield 1.2;
+  }
+
+  /** 여러 부서를 동시에 돌리고 모두 끝날 때까지 기다린다 */
+  private *runTogether(jobs: [string, string, number][]) {
+    for (const [deptId, label, dur] of jobs) this.startDept(deptId, label, dur);
+    yield this.settled(jobs.map(([deptId]) => deptId));
+  }
+
+  /** 부서들이 끝났거나(완료) 준비 대기라 건너뛰었는지 */
+  private settled(deptIds: string[]) {
+    return () => deptIds.every((d) => this.deptStatus[d] === "완료" || BLOCKED_DEPTS.has(d));
+  }
+
+  private leadSay(deptId: string, text: string) {
+    if (BLOCKED_DEPTS.has(deptId)) return;
+    const lead = DEPT_LEAD[deptId] ? this.agentById.get(DEPT_LEAD[deptId].id) : null;
+    if (lead) this.say(lead, text, 3.2);
   }
 
   /** 회의: 참석자 소집 → 대사 → 자리 복귀 */
@@ -693,7 +723,7 @@ export class Company {
     if (/브리핑|보고하러|올라와/.test(text)) return this.briefNow();
     if (/승인|오케이|고고|진행해/.test(text) && this.approvalPending) {
       this.approve();
-      this.pushChat("staff", "김세리", "승인 접수했습니다. 제작팀에 바로 넘길게요.");
+      this.pushChat("staff", SECRETARY_NAME, "승인 접수했습니다. 교안 작성팀에 바로 넘길게요.");
       return;
     }
     if (/수고|칭찬|잘했|좋아요|고마/.test(text)) return this.cheer();
@@ -704,15 +734,15 @@ export class Company {
 
     this.pushChat(
       "staff",
-      "김세리",
-      "이렇게 물어보시면 제일 빨라요 — “현황 보고” / “왜 늦어져?” / “시장조사팀 뭐해?” / “회의 소집” / “집중 모드” / “지금 브리핑”.",
+      SECRETARY_NAME,
+      "이렇게 물어보시면 제일 빨라요 — “현황 보고” / “왜 늦어져?” / “수학팀 뭐해?” / “회의 소집” / “집중 모드” / “지금 브리핑”.",
     );
   }
 
   // ── 보고 ────────────────────────────────────────────────
   private reportStatus() {
     if (!this.running && !this.dayComplete) {
-      this.pushChat("staff", "김세리", "아직 출근 전이에요. ‘오늘 업무 시작하기’를 눌러주시면 전원 출근합니다.");
+      this.pushChat("staff", SECRETARY_NAME, "아직 출근 전이에요. ‘오늘 업무 시작하기’를 눌러주시면 전원 출근합니다.");
       return;
     }
     const working = this.workingDepts();
@@ -735,7 +765,7 @@ export class Company {
     const next = PHASES[this.phaseIndex + 1];
     if (next && !this.dayComplete) lines.push(`다음 순서는 ‘${next}’입니다.`);
 
-    this.pushChat("staff", "김세리", lines.join("\n"));
+    this.pushChat("staff", SECRETARY_NAME, lines.join("\n"));
     this.speakSecretary("현황 정리해서 올렸어요.");
   }
 
@@ -745,9 +775,9 @@ export class Company {
     if (this.approvalPending) {
       const waited = Math.max(1, Math.round(this.elapsed - (this.approvalSince ?? this.elapsed)));
       lines.push(
-        `원인은 하나예요 — 대표님 결재 대기입니다. 회의실에서 최아름·한도빈·김세리가 ${waited}초째 기다리고 있어요.`,
+        `원인은 하나예요 — 대표님 결재 대기입니다. 회의실에서 ${["brand", "strategy1", "secretary"].map((d) => DEPT_LEAD[d]?.name).filter(Boolean).join("·")}이 ${waited}초째 기다리고 있어요.`,
       );
-      lines.push("승인만 눌러주시면 바로 대본 작성으로 넘어갑니다.");
+      lines.push("승인만 눌러주시면 바로 교안 작성으로 넘어갑니다.");
     }
 
     const working = this.workingDepts();
@@ -777,7 +807,7 @@ export class Company {
         this.running ? "지연 없습니다. 대기 중인 병목도 없어요." : "아직 출근 전이라 진행할 업무가 없어요.",
       );
     }
-    this.pushChat("staff", "김세리", lines.join("\n"));
+    this.pushChat("staff", SECRETARY_NAME, lines.join("\n"));
     this.speakSecretary("지연 사유 보고드렸어요.");
   }
 
@@ -816,10 +846,10 @@ export class Company {
     this.focusMode = on;
     if (on) {
       this.recallAll(true);
-      this.pushChat("staff", "김세리", "집중 모드 켰습니다. 커피·잡담 없이 전원 자리에서 업무만 봅니다.");
+      this.pushChat("staff", SECRETARY_NAME, "집중 모드 켰습니다. 커피·잡담 없이 전원 자리에서 업무만 봅니다.");
       this.pushLog("🎤", "대표 지시: 집중 모드 ON — 자율 휴식 중단", "yellow");
     } else {
-      this.pushChat("staff", "김세리", "집중 모드 껐어요. 다들 숨 좀 돌리겠습니다 ☕");
+      this.pushChat("staff", SECRETARY_NAME, "집중 모드 껐어요. 다들 숨 좀 돌리겠습니다 ☕");
       this.pushLog("🎤", "대표 지시: 집중 모드 OFF", "yellow");
     }
   }
@@ -836,7 +866,7 @@ export class Company {
       moved += 1;
     }
     if (!quiet) {
-      this.pushChat("staff", "김세리", moved ? `${moved}명 자리로 복귀시켰습니다.` : "다들 이미 자리에 있어요.");
+      this.pushChat("staff", SECRETARY_NAME, moved ? `${moved}명 자리로 복귀시켰습니다.` : "다들 이미 자리에 있어요.");
       this.pushLog("🎤", `대표 지시: 전원 자리 복귀 (${moved}명 이동)`, "yellow");
     }
   }
@@ -853,7 +883,7 @@ export class Company {
     this.speed = Math.min(4, this.speed * 2);
     this.pushChat(
       "staff",
-      "김세리",
+      SECRETARY_NAME,
       count ? `작업 ${count}건 속도 올렸고 배속도 ${this.speed}x로 바꿨습니다.` : `지금 돌아가는 작업이 없어서 배속만 ${this.speed}x로 올렸어요.`,
     );
     this.pushLog("🎤", `대표 지시: 속도 올리기 (${this.speed}x)`, "yellow");
@@ -864,13 +894,13 @@ export class Company {
       if (agent.rank === "ceo" || agent.status === "출근 전") continue;
       this.say(agent, rand(["감사합니다 🩷", "힘나요!", "더 잘할게요 ✨"]), 3.2);
     }
-    this.pushChat("staff", "김세리", "대표님 한마디에 사무실 분위기가 확 살았어요 🩷");
+    this.pushChat("staff", SECRETARY_NAME, "대표님 한마디에 사무실 분위기가 확 살았어요 🩷");
     this.pushLog("🎀", "대표 격려 — 전 직원 사기 상승", "pink");
   }
 
   private convene() {
     if (this.side.gen) {
-      this.pushChat("staff", "김세리", "앞선 지시를 아직 처리 중이에요. 끝나면 바로 잡겠습니다.");
+      this.pushChat("staff", SECRETARY_NAME, "앞선 지시를 아직 처리 중이에요. 끝나면 바로 잡겠습니다.");
       return;
     }
     const ids = Object.keys(this.deptStatus)
@@ -878,10 +908,10 @@ export class Company {
       .filter((id) => !this.locked.has(id) && this.agentById.get(id)?.status !== "출근 전")
       .slice(0, 6);
     if (!ids.length) {
-      this.pushChat("staff", "김세리", "지금은 다들 진행 중인 업무가 있어 소집이 어려워요. 잠시 뒤 다시 불러주세요.");
+      this.pushChat("staff", SECRETARY_NAME, "지금은 다들 진행 중인 업무가 있어 소집이 어려워요. 잠시 뒤 다시 불러주세요.");
       return;
     }
-    this.pushChat("staff", "김세리", `${ids.length}명 회의실로 소집했습니다. 각자 한 줄씩 보고할게요.`);
+    this.pushChat("staff", SECRETARY_NAME, `${ids.length}명 회의실로 소집했습니다. 각자 한 줄씩 보고할게요.`);
     this.pushLog("🎤", `대표 지시: 긴급 회의 소집 (${ids.length}명)`, "yellow");
     this.spotlightRoom("meeting", 24);
     this.side.gen = this.conveneScene(ids);
@@ -902,17 +932,17 @@ export class Company {
       return [id, text] as [string, string];
     });
     yield* this.meeting("대표 긴급 소집 · 전 부서 한 줄 보고", ids, lines);
-    this.pushChat("staff", "김세리", "회의 마쳤습니다. 전원 자리로 복귀했어요.");
+    this.pushChat("staff", SECRETARY_NAME, "회의 마쳤습니다. 전원 자리로 복귀했어요.");
   }
 
   private briefNow() {
     if (this.side.gen) {
-      this.pushChat("staff", "김세리", "앞선 지시를 처리 중이에요. 끝나고 바로 올라가겠습니다.");
+      this.pushChat("staff", SECRETARY_NAME, "앞선 지시를 처리 중이에요. 끝나고 바로 올라가겠습니다.");
       return;
     }
     const seri = this.agentById.get("secretary-lead")!;
     if (this.locked.has(seri.id)) {
-      this.pushChat("staff", "김세리", "지금 다른 일정에 묶여 있어요. 마치는 대로 대표실로 가겠습니다.");
+      this.pushChat("staff", SECRETARY_NAME, "지금 다른 일정에 묶여 있어요. 마치는 대로 대표실로 가겠습니다.");
       return;
     }
     this.pushLog("🎤", "대표 지시: 즉시 브리핑 요청", "yellow");
@@ -971,9 +1001,18 @@ export class Company {
 
   /** 질문에 등장한 부서·이름을 찾아낸다 (구체적인 키워드부터 검사) */
   private matchDept(text: string): string | null {
+    const q = text.toLowerCase();
+    let best: string | null = null;
+    let bestLen = 0;
     for (const [deptId, words] of DEPT_KEYWORDS) {
-      if (words.some((word) => text.includes(word))) return deptId;
+      for (const word of words) {
+        if (word.length > bestLen && q.includes(word)) {
+          best = deptId;
+          bestLen = word.length;
+        }
+      }
     }
+    if (best) return best;
     const staff = STAFF.find((s) => text.includes(s.name) || (s.callsign && text.includes(s.callsign)));
     return staff?.deptId ?? null;
   }
@@ -1198,8 +1237,8 @@ export class Company {
         (a) => a.deptId === agent.deptId && a.id !== agent.id && !this.busy(a) && a.status !== "출근 전",
       );
       if (mate) {
-        this.say(agent, rand(["이거 어떻게 생각해요?", "잠깐만요, 이거 봐봐요", "저장할 만한가요 이거?"]), 3);
-        this.say(mate, rand(["오, 괜찮은데요?", "각도를 살짝 틀면 좋겠어요", "근거만 붙이면 돼요"]), 3);
+        this.say(agent, rand(["이거 어떻게 생각해요?", "잠깐만요, 이거 봐봐요", "아이들이 좋아할까요?"]), 3);
+        this.say(mate, rand(["오, 괜찮은데요?", "눈높이만 살짝 낮추면 좋겠어요", "출처만 붙이면 돼요"]), 3);
         agent.anim = "talk";
         mate.anim = "talk";
         this.enqueue(agent, { k: "wait", dur: 2.6 }, { k: "anim", a: "sit" });

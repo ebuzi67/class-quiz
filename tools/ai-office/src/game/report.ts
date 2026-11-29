@@ -1,4 +1,4 @@
-// 라이브 오피스의 하루 결과 → 보고서로 변환하고 서버(/api/report)로 발행한다
+// 라이브 오피스의 하루 결과 → 브리핑 글로 바꿔서 복사한다
 import type { Snapshot } from "./sim";
 import { BLOCK_NEED, DEPT_BRIEF } from "./staff";
 import { roomOf } from "./world";
@@ -16,17 +16,6 @@ export type DayReport = {
   log: { time: string; text: string }[];
 };
 
-export type PublishResult = {
-  notion: { ok: boolean; status: string; detail?: string; url?: string };
-  discord: { ok: boolean; status: string; detail?: string };
-  publishedAt: string;
-};
-
-export type IntegrationStatus = Record<
-  string,
-  { configured: boolean; label: string; need?: string }
->;
-
 export function buildReport(snap: Snapshot): DayReport {
   const entries = Object.entries(snap.deptStatus);
 
@@ -36,17 +25,17 @@ export function buildReport(snap: Snapshot): DayReport {
 
   const risks = entries
     .filter(([, status]) => status === "연동 대기")
-    .map(([dept]) => `${roomOf(dept).name} — ${BLOCK_NEED[dept] ?? "외부 연동"} 대기로 오늘 진행 불가`);
+    .map(([dept]) => `${roomOf(dept).name} — ${BLOCK_NEED[dept] ?? "준비"} 대기로 오늘 진행 불가`);
 
   const decisions = snap.approved
-    ? ["TOP 1 콘텐츠 제작 승인 — 대본·제작까지 진행 완료"]
+    ? ["이번 주 수업안 · 우리 아이 주간 계획 승인 — 교안·슬라이드·학습지·툴 제작까지 진행"]
     : snap.approvalPending
-      ? ["TOP 1 콘텐츠 승인 여부 (결재 대기 중)"]
+      ? ["이번 주 수업안 · 우리 아이 주간 계획 승인 여부 (결재 대기 중)"]
       : ["오늘 대표 결재 안건 없음"];
 
   const next = [
-    ...risks.map((risk) => `${risk.split(" — ")[0]}: 연동 완료되면 즉시 재가동`),
-    snap.approved ? "제작된 콘텐츠 업로드 및 성과 기록" : "TOP 3 재검토",
+    ...risks.map((risk) => `${risk.split(" — ")[0]}: 준비되면 바로 재가동`),
+    snap.approved ? "완성된 수업 자료로 수업 준비 · 아이 체크리스트 확인" : "결재안 다시 검토",
   ];
 
   return {
@@ -68,23 +57,37 @@ export function buildReport(snap: Snapshot): DayReport {
   };
 }
 
-// GitHub Pages(정적 호스팅)에는 서버가 없어서 Notion·Discord로 직접 보낼 수 없어요.
-// 그래서 원본의 /api/report 대신 "미설정" 결과를 돌려줘요. (연결 안 된 걸 연결됐다고 표시하지 않아요)
-// 나중에 실제 연동을 붙이려면 이 두 함수만 바꾸면 돼요.
-export async function publish(_report: DayReport): Promise<PublishResult> {
-  return {
-    notion: { ok: false, status: "unconfigured", detail: "미설정 (서버 연동 필요)" },
-    discord: { ok: false, status: "unconfigured", detail: "미설정 (서버 연동 필요)" },
-    publishedAt: new Date().toISOString(),
-  };
+/** 브리핑을 붙여넣기 좋은 글로 바꾼다 (노트·메신저·Claude에 그대로 붙여넣기) */
+export function reportToText(report: DayReport): string {
+  const block = (title: string, items: string[]) =>
+    items.length ? [`■ ${title}`, ...items.map((item) => `- ${item}`), ""] : [];
+  return [
+    `📋 ${report.title}`,
+    `단계: ${report.phase} · 완료 ${report.counts.done}팀 / 진행 ${report.counts.working}팀 / 결재 ${report.counts.approval}건`,
+    "",
+    ...block("오늘 끝난 일", report.highlights),
+    ...block("대표 결정", report.decisions),
+    ...block("막힌 것", report.risks),
+    ...block("다음에 할 일", report.next),
+  ]
+    .join("\n")
+    .trim();
 }
 
-export async function fetchIntegrations(): Promise<IntegrationStatus> {
-  return {
-    notion: { configured: false, label: "Notion 저장" },
-    discord: { configured: false, label: "Discord 전송" },
-    instagram: { configured: false, label: "Instagram 지표", need: "Meta 비즈니스 앱 + 장기 액세스 토큰" },
-    gmail: { configured: false, label: "Gmail 읽기", need: "Google OAuth 클라이언트 + 리프레시 토큰" },
-    finance: { configured: false, label: "재무 파일", need: "대표가 현황 파일 업로드" },
-  };
+/** 클립보드에 복사 (안 되면 false) */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
 }

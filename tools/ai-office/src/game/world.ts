@@ -102,7 +102,7 @@ export const CEO_ROOM: Room = {
 
 export const MEETING_ROOM: Room = {
   id: "meeting",
-  name: "대표 승인 회의실",
+  name: "대표 결재 회의실",
   short: "meeting.hall",
   icon: "💬",
   kind: "meeting",
@@ -206,7 +206,7 @@ PROPS.push({ kind: "plant", x: 4, y: 4, w: 1, h: 1 });
 PROPS.push({ kind: "plant", x: 17, y: 4, w: 1, h: 1 });
 
 PROPS.push({ kind: "table", x: 31, y: 6, w: 10, h: 3 });
-PROPS.push({ kind: "screen", x: 28, y: 3, w: 5, h: 1, label: "TOP 3" });
+PROPS.push({ kind: "screen", x: 28, y: 3, w: 5, h: 1, label: "오늘 결재" });
 PROPS.push({ kind: "whiteboard", x: 42, y: 3, w: 5, h: 1 });
 PROPS.push({ kind: "plant", x: 25, y: 11, w: 1, h: 1 });
 PROPS.push({ kind: "plant", x: 46, y: 11, w: 1, h: 1 });
