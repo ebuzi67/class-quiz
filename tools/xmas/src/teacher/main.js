@@ -60,7 +60,14 @@ function startView(tab = 'new', err = '', keepCode = '') {
     h('button.pill', { 'aria-pressed': String(tab === 'open'), onclick: () => startView('open') }, '만든 학급 열기'));
   const body = tab === 'new' ? newForm(err) : openForm(err, keepCode);
   app.replaceChildren(h('div.t-wrap', {}, header('우리 반 눈꽃마을', '종강 수업에서 반 친구에게 선물을 보내는 마을'), practiceBanner(),
-    h('div.t-card', { style: { maxWidth: '640px' } }, tabs, body)));
+    h('div.t-card', { style: { maxWidth: '640px' } }, tabs, body),
+    h('details.t-card.t-guide', { style: { maxWidth: '640px', marginTop: '16px' } },
+      h('summary', {}, '📋 수업 진행 순서 (40분) 보기'),
+      h('ol', {},
+        h('li', {}, h('b', {}, '준비 10분 · '), '코드·QR 띄우기 → 학생 입장(이름·색) → 결석 표시 → 입장 잠그기 → (무작위·마니또) 짝 정하기'),
+        h('li', {}, h('b', {}, '활동 25분 · '), '가게에서 담기 → 우체국에서 포장·편지 → 우체통. 선생님은 🔴 못 받은 친구·편지 확인'),
+        h('li', {}, h('b', {}, '선물 열기 5분 · '), '전자칠판에서 🎁 선물 열기 → 🧦 상자 열기 → 📜 기록 카드'),
+        h('li', {}, h('b', {}, '끝나면 · '), '🗑 학급 데이터 지우기')))));
 }
 
 function newForm(err) {
