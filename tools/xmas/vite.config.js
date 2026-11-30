@@ -8,7 +8,7 @@ export default defineConfig({
     emptyOutDir: true,
     chunkSizeWarningLimit: 900,
     rollupOptions: {
-      input: { main: 'index.html', teacher: 'teacher.html' },
+      input: { main: 'index.html', teacher: 'teacher.html', board: 'board.html' },
       output: { manualChunks: { three: ['three'] } },
     },
   },

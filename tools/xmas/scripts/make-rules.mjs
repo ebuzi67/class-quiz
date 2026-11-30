@@ -24,6 +24,9 @@ const authed = 'auth != null';
 // 여러 곳을 한 번에 쓸 때 바뀐 뒤의 학급 (newData 기준)
 const NC = (depth) => `newData${'.parent()'.repeat(depth)}`;
 const phase = `${C}.child('meta/phase').val()`;
+const mode = `${C}.child('meta/mode').val()`;
+const sendMax = `${C}.child('meta/sendMax').val()`;
+const cap = `${C}.child('meta/cap').val()`;
 const str = (max) => `newData.isString() && newData.val().length <= ${max}`;
 const num = 'newData.isNumber()';
 
@@ -44,6 +47,8 @@ const rules = {
           name: { '.validate': str(20) },
           mode: { '.validate': "newData.val() === 'random' || newData.val() === 'manito' || newData.val() === 'choose'" },
           phase: { '.validate': "newData.val() === 'play' || newData.val() === 'counting' || newData.val() === 'opened'" },
+          sendMax: { '.validate': 'newData.isNumber() && newData.val() >= 1 && newData.val() <= 3' },
+          cap: { '.validate': 'newData.isNumber() && newData.val() >= 1 && newData.val() <= 10' },
           $other: { '.validate': true },
         },
         secret: {
@@ -112,12 +117,25 @@ const rules = {
           '.read': canRead,
           $gid: {
             // 새로 만들 때만, 같은 번호의 편지가 내 이름(from)으로 함께 써질 때만
-            '.write': `${isMember} && !data.exists() && ${NC(2)}.child('letters').child($gid).child('from').val() === ${mySid}`,
+            // 새로 만들 때만, 그리고 한꺼번에 함께 써야 해요:
+            //  · 같은 번호의 편지(from = 나)  · 내 "보낸 선물 칸"(sentBy/나/칸번호 = 이 선물)
+            //  · 받는 친구의 받은 수(recv)를 정확히 1 올리기
+            //  · 무작위·마니또 모드면 선생님이 정해 준 짝(assign)에게만
+            '.write': `${isMember} && !data.exists()`
+              + ` && ${phase} !== 'counting' && ${phase} !== 'opened'` // 선물 열기가 시작되면 학생은 더 못 보내요
+              + ` && ${NC(2)}.child('letters').child($gid).child('from').val() === ${mySid}`
+              + ` && ((newData.child('slot').val() === 1 && ${NC(2)}.child('sentBy').child(${mySid}).child('1').val() === $gid)`
+              + ` || (newData.child('slot').val() === 2 && ${NC(2)}.child('sentBy').child(${mySid}).child('2').val() === $gid)`
+              + ` || (newData.child('slot').val() === 3 && ${NC(2)}.child('sentBy').child(${mySid}).child('3').val() === $gid))`
+              + ` && (${mode} === 'choose' || newData.child('to').val() === ${C}.child('assign').child(${mySid}).val())`
+              + ` && ((!${C}.child('recv').child(newData.child('to').val()).exists() && ${NC(2)}.child('recv').child(newData.child('to').val()).val() === 1)`
+              + ` || ${NC(2)}.child('recv').child(newData.child('to').val()).val() === ${C}.child('recv').child(newData.child('to').val()).val() + 1)`,
             '.validate': `newData.hasChildren(['to', 'wrap', 'ribbon', 'at']) && ${C}.child('roster').child(newData.child('to').val()).exists() && newData.child('to').val() !== ${mySid}`,
             to: { '.validate': 'newData.isString()' },
             wrap: { '.validate': str(16) }, ribbon: { '.validate': str(16) },
             n: { '.validate': 'newData.isNumber() && newData.val() >= 1 && newData.val() <= 3' },
             at: { '.validate': num },
+            slot: { '.validate': 'newData.isNumber() && newData.val() >= 1 && newData.val() <= 3' },
             hidden: { '.validate': 'newData.isBoolean()' },
             fromTeacher: { '.validate': 'newData.isBoolean()' },
             $other: { '.validate': false },
@@ -125,7 +143,7 @@ const rules = {
         },
         letters: {
           $gid: {
-            '.read': `${authed} && (data.child('from').val() === ${mySid} || (${C}.child('gifts').child($gid).child('to').val() === ${mySid} && ${phase} === 'opened' && ${C}.child('gifts').child($gid).child('hidden').val() !== true))`,
+            '.read': `${isMember} && (data.child('from').val() === ${mySid} || (${C}.child('gifts').child($gid).child('to').val() === ${mySid} && ${phase} === 'opened' && ${C}.child('gifts').child($gid).child('hidden').val() !== true))`,
             '.write': `${isMember} && !data.exists() && newData.child('from').val() === ${mySid}`,
             '.validate': "newData.hasChildren(['from', 'items'])",
             from: { '.validate': 'newData.isString()' },
@@ -136,10 +154,24 @@ const rules = {
             $other: { '.validate': false },
           },
         },
+        // 내가 보낸 선물: 칸 번호(1~3) → 선물 번호. 마니또 비밀을 지키려고 나와 선생님만 읽어요.
+        // 무작위·마니또는 1칸, 직접 선택은 선생님이 정한 수(sendMax)만큼만 칸이 있어요.
         sentBy: {
+          $sid: {
+            '.read': `${isMember} && ${mySid} === $sid`,
+            $k: {
+              '.write': `${isMember} && ${mySid} === $sid && !data.exists() && ($k === '1' || (${mode} === 'choose' && (($k === '2' && ${sendMax} >= 2) || ($k === '3' && ${sendMax} >= 3))))`,
+              '.validate': `newData.isString() && ${NC(3)}.child('gifts').child(newData.val()).exists()`,
+            },
+          },
+        },
+        // 친구마다 받은 선물 수: 한 번에 1씩만 올라가고, 직접 선택 모드에서는 상한(cap)을 못 넘어요.
+        // (두 학생이 동시에 보내도 한 명만 성공하고, 다른 한 명은 새 숫자로 다시 시도해요)
+        recv: {
           '.read': canRead,
           $sid: {
-            $gid: { '.write': `${isMember} && ${mySid} === $sid && !data.exists()`, '.validate': 'newData.val() === true' },
+            '.write': `${isMember} && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1) && (${mode} !== 'choose' || (${C}.child('meta/cap').exists() ? newData.val() <= ${cap} : newData.val() <= 3))`,
+            '.validate': 'newData.isNumber() && newData.val() >= 0',
           },
         },
         // 무작위·마니또 배정: 내 것만 읽어요(선생님이 써요)

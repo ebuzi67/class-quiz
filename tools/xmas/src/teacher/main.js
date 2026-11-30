@@ -8,6 +8,11 @@ import qrcode from 'qrcode-generator';
 import { h } from '../ui/dom.js';
 import { connect, isPractice } from '../net/connect.js';
 import * as net from '../net/classroom.js';
+import * as assignLogic from '../logic/assign.js';
+import { SHOPS, GIFTS } from '../config/gifts.js';
+import { askOpen } from '../ui/openwarn.js';
+import { closeOpening } from '../net/opening.js';
+import '../ui/opening.css';
 
 const app = document.getElementById('app');
 const T_KEY = 'xmas-teacher';
@@ -123,9 +128,13 @@ function openForm(err, keepCode = '') {
 // ── 대시보드
 function dashboard(code) {
   const c = net.cls(code);
-  const live = { meta: {}, roster: {}, claims: {}, presence: {}, gifts: {}, sentBy: {} };
+  const live = { meta: {}, roster: {}, claims: {}, presence: {}, gifts: {}, sentBy: {}, assign: {}, letters: {}, recv: {} };
   const statsEl = h('div.stats');
+  const zeroEl = h('div');
   const kidsEl = h('div.kids');
+  const ruleEl = h('div');
+  const lettersEl = h('div.letters');
+  const openEl = h('div');
   const lockBtn = h('button.btn-line');
   const titleEl = h('h1');
   const url = joinURL(code);
@@ -133,26 +142,36 @@ function dashboard(code) {
   app.replaceChildren(h('div.t-wrap', {},
     h('div.t-head', {},
       h('div', {}, h('div.eyebrow', {}, 'Snowflake Village · Teacher'), titleEl, h('p', {}, '학생은 태블릿에서 QR을 찍거나 입장 코드를 넣어 들어와요.')),
-      h('div', { style: { display: 'flex', gap: '6px' } },
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
         h('a.pill', { href: url, target: '_blank', style: { textDecoration: 'none' } }, '🎄 학생 화면'),
+        h('a.pill', { href: `./board.html?c=${code}${new URLSearchParams(location.search).has('practice') ? '&practice' : ''}`, target: '_blank', style: { textDecoration: 'none' } }, '🖥 전자칠판 화면'),
         h('button.pill', { onclick: () => { saveT(null); startView('open'); } }, '나가기'),
         h('button.pill', { onclick: () => wipe() }, '🗑 학급 데이터 지우기'))),
     practiceBanner(),
     h('div.t-grid', {},
-      h('div.t-card.code-box', {},
-        h('div.eyebrow', {}, 'Class Code'),
-        h('div.big-code', {}, code),
-        h('div.qr', { html: qrSvg(url) }),
-        h('div.url', {}, url),
-        h('div.t-actions', { style: { justifyContent: 'center' } },
-          h('button.btn-line', { onclick: () => bigCode(code, url) }, '🖥 크게 보여 주기'),
-          lockBtn)),
-      h('div.t-card', {},
-        h('div.eyebrow', {}, 'Students'),
-        h('h2.title', {}, '우리 반 친구들'),
-        h('p.sub', {}, '🟢 마을에 있음 · ✉️ 보낸 선물 · 🎁 받은 선물. 받은 선물이 0개인 친구는 빨갛게 보여요.'),
-        statsEl, kidsEl,
-        h('p.t-note', {}, '"이름 풀기"는 학생이 다른 기기로 바꿔 들어갈 때 눌러요. 받는 친구 정하기(무작위·마니또·직접 선택), 채워주기, 선물 열기는 다음 단계에서 붙어요.')))));
+      h('div', { style: { display: 'grid', gap: '16px' } },
+        h('div.t-card.code-box', {},
+          h('div.eyebrow', {}, 'Class Code'),
+          h('div.big-code', {}, code),
+          h('div.qr', { html: qrSvg(url) }),
+          h('div.url', {}, url),
+          h('div.t-actions', { style: { justifyContent: 'center' } },
+            h('button.btn-line', { onclick: () => bigCode(code, url) }, '🖥 크게 보여 주기'),
+            lockBtn)),
+        h('div.t-card', {}, h('div.eyebrow', {}, 'Who Gets What'), h('h2.title', {}, '받는 친구 방식'), ruleEl),
+        h('div.t-card', {}, h('div.eyebrow', {}, 'Open the Gifts'), h('h2.title', {}, '선물 열기'), openEl)),
+      h('div', { style: { display: 'grid', gap: '16px' } },
+        h('div.t-card', {},
+          h('div.eyebrow', {}, 'Students'),
+          h('h2.title', {}, '우리 반 친구들'),
+          h('p.sub', {}, '🟢 마을에 있음 · ✉️ 보낸 선물 · 🎁 받은 선물. 받은 선물이 0개인 친구는 빨갛게 보여요.'),
+          statsEl, zeroEl, kidsEl,
+          h('p.t-note', {}, '오늘 오지 않은 친구는 "결석"을 눌러 주세요. 받는 친구 정하기에서 빠져요. "이름 풀기"는 학생이 다른 기기로 바꿔 들어갈 때 눌러요.')),
+        h('div.t-card', {},
+          h('div.eyebrow', {}, 'Letters'),
+          h('h2.title', {}, '편지 확인'),
+          h('p.sub', {}, '"선물 열기" 전에 편지를 읽어 볼 수 있어요. 숨긴 편지는 받는 친구에게 보이지 않아요(선물은 그대로 받아요).'),
+          lettersEl)))));
 
   // 수업이 끝나면 이 학급의 모든 데이터(명단·선물·편지)를 한 번에 지워요
   async function wipe() {
@@ -165,34 +184,197 @@ function dashboard(code) {
   }
   const unsubs = [];
 
-  const render = () => {
-    const { meta, roster, claims, presence, gifts, sentBy } = live;
+  // 지금 상황을 한 번에 계산해요
+  function facts() {
+    const { roster, gifts, sentBy, recv: recvNode } = live;
+    const ids = Object.keys(roster).sort();
+    const present = ids.filter((s) => !roster[s].absent);
+    const recv = {};
+    for (const g of Object.values(gifts)) recv[g.to] = (recv[g.to] || 0) + 1;
+    const sentCount = {}, sentTo = {};
+    for (const s of ids) {
+      const gids = Object.values(sentBy[s] || {});
+      sentCount[s] = gids.length;
+      sentTo[s] = new Set(gids.map((gid) => gifts[gid]?.to).filter(Boolean));
+    }
+    const sentSet = new Set(ids.filter((s) => sentCount[s] > 0));
+    const zero = present.filter((s) => !recv[s]);
+    return { ids, present, recv, recvNode, sentCount, sentTo, sentSet, zero };
+  }
+  const nameOf = (sid) => (sid === 'teacher' ? '🎅 산타 선생님' : live.roster[sid]?.name || '?');
+
+  // ── 받는 친구 방식
+  async function makePairs() {
+    const f = facts();
+    if (f.present.length < 2) return alert('출석한 친구가 두 명 이상이어야 짝을 정할 수 있어요.');
+    if (f.sentSet.size) return alert('이미 선물을 보낸 친구가 있어서 짝을 다시 정할 수 없어요.\n오늘 결석·지각한 친구는 "결석" 버튼으로 바꾸면 짝이 알아서 이어져요.');
+    const had = Object.keys(live.assign).length;
+    if (had && !confirm('짝을 새로 정할까요? 학생들 화면의 받는 친구가 바뀌어요.')) return;
+    const a = assignLogic.makeCircle(f.present);
+    const problems = assignLogic.checkAssignment(a, f.present);
+    if (problems.length) return alert('짝 정하기에 문제가 있어요: ' + problems.join(', '));
+    await net.writeAssign(db, code, a);
+  }
+  async function setMode(mode) {
+    const f = facts();
+    if (mode === live.meta.mode) return;
+    if (Object.keys(live.gifts).some((g) => !live.gifts[g].fromTeacher)) return alert('이미 학생이 보낸 선물이 있어서 방식을 바꿀 수 없어요.');
+    await net.setMeta(db, code, { mode });
+    if (mode === 'choose') await net.writeAssign(db, code, {});
+    void f;
+  }
+  function renderRules() {
+    const { meta, assign } = live;
+    const mode = meta.mode || 'random';
+    const f = facts();
+    const pairs = Object.keys(assign).length;
+    const missing = f.present.filter((s) => !(s in assign));
+    const pills = h('div.pills', { style: { marginBottom: '10px' } }, MODES.map(([v, t]) => h('button.pill', { 'aria-pressed': String(mode === v), onclick: () => setMode(v) }, t)));
+    const desc = h('p.sub', {}, MODES.find((m) => m[0] === mode)?.[2] || '');
+    let body;
+    if (mode === 'choose') {
+      const sel = (key, label, opts, val) => h('label.rule-row', {}, h('span', {}, label),
+        h('select', { onchange: (e) => net.setMeta(db, code, { [key]: +e.target.value }) }, opts.map((o) => h('option', { value: o, selected: o === val }, `${o}개`))));
+      body = h('div', {},
+        sel('sendMax', '한 학생이 보낼 수 있는 선물', [1, 2, 3], meta.sendMax || 1),
+        sel('cap', '한 친구가 받을 수 있는 선물(상한)', [1, 2, 3, 4, 5], meta.cap || 3),
+        h('p.t-note', {}, '학생 화면에서 아직 못 받은 친구가 맨 위(⭐)에 나오고, 상한에 닿은 친구는 고를 수 없어요(🎁).'));
+    } else {
+      body = h('div', {},
+        h('button.cta', { onclick: makePairs }, pairs ? '🎲 짝 다시 정하기' : '🎲 짝 정하기'),
+        h('p.t-note', {}, pairs
+          ? `출석한 ${f.present.length}명이 한 바퀴로 이어졌어요. 모두 한 명에게 주고 한 명에게 받아요.${mode === 'manito' ? ' 보낸 사람은 "선물 열기" 뒤에 공개돼요.' : ''}`
+          : '결석한 친구에게 먼저 "결석"을 누른 다음 짝을 정해 주세요.'),
+        pairs && missing.length ? h('div.t-error', {}, `짝이 없는 친구: ${missing.map(nameOf).join(', ')} — "결석"을 껐다 켜거나 짝을 다시 정해 주세요.`) : null);
+    }
+    ruleEl.replaceChildren(pills, desc, body);
+  }
+
+  // ── 결석 표시: 짝이 있으면 고리에서 빼고(이어 붙이고), 다시 오면 끼워 넣어요
+  async function toggleAbsent(sid) {
+    const r = live.roster[sid];
+    const on = !r.absent;
+    const f = facts();
+    if (on && f.sentSet.has(sid) && !confirm(`${r.name}는 이미 선물을 보냈어요. 그래도 결석으로 할까요?`)) return;
+    await net.setAbsent(db, code, sid, on);
+    if ((live.meta.mode || 'random') === 'choose' || !Object.keys(live.assign).length) return;
+    const res = on ? assignLogic.removeFromCircle(live.assign, sid, f.sentSet) : assignLogic.insertIntoCircle(live.assign, sid, f.sentSet);
+    await net.writeAssign(db, code, res.assign);
+    if (res.note?.type === 'orphan') alert(`${nameOf(res.note.sid)}에게 줄 친구가 없어졌어요(이미 ${r.name}에게 보낸 친구가 있어요).\n🎅 선생님 선물로 채워 주세요.`);
+    if (res.note?.type === 'alone') alert(`${r.name}의 짝을 찾지 못했어요. 짝을 다시 정하거나 🎅 선생님 선물을 보내 주세요.`);
+  }
+
+  // ── 채워주기: 0개인 친구를 아직 덜 보낸 학생들에게 추천해요
+  async function help(sid) {
+    const f = facts();
+    const helpers = assignLogic.pickHelpers({ present: f.present, zero: sid, sentCount: f.sentCount, sentTo: f.sentTo, sendMax: live.meta.sendMax || 1 });
+    if (!helpers.length) {
+      return alert(`${nameOf(sid)}에게 보내 줄 수 있는 친구가 없어요(모두 다 보냈어요).\n"한 학생이 보낼 수 있는 선물"을 늘리거나 🎅 선생님 선물을 보내 주세요.`);
+    }
+    await net.sendNudges(db, code, helpers, sid);
+    alert(`${helpers.map(nameOf).join(', ')}에게 "${nameOf(sid)}에게 아직 선물이 없어요" 알림을 보냈어요.`);
+  }
+
+  function render() {
+    const { meta, roster, claims, presence, gifts, assign } = live;
+    const mode = meta.mode || 'random';
     titleEl.textContent = meta.name || '우리 반';
     lockBtn.textContent = meta.locked ? '🔒 입장 잠금 풀기' : '🔓 입장 잠그기';
     lockBtn.onclick = () => net.setLocked(db, code, !meta.locked);
-    const recv = {};
-    for (const g of Object.values(gifts)) recv[g.to] = (recv[g.to] || 0) + 1;
-    const ids = Object.keys(roster).sort();
-    const present = ids.filter((s) => !roster[s].absent);
-    const online = present.filter((s) => presence[s]).length;
-    const sentKids = present.filter((s) => sentBy[s] && Object.keys(sentBy[s]).length).length;
-    const zero = present.filter((s) => !recv[s]).length;
+    const f = facts();
+    const online = f.present.filter((s) => presence[s]).length;
+    const sentKids = f.present.filter((s) => f.sentCount[s]).length;
     statsEl.replaceChildren(
-      h('div.stat', {}, h('b', {}, `${online}/${present.length}`), '마을에 있음'),
-      h('div.stat', {}, h('b', {}, `${sentKids}/${present.length}`), '선물 보냄'),
+      h('div.stat', {}, h('b', {}, `${online}/${f.present.length}`), '마을에 있음'),
+      h('div.stat', {}, h('b', {}, `${sentKids}/${f.present.length}`), '선물 보냄'),
       h('div.stat', {}, h('b', {}, Object.keys(gifts).length), '트리 아래 선물'),
-      h(`div.stat${zero ? '.warn' : ''}`, {}, h('b', {}, zero), '아직 못 받음 🔴'));
-    kidsEl.replaceChildren(...ids.map((sid) => {
+      h(`div.stat${f.zero.length ? '.warn' : ''}`, {}, h('b', {}, f.zero.length), '아직 못 받음 🔴'));
+    zeroEl.replaceChildren(f.zero.length && Object.keys(gifts).length
+      ? h('div.zero-banner', {}, h('b', {}, `🔴 아직 선물이 없는 친구 ${f.zero.length}명: `), f.zero.map(nameOf).join(', '),
+        h('span', {}, mode === 'choose' ? ' — 카드의 "채워주기"로 다른 친구에게 알리거나 🎅 선생님 선물을 보내 주세요.' : ' — 짝이 아직 안 보냈거나 결석했을 수 있어요. 필요하면 🎅 선생님 선물을 보내 주세요.'))
+      : '');
+    kidsEl.replaceChildren(...f.ids.map((sid) => {
       const r = roster[sid];
-      const sent = sentBy[sid] ? Object.keys(sentBy[sid]).length : 0;
-      return h(`div.kid${presence[sid] ? '.on' : ''}${!recv[sid] && !r.absent ? '.zero' : ''}`, {},
-        h('div.nm', {}, h('i'), r.name),
+      const isZero = !r.absent && !f.recv[sid];
+      const acts = h('div.acts', {},
+        h('button.mini2', { onclick: () => toggleAbsent(sid) }, r.absent ? '출석으로' : '결석'),
+        isZero && mode === 'choose' ? h('button.mini2.help', { onclick: () => help(sid) }, '🙋 채워주기') : null,
+        isZero ? h('button.mini2.help', { onclick: () => santaGift(sid) }, '🎅 선물') : null,
+        claims[sid] ? h('button.mini2', { onclick: () => confirm(`${r.name}의 이름을 풀까요? 다른 기기에서 다시 고를 수 있어요.`) && net.releaseName(db, code, sid) }, '이름 풀기') : null);
+      return h(`div.kid${presence[sid] ? '.on' : ''}${isZero && Object.keys(gifts).length ? '.zero' : ''}${r.absent ? '.absent' : ''}`, {},
+        h('div.nm', {}, h('i'), r.name, r.absent ? h('small.tag', {}, '오늘 결석') : null),
         h('div.meta', {},
-          h('span', {}, claims[sid] ? (presence[sid] ? '마을에 있음' : '들어왔음') : '아직'),
-          h('span', {}, `✉️ ${sent}`), h('span', {}, `🎁 ${recv[sid] || 0}`)),
-        claims[sid] ? h('button.mini', { onclick: () => confirm(`${r.name}의 이름을 풀까요? 다른 기기에서 다시 고를 수 있어요.`) && net.releaseName(db, code, sid) }, '이름 풀기') : null);
+          h('span', {}, r.absent ? '빠짐' : claims[sid] ? (presence[sid] ? '마을에 있음' : '들어왔음') : '아직'),
+          h('span', {}, `✉️ ${f.sentCount[sid] || 0}`), h('span', {}, `🎁 ${f.recv[sid] || 0}`)),
+        mode !== 'choose' && assign[sid] ? h('div.pair', {}, `→ ${nameOf(assign[sid])}`) : null,
+        acts);
     }));
-  };
+    renderRules();
+    renderLetters();
+    renderOpen(f);
+  }
+
+  // ── 선물 열기 (전자칠판 화면에서도 할 수 있어요)
+  function renderOpen(f) {
+    const phase = live.meta.phase || 'play';
+    if (phase === 'opened') {
+      openEl.replaceChildren(
+        h('p.sub', {}, '🧦 선물이 열렸어요! 학생들은 반짝이는 양말을 눌러 선물을 열어요. 새 선물은 더 보낼 수 없어요.'),
+        h('div.t-actions', {},
+          h('a.btn-line', { href: `./board.html?c=${code}${new URLSearchParams(location.search).has('practice') ? '&practice' : ''}`, target: '_blank', style: { textDecoration: 'none', display: 'grid', placeItems: 'center' } }, '📜 기록 카드(전자칠판)'),
+          h('button.btn-line', { onclick: () => confirm('선물 열기를 다시 닫을까요? (연습할 때만 쓰세요)') && closeOpening(db, code) }, '다시 닫기')));
+    } else if (phase === 'counting') {
+      openEl.replaceChildren(h('p.sub', {}, '두근두근… 카운트다운 중이에요!'));
+    } else {
+      openEl.replaceChildren(
+        h('p.sub', {}, f.zero.length ? `아직 선물이 없는 친구가 ${f.zero.length}명 있어요. 열기 전에 알려 드릴게요.` : '모두 선물을 받았어요. 수업 마지막에 눌러 주세요!'),
+        h('button.cta', { onclick: () => askOpen({ db, code, roster: live.roster, gifts: live.gifts }) }, '🎁 선물 열기'),
+        h('p.t-note', {}, '전자칠판에 "🖥 전자칠판 화면"을 띄우고 거기서 눌러도 돼요. 모든 학생 화면에서 5초 카운트다운 뒤 선물이 열려요.'));
+    }
+  }
+
+  // ── 편지 확인·숨기기
+  function renderLetters() {
+    const { gifts, letters } = live;
+    const list = Object.entries(gifts).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    if (!list.length) return lettersEl.replaceChildren(h('p.t-note', {}, '아직 보낸 선물이 없어요.'));
+    lettersEl.replaceChildren(...list.map(([gid, g]) => {
+      const L = letters[gid] || {};
+      const items = (L.items || []).map((id) => GIFTS[id]?.name || id).join(', ');
+      return h(`div.letter-row${g.hidden ? '.hidden-l' : ''}`, {},
+        h('div.lr-head', {}, h('b', {}, `${nameOf(L.from)} → ${nameOf(g.to)}`), h('small', {}, items),
+          h('button.mini2', { onclick: () => net.setHidden(db, code, gid, !g.hidden) }, g.hidden ? '다시 보이기' : '숨기기')),
+        h('div.lr-text', {}, L.text || '(편지 없이 선물만)'),
+        g.hidden ? h('div.lr-note', {}, '숨김 — 받는 친구에게 이 편지가 보이지 않아요') : null);
+    }));
+  }
+
+  // ── 산타 선생님 선물
+  function santaGift(sid) {
+    const name = nameOf(sid);
+    const sel = h('select', {}, SHOPS.map((shop) => h('optgroup', { label: shop.tab }, shop.gifts.map((g) => h('option', { value: g.id }, `${g.name} — ${g.line}`)))));
+    sel.value = 'star';
+    const ta = h('textarea', { maxlength: '200' });
+    ta.value = `${name}아, 한 학기 동안 정말 고마웠어! 방학 동안 즐겁게 지내고 2학기에 웃으며 만나자. — 산타 선생님`;
+    const o = h('div.modal-back', { onclick: (e) => e.target === o && o.remove() },
+      h('div.t-card.modal.t-form', {},
+        h('div.eyebrow', {}, 'From Santa Teacher'),
+        h('h2.title', {}, `🎅 ${name}에게 선생님 선물`),
+        h('label', {}, '선물'), sel,
+        h('label', {}, '편지'), ta,
+        h('div.t-actions', {},
+          h('button.btn-line', { onclick: () => o.remove() }, '취소'),
+          h('button.cta', {
+            style: { flex: 1 },
+            onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              await net.sendTeacherGift(db, code, sid, { items: [sel.value], text: ta.value.trim().slice(0, 200) });
+              o.remove();
+            },
+          }, '트리 아래에 놓기'))));
+    document.body.append(o);
+  }
+
   for (const k of Object.keys(live)) {
     unsubs.push(db.on(`${c}/${k}`, (v, err) => {
       if (err && k === 'meta') return;

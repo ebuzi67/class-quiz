@@ -20,6 +20,12 @@
           "phase": {
             ".validate": "newData.val() === 'play' || newData.val() === 'counting' || newData.val() === 'opened'"
           },
+          "sendMax": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3"
+          },
+          "cap": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+          },
           "$other": {
             ".validate": true
           }
@@ -117,7 +123,7 @@
         "gifts": {
           ".read": "((auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) || (auth != null && root.child('classes').child($c).child('secret/pin').exists() && root.child('classes').child($c).child('teacherAuth').child(auth.uid).val() === root.child('classes').child($c).child('secret/pin').val()))",
           "$gid": {
-            ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && !data.exists() && newData.parent().parent().child('letters').child($gid).child('from').val() === root.child('classes').child($c).child('members').child(auth.uid).val()",
+            ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && !data.exists() && root.child('classes').child($c).child('meta/phase').val() !== 'counting' && root.child('classes').child($c).child('meta/phase').val() !== 'opened' && newData.parent().parent().child('letters').child($gid).child('from').val() === root.child('classes').child($c).child('members').child(auth.uid).val() && ((newData.child('slot').val() === 1 && newData.parent().parent().child('sentBy').child(root.child('classes').child($c).child('members').child(auth.uid).val()).child('1').val() === $gid) || (newData.child('slot').val() === 2 && newData.parent().parent().child('sentBy').child(root.child('classes').child($c).child('members').child(auth.uid).val()).child('2').val() === $gid) || (newData.child('slot').val() === 3 && newData.parent().parent().child('sentBy').child(root.child('classes').child($c).child('members').child(auth.uid).val()).child('3').val() === $gid)) && (root.child('classes').child($c).child('meta/mode').val() === 'choose' || newData.child('to').val() === root.child('classes').child($c).child('assign').child(root.child('classes').child($c).child('members').child(auth.uid).val()).val()) && ((!root.child('classes').child($c).child('recv').child(newData.child('to').val()).exists() && newData.parent().parent().child('recv').child(newData.child('to').val()).val() === 1) || newData.parent().parent().child('recv').child(newData.child('to').val()).val() === root.child('classes').child($c).child('recv').child(newData.child('to').val()).val() + 1)",
             ".validate": "newData.hasChildren(['to', 'wrap', 'ribbon', 'at']) && root.child('classes').child($c).child('roster').child(newData.child('to').val()).exists() && newData.child('to').val() !== root.child('classes').child($c).child('members').child(auth.uid).val()",
             "to": {
               ".validate": "newData.isString()"
@@ -134,6 +140,9 @@
             "at": {
               ".validate": "newData.isNumber()"
             },
+            "slot": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3"
+            },
             "hidden": {
               ".validate": "newData.isBoolean()"
             },
@@ -147,7 +156,7 @@
         },
         "letters": {
           "$gid": {
-            ".read": "auth != null && (data.child('from').val() === root.child('classes').child($c).child('members').child(auth.uid).val() || (root.child('classes').child($c).child('gifts').child($gid).child('to').val() === root.child('classes').child($c).child('members').child(auth.uid).val() && root.child('classes').child($c).child('meta/phase').val() === 'opened' && root.child('classes').child($c).child('gifts').child($gid).child('hidden').val() !== true))",
+            ".read": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && (data.child('from').val() === root.child('classes').child($c).child('members').child(auth.uid).val() || (root.child('classes').child($c).child('gifts').child($gid).child('to').val() === root.child('classes').child($c).child('members').child(auth.uid).val() && root.child('classes').child($c).child('meta/phase').val() === 'opened' && root.child('classes').child($c).child('gifts').child($gid).child('hidden').val() !== true))",
             ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && !data.exists() && newData.child('from').val() === root.child('classes').child($c).child('members').child(auth.uid).val()",
             ".validate": "newData.hasChildren(['from', 'items'])",
             "from": {
@@ -177,12 +186,19 @@
           }
         },
         "sentBy": {
+          "$sid": {
+            ".read": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && root.child('classes').child($c).child('members').child(auth.uid).val() === $sid",
+            "$k": {
+              ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && root.child('classes').child($c).child('members').child(auth.uid).val() === $sid && !data.exists() && ($k === '1' || (root.child('classes').child($c).child('meta/mode').val() === 'choose' && (($k === '2' && root.child('classes').child($c).child('meta/sendMax').val() >= 2) || ($k === '3' && root.child('classes').child($c).child('meta/sendMax').val() >= 3))))",
+              ".validate": "newData.isString() && newData.parent().parent().parent().child('gifts').child(newData.val()).exists()"
+            }
+          }
+        },
+        "recv": {
           ".read": "((auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) || (auth != null && root.child('classes').child($c).child('secret/pin').exists() && root.child('classes').child($c).child('teacherAuth').child(auth.uid).val() === root.child('classes').child($c).child('secret/pin').val()))",
           "$sid": {
-            "$gid": {
-              ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && root.child('classes').child($c).child('members').child(auth.uid).val() === $sid && !data.exists()",
-              ".validate": "newData.val() === true"
-            }
+            ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1) && (root.child('classes').child($c).child('meta/mode').val() !== 'choose' || (root.child('classes').child($c).child('meta/cap').exists() ? newData.val() <= root.child('classes').child($c).child('meta/cap').val() : newData.val() <= 3))",
+            ".validate": "newData.isNumber() && newData.val() >= 0"
           }
         },
         "assign": {

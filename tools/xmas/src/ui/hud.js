@@ -38,7 +38,8 @@ export class Hud {
       h('div.row', {},
         h('div.avatar', { html: avatarSvg(me.hat, me.scarf), title: me.name }),
         h('button.chip-dark', { onclick: () => this.openStamps(), 'aria-label': '도장 여권 보기' }, h('span', {}, '🔖'), this.stampEl)),
-      h('span.chip-dark.chip-mini', {}, h('i'), this.peopleEl)));
+      h('span.chip-dark.chip-mini', {}, h('i'), this.peopleEl),
+      this.partnerEl = h('span.chip-dark.chip-mini.partner.hidden')));
 
     // 오른쪽 위: 오늘의 순서(달력) + 메뉴
     this.root.append(h('div.hud.tr', {},
@@ -80,6 +81,12 @@ export class Hud {
     this.practice = on;
     this.peopleEl.parentElement.classList.toggle('practice', !!on);
     this.peopleEl.parentElement.title = on ? '연습 모드: 이 기기 안에서만 함께 써요' : '';
+  }
+
+  /** 무작위·마니또 짝 이름 표시 (없으면 숨겨요) */
+  setPartner(name, manito = false) {
+    this.partnerEl.classList.toggle('hidden', !name);
+    if (name) this.partnerEl.textContent = manito ? `🤫 마니또 → ${name}` : `🎁 ${name}에게`;
   }
 
   setOnline(on) {
@@ -168,6 +175,7 @@ export class Hud {
         h('div.step', {}, h('span.n', {}, '1'), h('div', {}, h('b', {}, '가게에서 선물 담기'), h('span', {}, '가게 3곳에서 마음에 드는 선물을 바구니에 담아요'))),
         h('div.step', {}, h('span.n', {}, '2'), h('div', {}, h('b', {}, '포장하고 편지 쓰기'), h('span', {}, '산타우체국에서 포장지를 고르고 편지를 써요'))),
         h('div.step', {}, h('span.n', {}, '3'), h('div', {}, h('b', {}, '우체통에 넣기'), h('span', {}, '선물이 트리 아래로 가요. 선생님이 열어 줄 때까지 기다려요')))),
+      h('p.walk-tip', {}, '🚶 노트북은 방향키, 태블릿은 터치로 걸어요'),
       h('button.cta', { onclick: () => { this.guide.close(); if (first) { state.guideSeen = true; save(); } } }, first ? '시작하기' : '알겠어요'));
     this.guide.open();
   }

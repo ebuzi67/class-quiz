@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT } from '../config/layout.js';
 
 export const WALK_SPEED = 5.2;
+const DRAG_START = 14; // 이만큼(px) 끌면 '탭'이 아니라 '끌어서 걷기'예요
 
 /** 점(x,z)을 장애물 밖으로 밀어내요. 반지름 r은 캐릭터 크기. */
 export function resolve(x, z, colliders, r = 0.5) {
@@ -48,6 +49,59 @@ export function resolve(x, z, colliders, r = 0.5) {
   return { x, z };
 }
 
+// 방향키·WASD. 카메라가 북쪽을 보고 고정이라 ↑=화면 위쪽(−z), →=화면 오른쪽(+x)이에요.
+// e.code를 써서 한글 입력 상태(ㅈㅁㄴㅇ)에서도 똑같이 돼요.
+export const MOVE_KEYS = {
+  ArrowUp: [0, -1], KeyW: [0, -1],
+  ArrowDown: [0, 1], KeyS: [0, 1],
+  ArrowLeft: [-1, 0], KeyA: [-1, 0],
+  ArrowRight: [1, 0], KeyD: [1, 0],
+};
+
+/** 눌린 키들 → 걷는 방향 {x, z} (대각선도 같은 빠르기가 되게 길이 1로) */
+export function keysToDir(pressed) {
+  let x = 0, z = 0;
+  for (const code of pressed) {
+    const d = MOVE_KEYS[code];
+    if (d) { x += d[0]; z += d[1]; }
+  }
+  const len = Math.hypot(x, z);
+  return len ? { x: x / len, z: z / len } : null;
+}
+
+/** 키보드 걷기: 누르고 있는 동안 그 방향으로 걸어요. canMove()가 false면(패널·글쓰기 중) 무시해요 */
+export class KeyWalk {
+  constructor({ canMove, onAction }) {
+    this.pressed = new Set();
+    addEventListener('keydown', (e) => {
+      const typing = isTyping(e.target);
+      if (MOVE_KEYS[e.code]) {
+        if (typing || !canMove()) { this.pressed.clear(); return; }
+        this.pressed.add(e.code);
+        e.preventDefault(); // 화면이 스크롤되지 않게
+      } else if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') && !e.repeat) {
+        // 버튼에 포커스가 있으면 브라우저가 그 버튼을 눌러 줘요(두 번 눌리지 않게)
+        if (typing || (e.target?.closest?.('button, a, [role=button]') && e.target.offsetParent !== null)) return; // 누를 수 있는지는 onAction이 판단해요
+        e.preventDefault();
+        onAction?.();
+      }
+    });
+    addEventListener('keyup', (e) => this.pressed.delete(e.code));
+    addEventListener('blur', () => this.pressed.clear()); // 다른 창으로 가면 멈춰요
+  }
+
+  dir() { return keysToDir(this.pressed); }
+  clear() { this.pressed.clear(); }
+}
+
+/** 지금 글자를 쓰는 중인지 (편지·이름·코드 칸) */
+export function isTyping(el) {
+  if (!el || el === document.body) el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'TEXTAREA' || el.isContentEditable || (tag === 'INPUT' && !['button', 'checkbox', 'radio', 'range', 'submit'].includes(el.type));
+}
+
 /** 탭/클릭 → 목표 지점. 끌기(화면 드래그)와 구분하려고 손가락이 거의 안 움직였을 때만 받아요. */
 export class TapToWalk {
   constructor({ dom, camera, onTarget }) {
@@ -56,16 +110,49 @@ export class TapToWalk {
     this.ray = new THREE.Raycaster();
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.enabled = true;
+    this.drag = null; // 끄는 중이면 걷는 방향 {x, z}
+    this.canDrag = () => true;
+    // 끌기 표시(손가락 아래 동그라미)
+    this.stick = document.createElement('div');
+    this.stick.className = 'drag-stick hidden';
+    this.stick.innerHTML = '<i></i>';
+    document.body.append(this.stick);
     let down = null;
-    dom.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-    dom.addEventListener('pointerup', (e) => {
-      if (!down || !this.enabled) return;
+    dom.addEventListener('pointerdown', (e) => {
+      if (down) return; // 두 번째 손가락은 무시
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
+      try { dom.setPointerCapture(e.pointerId); } catch { /* */ }
+    });
+    dom.addEventListener('pointermove', (e) => {
+      if (!down || e.pointerId !== down.id || !this.enabled) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      const d = Math.hypot(dx, dy);
+      if (!down.dragging && d > DRAG_START && this.canDrag()) {
+        down.dragging = true;
+        this.stick.style.left = `${down.x}px`;
+        this.stick.style.top = `${down.y}px`;
+        this.stick.classList.remove('hidden');
+      }
+      if (down.dragging) {
+        // 화면에서 끈 방향 그대로: 오른쪽 → +x, 아래쪽 → +z
+        this.drag = d > 6 ? { x: dx / d, z: dy / d } : null;
+        const k = Math.min(d, 46) / (d || 1);
+        this.stick.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+      }
+    });
+    const end = (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const wasDrag = down.dragging;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       down = null;
-      if (moved > 14) return;
+      this.drag = null;
+      this.stick.classList.add('hidden');
+      if (e.type !== 'pointerup' || wasDrag || !this.enabled || moved > DRAG_START) return;
       const p = this.pick(e.clientX, e.clientY, dom);
       if (p) this.onTarget(p.x, p.z);
-    });
+    };
+    dom.addEventListener('pointerup', end);
+    dom.addEventListener('pointercancel', end);
   }
 
   pick(cx, cy, dom) {
@@ -99,7 +186,20 @@ export class Walker {
     this.target = null;
   }
 
-  update(dt) {
+  /** 키보드·끌기로 걷기: 방향 {x, z}(길이 1)로 한 프레임 걸어요. 충돌은 탭해서 걷기와 똑같이 처리해요 */
+  steer(dir, dt) {
+    const g = this.s.group.position;
+    this.target = null; // 탭한 목표는 취소
+    const step = WALK_SPEED * dt;
+    const p = resolve(g.x + dir.x * step, g.z + dir.z * step, this.colliders, 0.55);
+    this.s.faceTo(dir.x, dir.z);
+    this.s.setPosition(p.x, p.z);
+    this.s.moving = true;
+    return true;
+  }
+
+  update(dt, dir = null) {
+    if (dir) return this.steer(dir, dt);
     const g = this.s.group.position;
     if (!this.target) {
       this.s.moving = false;

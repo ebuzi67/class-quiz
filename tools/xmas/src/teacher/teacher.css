@@ -1,4 +1,5 @@
 /* 선생님 화면 (노트북·전자칠판) */
+html:has(body.teacher) { background: var(--night-deep); }
 body.teacher { overflow: auto; background: radial-gradient(ellipse at top, #26305A, var(--night-deep) 70%) fixed; color: var(--ink); min-height: 100%; }
 .t-wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
 .t-head { color: #fff; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -46,3 +47,28 @@ body.teacher { overflow: auto; background: radial-gradient(ellipse at top, #2630
 .big-overlay .qr svg { width: min(34vh, 300px); height: min(34vh, 300px); background: #fff; border-radius: 16px; padding: 14px; }
 .big-overlay p { font-size: 22px; color: #DDE2F5; }
 .practice-banner { background: #FFF1C9; color: #6A4E10; border: 1px solid #EBD59A; border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; line-height: 1.5; }
+
+/* 받는 친구 방식 */
+.rule-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--cream-line); font-weight: 600; font-size: 13px; }
+.rule-row select { border: 1px solid var(--cream-line); border-radius: 8px; padding: 6px 8px; font: 14px var(--font-body); background: #fff; }
+.zero-banner { background: #FDECEA; border: 1px solid #F0B3AE; color: #8E2420; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 0 0 12px; line-height: 1.5; }
+.zero-banner span { color: #9B4A44; }
+.kid .acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
+.kid .mini { display: none; }
+.mini2 { border: 1px solid var(--cream-line); background: #FBF7F0; border-radius: 999px; padding: 3px 9px; font: 600 11.5px var(--font-body); color: var(--ink); cursor: pointer; }
+.mini2.help { background: #FFF1C9; border-color: #EBD59A; }
+.kid .pair { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: var(--accent-red-2); }
+.kid.absent { opacity: .55; background: #F4EFE6; }
+.kid .tag { font-size: 10.5px; font-weight: 700; color: #7A5A12; background: #FFF1C9; border-radius: 999px; padding: 1px 6px; }
+/* 편지 확인 */
+.letters { display: grid; gap: 8px; max-height: 520px; overflow-y: auto; }
+.letter-row { background: #fff; border: 1px solid var(--cream-line); border-radius: 12px; padding: 10px 12px; }
+.letter-row.hidden-l { background: #F4EFE6; }
+.lr-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lr-head small { color: var(--ink-soft); flex: 1; }
+.lr-text { margin-top: 6px; font-family: var(--font-hand-1); font-size: 18px; line-height: 1.4; white-space: pre-wrap; }
+.lr-note { margin-top: 4px; font-size: 11.5px; color: var(--accent-red); }
+/* 산타 선생님 선물 창 */
+.modal-back { position: fixed; inset: 0; z-index: 70; background: rgba(18, 24, 49, .6); display: grid; place-items: center; padding: 16px; }
+.modal { width: min(460px, 100%); }
+.modal textarea { min-height: 110px; }

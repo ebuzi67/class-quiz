@@ -6,12 +6,16 @@ import './ui/base.css';
 import './ui/components.css';
 import './ui/entry.css';
 import './ui/post.css';
+import './ui/opening.css';
+import { GiftOpenScene } from './world/giftopen.js';
+import { GiftViewer } from './ui/giftview.js';
+import { showCountdown } from './ui/countdown.js';
 import { LAYOUT, WARPS } from './config/layout.js';
 import { createStage, CameraRig, FpsWatch } from './world/stage.js';
 import { buildVillage } from './world/village.js';
 import { createSnow } from './world/snow.js';
 import { Snowman } from './world/character.js';
-import { TapToWalk, Walker } from './world/walk.js';
+import { TapToWalk, Walker, KeyWalk } from './world/walk.js';
 import { Hud } from './ui/hud.js';
 import { ShopPanel } from './ui/shop.js';
 import { showJoin } from './ui/join.js';
@@ -30,7 +34,7 @@ const params = new URLSearchParams(location.search);
 const SOLO = params.has('skip');
 const ME = { name: params.get('name') || '은은한 눈송이', hat: '#9AA6C8', scarf: '#2F5DA8', sid: null, code: null };
 let db = null;
-const room = { roster: {}, looks: {}, meta: {}, gifts: {} };
+const room = { roster: {}, looks: {}, meta: {}, gifts: {}, assign: null, mySent: {}, recv: {}, nudge: null };
 
 document.documentElement.dataset.easy = state.settings.easy ? '1' : '0';
 
@@ -106,9 +110,18 @@ const post = new PostPanel({
   friends,
   onGoShop: () => { exitPost(); setTimeout(() => warp('shop'), 350); },
   onToast: (...a) => hud.toast(...a),
-  onSent: (gift) => {
-    if (SOLO || !db) village.addGift({ ...gift, label: nameOf(gift.to) });
-    else net.sendGift(db, ME.code, ME.sid, gift).catch((e) => { console.warn(e); hud.toast('⚠️', '보내기를 다시 시도할게요', '인터넷이 돌아오면 자동으로 보내져요'); });
+  rules: () => {
+    if (SOLO) return { mode: 'choose', assigned: null, sendMax: 3, sentCount: state.sent.length, mySentTo: new Set(state.sent.map((g) => g.to)), recv: {}, cap: 3, nudge: null };
+    const sentTo = new Set(Object.values(room.mySent).map((gid) => room.gifts[gid]?.to).filter(Boolean));
+    return {
+      mode: room.meta.mode || 'choose', assigned: room.assign, sendMax: room.meta.sendMax || 1,
+      sentCount: Object.keys(room.mySent).length, mySentTo: sentTo, recv: room.recv, cap: room.meta.cap || 3, nudge: room.nudge?.friend || null,
+      opened: room.meta.phase === 'opened' || room.meta.phase === 'counting',
+    };
+  },
+  onSend: async (gift) => {
+    if (SOLO || !db) { village.addGift({ ...gift, label: nameOf(gift.to) }); return { ok: true }; }
+    return net.sendGift(db, ME.code, ME.sid, gift);
   },
 });
 post.onExit = () => exitPost('tree'); // 보낸 뒤에는 트리 앞으로 가서 내 선물 상자를 봐요
@@ -170,6 +183,7 @@ function doAction(k) {
   } else if (k === 'gopost') warp('post');
   else if (k === 'post') enterPost();
   else if (k === 'exit') exitPost();
+  else if (k === 'mygift') openMyGifts();
   else if (k === 'wrap') {
     if (state.basket.length) post.open(post.step >= 1 && post.step <= 3 ? post.step : 1);
     else { exitPost(); setTimeout(() => warp('shop'), 350); }
@@ -191,7 +205,8 @@ function nearShop() {
 }
 function updateAction() {
   const PO = LAYOUT.postOffice;
-  if (nearShop()) hud.setAction('shop', '🧺 선물 고르러 가기');
+  if (room.meta.phase === 'opened' && myGifts().some(([gid]) => !openedIds.has(gid))) hud.setAction('mygift', `🧦 내 선물 열기 · ${myGifts().filter(([gid]) => !openedIds.has(gid)).length}개`, true);
+  else if (nearShop()) hud.setAction('shop', '🧺 선물 고르러 가기');
   else if (dist(PO.x + PO.w / 2 + 1.2, PO.z) < 4) hud.setAction('post', '✉️ 우체국 들어가기', state.basket.length > 0);
   else if (dist(LAYOUT.bell.x, LAYOUT.bell.z) < 3) hud.setAction('bell', '🔔 종 울리기');
   else if (dist(LAYOUT.photo.x + 2.2, LAYOUT.photo.z - 1.6) < 2.6) hud.setAction('photo', '📸 포토존에서 사진 찍기');
@@ -202,7 +217,7 @@ function updateAction() {
 // 3D 위치 → 화면 좌표
 const v3 = new THREE.Vector3();
 function screenOf(objOrVec, up = 0) {
-  const cam = place === 'post' && office ? office.camera : camera;
+  const cam = place === 'post' && office ? office.camera : place === 'gift' ? giftScene.camera : camera;
   if (objOrVec.isObject3D) objOrVec.getWorldPosition(v3); else v3.copy(objOrVec);
   v3.y += up;
   v3.project(cam);
@@ -230,15 +245,99 @@ const tap = new TapToWalk({
   },
 });
 
+// ── 키보드: 방향키·WASD로 걷기, 엔터·스페이스로 하단 가운데 버튼 누르기
+// 입장 화면, 패널, 글쓰기 중에는 움직이지 않아요(글쓰기 중인지는 KeyWalk가 따로 봐요)
+const canAct = () => entered && !anySheetOpen() && !document.querySelector('.entry');
+const canMove = () => canAct() && place === 'village';
+const keys = new KeyWalk({
+  canMove,
+  onAction: () => {
+    if (place === 'gift' && !document.querySelector('.entry')) { viewer.tap(); return; }
+    if (!canAct()) return;
+    const btn = hud.actionBtn;
+    if (btn && btn.offsetParent !== null) btn.click();
+  },
+});
+tap.canDrag = () => canMove(); // 손가락으로 누른 채 끌면 그 방향으로 계속 걸어요
+
 // 우체국 안에서는 "나가는 문"을 누르면 마을로 나가요
 const ray = new THREE.Raycaster();
 renderer.domElement.addEventListener('pointerup', (e) => {
+  if (place === 'gift') { viewer.tap(); return; } // 선물 상자 아무 데나 눌러도 열려요
   if (place !== 'post' || !office) return;
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), office.camera);
   if (ray.intersectObject(office.doorHit).length) exitPost();
 });
-window.addEventListener('resize', () => office?.fit(camera.aspect));
+window.addEventListener('resize', () => { office?.fit(camera.aspect); giftScene.fit(camera.aspect); });
+
+// ── 선물 열기 ─────────────────────────────────────────────
+// 선생님이 "선물 열기"를 누르면 meta.phase가 counting(5초) → opened 로 바뀌어요.
+const giftScene = new GiftOpenScene();
+giftScene.fit(camera.aspect);
+const openedKey = () => `xmas-opened-${ME.code || 'solo'}-${ME.sid || ''}`;
+const loadOpened = () => { try { return new Set(JSON.parse(localStorage.getItem(openedKey()) || '[]')); } catch { return new Set(); } };
+let openedIds = new Set();
+const viewer = new GiftViewer({
+  scene: giftScene,
+  nameOf: (sid) => nameOf(sid),
+  mode: () => room.meta.mode || 'choose',
+  openedIds,
+  onOpened: (gid) => {
+    openedIds.add(gid);
+    try { localStorage.setItem(openedKey(), JSON.stringify([...openedIds])); } catch { /* */ }
+    updateSock();
+  },
+  onClose: () => fade(() => { place = 'village'; tap.enabled = true; hud.root.classList.remove('hidden'); sockEl.classList.remove('hidden'); updateSock(); }),
+});
+const myGifts = () => Object.entries(room.gifts).filter(([, g]) => g.to === ME.sid).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+const sockEl = h('button.sock.ui.hidden', { 'aria-label': '내 선물 열기', onclick: () => openMyGifts() }, h('span.ic', {}, '🧦'), h('span.tx', {}, '내 선물'));
+document.body.append(sockEl);
+function updateSock() {
+  const mine = myGifts();
+  const show = room.meta.phase === 'opened' && entered && place !== 'gift';
+  sockEl.classList.toggle('hidden', !show);
+  if (!show) return;
+  const left = mine.filter(([gid]) => !openedIds.has(gid)).length;
+  sockEl.classList.toggle('done', left === 0);
+  sockEl.querySelector('.tx').textContent = !mine.length ? '선물을 기다려요' : left ? `내 선물 ${left}개 열기` : `받은 선물 ${mine.length}개 다시 보기`;
+}
+async function openMyGifts() {
+  const mine = myGifts();
+  if (!mine.length) { hud.toast('🎁', '아직 받은 선물이 없어요', '선생님께 말씀드리면 금방 도와주실 거예요'); return; }
+  sfx.click();
+  // 편지는 "선물 열기" 뒤에만 읽을 수 있어요(보안 규칙). 선생님이 숨긴 편지는 못 읽어요.
+  const list = await Promise.all(mine.map(async ([gid, g]) => {
+    let letter = null;
+    try { letter = db ? await db.get(`${net.cls(ME.code)}/letters/${gid}`) : null; } catch { letter = null; }
+    return { gid, gift: g, letter };
+  }));
+  const start = Math.max(0, list.findIndex((x) => !openedIds.has(x.gid)));
+  post.sheet.close(true);
+  shop.sheet.close(true);
+  fade(() => {
+    place = 'gift';
+    tap.enabled = false;
+    document.activeElement?.blur?.(); // 양말 버튼에 남은 키보드 초점을 풀어야 엔터로 상자가 열려요
+    hud.closePop();
+    hud.root.classList.add('hidden');
+    sockEl.classList.add('hidden');
+    giftScene.fit(camera.aspect);
+    viewer.show(list, start);
+  });
+}
+let lastPhase = null;
+function onPhase(phase) {
+  if (phase === lastPhase) return;
+  const was = lastPhase;
+  lastPhase = phase;
+  if (phase === 'counting' && was !== null && entered) showCountdown({});
+  if (phase === 'opened') {
+    if (was === 'counting' || was === 'play') setTimeout(() => hud.toast('🧦', '선물이 열렸어요!', '위쪽 반짝이는 양말을 눌러 내 선물을 열어요'), was === 'counting' ? 1800 : 0);
+  }
+  if (phase === 'play' && place === 'gift') viewer.close();
+  updateSock();
+}
 
 // ── 실시간: 내 위치를 친구들에게 보내고(초당 약 6번, 움직일 때만), 친구들 소식을 받아요
 let emote = '', emoteCount = 0, lastSent = 0, lastKey = '', heartbeat = 0;
@@ -260,9 +359,28 @@ function subscribeRoom() {
   const c = net.cls(ME.code);
   db.on(`${c}/roster`, (v) => { room.roster = v || {}; others.setRoster(room.roster); });
   db.on(`${c}/looks`, (v) => { room.looks = v || {}; others.setLooks(room.looks); });
-  db.on(`${c}/meta`, (v) => { room.meta = v || {}; });
+  db.on(`${c}/meta`, (v) => { room.meta = v || {}; onPhase(room.meta.phase || 'play'); });
   db.on(`${c}/presence`, (v) => { others.sync(v); hud.setPeople(1 + others.count()); });
-  db.on(`${c}/gifts`, (v) => { room.gifts = v || {}; village.syncGifts(room.gifts, nameOf); });
+  db.on(`${c}/gifts`, (v) => { room.gifts = v || {}; village.syncGifts(room.gifts, nameOf); updateSock(); });
+  db.on(`${c}/recv`, (v) => { room.recv = v || {}; });
+  db.on(`${c}/sentBy/${ME.sid}`, (v) => { room.mySent = v || {}; });
+  // 무작위·마니또: 선생님이 정해 준 짝
+  db.on(`${c}/assign/${ME.sid}`, (v) => {
+    const before = room.assign;
+    room.assign = v || null;
+    hud.setPartner(room.assign && room.meta.mode !== 'choose' ? nameOf(room.assign) : null, room.meta.mode === 'manito');
+    if (room.assign && room.assign !== before) {
+      const n = nameOf(room.assign);
+      if (room.meta.mode === 'manito') hud.toast('🤫', `나의 마니또 상대는 ${n}예요`, '비밀이에요! "선물 열기" 때까지 아무에게도 말하지 마요');
+      else hud.toast('🎁', `${n}에게 선물을 보내요`, '선생님이 짝을 정해 주었어요');
+    }
+  });
+  // 직접 선택: 선생님의 "채워주기" 추천
+  db.on(`${c}/nudges/${ME.sid}`, (v) => {
+    const before = room.nudge?.at;
+    room.nudge = v || null;
+    if (v && v.at !== before && v.friend) hud.toast('🙋', `${nameOf(v.friend)}에게 아직 선물이 없어요`, '선물을 하나 더 보내 줄래요? 우체국에서 맨 위에 보여요');
+  });
   db.onDisconnectRemove(`${c}/presence/${ME.sid}`);
   // 다시 연결되면 연결이 끊길 때 지우기를 다시 걸어요
   db.onConnected((on) => { if (on) db.onDisconnectRemove(`${c}/presence/${ME.sid}`); hud.setOnline?.(on); });
@@ -272,6 +390,7 @@ function subscribeRoom() {
 let entered = false;
 function enter() {
   entered = true;
+  setTimeout(() => updateSock(), 0);
   tap.enabled = true;
   rig.setView('follow');
   hud.show();
@@ -293,6 +412,7 @@ if (SOLO) {
       initialCode: (params.get('c') || '').replace(/\D/g, '').slice(0, 4) || null,
       onJoined: ({ code, sid, name, look, info }) => {
         Object.assign(ME, { code, sid });
+        for (const g of loadOpened()) openedIds.add(g);
         room.roster = info.roster;
         room.meta = info.meta;
         others.mySid = sid;
@@ -320,7 +440,10 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
-  walker.update(dt);
+  // 걷는 방향: 키보드 > 끌기 > 탭한 목표
+  const steer = canMove() ? (keys.dir() || tap.drag) : null;
+  if (!canMove()) keys.clear();
+  walker.update(dt, steer);
   me.update(dt);
   others.update(dt);
   if (entered) sendPresence(performance.now());
@@ -331,7 +454,10 @@ function frame() {
     marker.material.opacity = Math.max(0, marker.material.opacity - dt * 1.4);
     marker.scale.multiplyScalar(1 + dt * 0.6);
   }
-  if (place === 'post' && office) {
+  if (place === 'gift') {
+    giftScene.update(t, dt);
+    renderer.render(giftScene.scene, giftScene.camera);
+  } else if (place === 'post' && office) {
     office.update(t, dt);
     renderer.render(office.scene, office.camera);
   } else {
@@ -346,4 +472,4 @@ function frame() {
 requestAnimationFrame(frame);
 
 // 테스트용으로 밖에서 볼 수 있게
-window.__xmas = { get me() { return me; }, walker, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };
+window.__xmas = { openMyGifts, viewer, giftScene, get me() { return me; }, walker, keys, tap, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };
