@@ -91,7 +91,16 @@ function routeCommand(text: string): Route {
   const q = text.trim().toLowerCase();
   if (!q) return { kind: "chat" };
   // "새 수업 맡았어", "수업 부서 전체에 맡겨줘" → 부서 전체
-  const group = TEAM_GROUPS.find((g) => g.keywords.some((w) => q.includes(w.toLowerCase())));
+  let group: Department | null = null;
+  let groupLen = 0;
+  for (const g of TEAM_GROUPS) {
+    for (const w of g.keywords) {
+      if (w.length > groupLen && q.includes(w.toLowerCase())) {
+        group = g;
+        groupLen = w.length;
+      }
+    }
+  }
   if (group && !CHAT_WORDS.test(q)) return { kind: "order", deptId: group.id };
   if (!WORK_WORDS.test(q) || (CHAT_WORDS.test(q) && !/줘|해 ?줘|하자|부탁/.test(q))) return { kind: "chat" };
   // 부서 이름·키워드·직원 이름 중 가장 길게 맞는 팀
