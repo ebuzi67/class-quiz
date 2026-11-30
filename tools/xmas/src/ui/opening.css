@@ -56,3 +56,6 @@
 .ow-back.big .title { font-size: 30px; }
 .ow-names { background: #FDECEA; border: 1px solid #F0B3AE; color: #8E2420; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
 .ow-btns { display: grid; gap: 8px; margin-top: 12px; }
+
+.read-letter { margin-top: 6px; }
+.gv-letter .drawing-img { max-height: 22vh; object-fit: contain; }

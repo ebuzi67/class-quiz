@@ -10,6 +10,7 @@ import './ui/opening.css';
 import { GiftOpenScene } from './world/giftopen.js';
 import { GiftViewer } from './ui/giftview.js';
 import { showCountdown } from './ui/countdown.js';
+import { parseExtra } from './logic/filter.js';
 import { LAYOUT, WARPS } from './config/layout.js';
 import { createStage, CameraRig, FpsWatch } from './world/stage.js';
 import { buildVillage } from './world/village.js';
@@ -107,6 +108,7 @@ function friends() {
 const nameOf = (sid) => room.roster[sid]?.name || friends().find((f) => f.sid === sid)?.name || '친구';
 const post = new PostPanel({
   me: ME,
+  extraWords: () => parseExtra(room.meta.extraWords),
   friends,
   onGoShop: () => { exitPost(); setTimeout(() => warp('shop'), 350); },
   onToast: (...a) => hud.toast(...a),
@@ -359,7 +361,14 @@ function subscribeRoom() {
   const c = net.cls(ME.code);
   db.on(`${c}/roster`, (v) => { room.roster = v || {}; others.setRoster(room.roster); });
   db.on(`${c}/looks`, (v) => { room.looks = v || {}; others.setLooks(room.looks); });
-  db.on(`${c}/meta`, (v) => { room.meta = v || {}; onPhase(room.meta.phase || 'play'); });
+  db.on(`${c}/meta`, (v) => {
+    room.meta = v || {};
+    onPhase(room.meta.phase || 'play');
+    // 선생님이 쉬운 모드를 켜고 끄면 따라가요(학생이 메뉴에서 직접 바꿨으면 그 선택을 지켜요)
+    let own = null;
+    try { own = localStorage.getItem('xmas-easy-set'); } catch { /* */ }
+    if (own == null) document.documentElement.dataset.easy = room.meta.easy ? '1' : '0';
+  });
   db.on(`${c}/presence`, (v) => { others.sync(v); hud.setPeople(1 + others.count()); });
   db.on(`${c}/gifts`, (v) => { room.gifts = v || {}; village.syncGifts(room.gifts, nameOf); updateSock(); });
   db.on(`${c}/recv`, (v) => { room.recv = v || {}; });

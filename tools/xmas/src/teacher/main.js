@@ -9,6 +9,7 @@ import { h } from '../ui/dom.js';
 import { connect, isPractice } from '../net/connect.js';
 import * as net from '../net/classroom.js';
 import * as assignLogic from '../logic/assign.js';
+import { findBad, parseExtra } from '../logic/filter.js';
 import { SHOPS, GIFTS } from '../config/gifts.js';
 import { askOpen } from '../ui/openwarn.js';
 import { closeOpening } from '../net/opening.js';
@@ -135,6 +136,7 @@ function dashboard(code) {
   const ruleEl = h('div');
   const lettersEl = h('div.letters');
   const openEl = h('div');
+  const setEl = h('div');
   const lockBtn = h('button.btn-line');
   const titleEl = h('h1');
   const url = joinURL(code);
@@ -159,7 +161,8 @@ function dashboard(code) {
             h('button.btn-line', { onclick: () => bigCode(code, url) }, '🖥 크게 보여 주기'),
             lockBtn)),
         h('div.t-card', {}, h('div.eyebrow', {}, 'Who Gets What'), h('h2.title', {}, '받는 친구 방식'), ruleEl),
-        h('div.t-card', {}, h('div.eyebrow', {}, 'Open the Gifts'), h('h2.title', {}, '선물 열기'), openEl)),
+        h('div.t-card', {}, h('div.eyebrow', {}, 'Open the Gifts'), h('h2.title', {}, '선물 열기'), openEl),
+        h('div.t-card', {}, h('div.eyebrow', {}, 'Class Settings'), h('h2.title', {}, '학급 설정'), setEl)),
       h('div', { style: { display: 'grid', gap: '16px' } },
         h('div.t-card', {},
           h('div.eyebrow', {}, 'Students'),
@@ -312,6 +315,24 @@ function dashboard(code) {
     renderRules();
     renderLetters();
     renderOpen(f);
+    renderSettings();
+  }
+
+  // ── 쉬운 모드, 비속어 단어 더하기
+  let wordsDraft = null;
+  function renderSettings() {
+    const { meta } = live;
+    if (setEl.contains(document.activeElement)) return; // 단어를 쓰는 중에는 다시 그리지 않아요
+    const sw = h('button.switch', { role: 'switch', 'aria-checked': String(!!meta.easy), 'aria-label': '쉬운 모드', onclick: () => net.setMeta(db, code, { easy: !meta.easy }) });
+    const words = h('textarea', { rows: '2', placeholder: '예: 메롱, 똥개', 'aria-label': '더할 비속어' });
+    words.value = wordsDraft ?? (meta.extraWords || '');
+    words.oninput = () => { wordsDraft = words.value; };
+    setEl.replaceChildren(
+      h('div.menu-row', {}, h('div', {}, h('b', {}, '쉬운 모드 (1~2학년)'), h('small', {}, '글씨·버튼이 커지고, 편지를 문장 칩으로 써요')), sw),
+      h('div.t-form', {},
+        h('label', {}, '비속어 단어 더하기', h('small', {}, '쉼표로 구분 · 기본 목록은 이미 들어 있어요')),
+        words,
+        h('div.t-actions', {}, h('button.btn-line', { onclick: async () => { await net.setExtraWords(db, code, words.value); wordsDraft = null; alert('저장했어요. 학생들이 편지를 쓸 때 바로 적용돼요.'); } }, '단어 저장'))));
   }
 
   // ── 선물 열기 (전자칠판 화면에서도 할 수 있어요)
@@ -344,7 +365,9 @@ function dashboard(code) {
       return h(`div.letter-row${g.hidden ? '.hidden-l' : ''}`, {},
         h('div.lr-head', {}, h('b', {}, `${nameOf(L.from)} → ${nameOf(g.to)}`), h('small', {}, items),
           h('button.mini2', { onclick: () => net.setHidden(db, code, gid, !g.hidden) }, g.hidden ? '다시 보이기' : '숨기기')),
-        h('div.lr-text', {}, L.text || '(편지 없이 선물만)'),
+        h('div.lr-text', {}, L.text || (L.drawing ? '' : '(편지 없이 선물만)')),
+        L.drawing ? h('img.lr-drawing', { src: L.drawing, alt: '그림 편지' }) : null,
+        findBad(L.text, parseExtra(live.meta.extraWords)).length ? h('div.lr-note', {}, `⚠️ 확인이 필요한 말: ${findBad(L.text, parseExtra(live.meta.extraWords)).join(', ')}`) : null,
         g.hidden ? h('div.lr-note', {}, '숨김 — 받는 친구에게 이 편지가 보이지 않아요') : null);
     }));
   }
