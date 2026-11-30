@@ -1,7 +1,7 @@
 {
   "name": "넘버블럭스",
   "short_name": "넘버블럭스",
-  "description": "넘버블럭스 친구들과 이야기하는 앱 모음: 원이랑 대화하기, 투랑 대화하기",
+  "description": "넘버블럭스 친구들과 이야기하는 앱 모음: 원이랑 대화하기, 투랑 대화하기, 90과 대화하기",
   "lang": "ko",
   "id": "/class-quiz/numberblocks/",
   "start_url": "./index.html",

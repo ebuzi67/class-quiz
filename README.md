@@ -22,7 +22,7 @@
 ├─ help/                     저요! 저요! 도와주세요 (학급 도움 요청, 방 번호로 선생님 화면에 실시간 알림 — help/README.md)
 ├─ endermite-chat/           엔더마이트와 대화하기 (마인크래프트 엔더마이트 채팅, 앱 하나)
 └─ numberblocks/             넘버블럭스
-   ├─ one-chat/  two-chat/   (원이랑 대화하기, 투랑 대화하기)
+   ├─ one-chat/  two-chat/  ninety-chat/   (원이랑 대화하기, 투랑 대화하기, 90과 대화하기)
 ```
 
 새 앱을 만들 때 지킬 규칙은 `CLAUDE.md`에 있어요.
@@ -106,12 +106,13 @@
 
 ## 넘버블럭스 (`numberblocks/`)
 
-`…/class-quiz/numberblocks/`에서 원과 투 중에 골라요. 이 모음 페이지도 "넘버블럭스" 앱으로 설치할 수 있고, 원·투 앱도 각각 따로 설치할 수 있어요.
+`…/class-quiz/numberblocks/`에서 원, 투, 90 중에 골라요. 이 모음 페이지도 "넘버블럭스" 앱으로 설치할 수 있고, 원·투·90 앱도 각각 따로 설치할 수 있어요.
 
 | 앱 | 폴더 | 내용 |
 |---|---|---|
 | 원이랑 대화하기 | `numberblocks/one-chat/` | 빨간 블록 원과 이야기, 끝말잇기, 가위바위보, 숨은 원 찾기, 숫자 퀴즈, 하나인 것 찾기 |
 | 투랑 대화하기 | `numberblocks/two-chat/` | 주황 블록 투와 이야기, 끝말잇기, 가위바위보, 숨은 투 찾기, 숫자 퀴즈, 둘인 것 찾기 |
+| 90과 대화하기 | `numberblocks/ninety-chat/` | 마술사 90과 이야기, 숫자 마술(마음속 수 맞히기), 주머니 마술, 끝말잇기, 가위바위보, 숨은 90 찾기, 10씩 뛰어 세기가 나오는 숫자 퀴즈 |
 
 - 모음 아이콘과 첫 화면 그림: `tools/numberblocks/make_icons.py`가 `tools/numberblocks/numberblocks.jpg`로 만들어요.
 
@@ -140,6 +141,19 @@
 - 끝말잇기 낱말은 원과 같이 `tools/numberblocks/one-chat/words.txt`에서 `python3 tools/numberblocks/one-chat/build_words.py`로 `numberblocks/one-chat/words.js`와 `numberblocks/two-chat/words.js`를 함께 만들어요.
 - 목소리: 기기의 한국어 목소리 중 남자 목소리를 찾아 써요. 없으면 기본 목소리를 낮게(pitch 0.7) 내려요. 🔊 소리를 켜면 보이는 🎙 목소리 버튼으로 다른 목소리를 들어 보고 고를 수 있어요(그 기기에 저장, `two-voice`).
 - `tools/numberblocks/two-chat/make_icons.py`: `tools/numberblocks/two-chat/two.jpg`(투 그림)의 바둑판 배경을 흰색으로 바꿔서 `numberblocks/two-chat/icons/` 아이콘을 만들어요.
+
+### 90과 대화하기 (`numberblocks/ninety-chat/`)
+
+원·투와 같은 방식으로 만든 넘버블럭스 90 앱이에요. 90은 넘버블럭스 이야기에서 마술을 잘하는 회색 블록 90개(10줄씩 9줄) 친구예요. AI 없이 정해 둔 말과 놀이로만 대답하고, 넘버블럭스 모음에서 고르거나 `…/class-quiz/numberblocks/ninety-chat/` 주소에서 "90과 대화하기" 앱으로 따로 설치할 수도 있어요.
+
+- 90의 말투와 이야기: "수리수리 마수리, 얍!", 마술 극장 집, 텐 아홉 명이 모이면 90. 친구 소개도 90의 눈으로 해요(쓰리 30명, 파이브 18명이면 90).
+- 90만의 놀이
+  - 숫자 마술: 1~10 중 수를 마음속으로 생각하게 하고 "두 번 더하기 → 짝수 더하기 → 반으로 나누기 → 처음 수 빼기"를 시킨 뒤 남은 수를 맞혀요. 맞히면 비밀(처음 수가 사라지는 까닭)도 알려 줘요.
+  - 주머니 마술: "주머니에 뭐 있어?"라고 물으면 토끼, 꽃다발, 무지개 손수건 등이 나와요.
+  - 숫자 퀴즈에 10씩 뛰어 세기(10, 20, 30, … 그다음은?) 문제가 섞여 나와요.
+- 위로, 일상 대화, 끝말잇기(같은 낱말 약 3,000개, 져 주기·낱말 가르쳐 주기), 가위바위보, 숨은 90 찾기는 원·투와 같아요.
+- 90의 말과 놀이는 `numberblocks/ninety-chat/brain.js`, 화면은 `numberblocks/ninety-chat/index.html`이에요. 놀이 짜임은 원·투와 같아서, 한쪽을 고치면 다른 쪽도 같이 고쳐야 해요.
+- `tools/numberblocks/ninety-chat/make_icons.py`: `tools/numberblocks/ninety-chat/ninety.jpg`(90 그림)로 `numberblocks/ninety-chat/icons/` 아이콘을 만들어요.
 
 ## 엔더마이트와 대화하기 (`endermite-chat/`, 따로 있는 앱)
 
