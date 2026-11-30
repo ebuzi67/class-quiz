@@ -35,10 +35,21 @@ const referenceRows = [
 const DIVISION_ORDER: DivisionId[] = ["class", "home", "shared"];
 const STAFF_COUNT = STAFF.length;
 
+/** 첨부 레퍼런스 안내 (파일 이름 · 링크) */
+function attachBlock(files: string[], links: string[]) {
+  if (!files.length && !links.length) return "";
+  const lines = ["", "첨부 레퍼런스"];
+  if (files.length) lines.push(`- 파일 ${files.length}개 (이 대화에 같이 올렸어): ${files.map((f, i) => `${i + 1}) ${f}`).join("  ")}`);
+  for (const link of links) lines.push(`- 링크: ${link}`);
+  lines.push("- 레퍼런스의 분위기·구성·내용을 참고하되 그대로 베끼지 말고, 내 요청에 맞게 새로 만들어줘.");
+  if (files.length) lines.push("- 첨부 파일이 안 보이면 만들기 전에 먼저 알려줘.");
+  return lines.join("\n");
+}
+
 /** 요청문의 {요청}, {수학관리표}, {팀}, {날짜} 같은 자리를 채운다 */
-function fillOrder(template: string, request: string, team: string) {
+function fillOrder(template: string, request: string, team: string, files: string[] = [], links: string[] = []) {
   const refs = REFERENCES as Record<string, { name: string; href: string }>;
-  return (template + "\n" + ORDER_FOOTER).replace(/\{([^}]+)\}/g, (all, key: string) => {
+  return (template + attachBlock(files, links) + "\n" + ORDER_FOOTER).replace(/\{([^}]+)\}/g, (all, key: string) => {
     if (key === "요청") return request.trim() || "(여기에 요청 내용을 적어주세요)";
     if (key === "팀") return team;
     if (key === "날짜") return todayText();
@@ -80,6 +91,33 @@ function routeCommand(text: string): Route {
   }
   return { kind: "order", deptId: best };
 }
+
+/** 파일 크기를 읽기 쉽게 */
+function sizeText(bytes: number) {
+  if (bytes < 1024) return `${bytes}B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
+}
+
+/** 이미지를 클립보드에 복사 → Claude 대화창에 Ctrl+V로 붙여넣기 */
+async function copyImage(file: File) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) return false;
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 첨부한 레퍼런스 파일 (내용은 이 창 안에만 있고 어디에도 보내지 않아요) */
+type Attached = { id: string; file: File; url: string | null };
 
 function todayText() {
   const d = new Date();
@@ -555,6 +593,45 @@ function OrderModal({
   const [copied, setCopied] = useState(false);
   /** 이 창에서 남긴 기록 (다시 복사하면 같은 기록을 고쳐요) */
   const [recordId, setRecordId] = useState<string | null>(null);
+  const [files, setFiles] = useState<Attached[]>([]);
+  const [links, setLinks] = useState<string[]>([]);
+  const [linkDraft, setLinkDraft] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  // 창을 닫으면 미리보기 주소를 정리해요
+  useEffect(() => () => filesRef.current.forEach((f) => f.url && URL.revokeObjectURL(f.url)), []);
+
+  const addFiles = (list: FileList | File[] | null) => {
+    if (!list) return;
+    const next = Array.from(list).map((file) => ({
+      id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 6)}`,
+      file,
+      url: file.type.startsWith("image/") ? URL.createObjectURL(file) : null,
+    }));
+    setFiles((prev) => [...prev, ...next]);
+    setCopied(false);
+  };
+  const removeFile = (id: string) => {
+    setFiles((prev) => {
+      const gone = prev.find((f) => f.id === id);
+      if (gone?.url) URL.revokeObjectURL(gone.url);
+      return prev.filter((f) => f.id !== id);
+    });
+    setCopied(false);
+  };
+  const addLink = () => {
+    const value = linkDraft.trim();
+    if (!value) return;
+    if (!/^https?:\/\//i.test(value)) {
+      onToast("링크는 https:// 로 시작하는 주소를 넣어주세요");
+      return;
+    }
+    setLinks((prev) => (prev.includes(value) ? prev : [...prev, value]));
+    setLinkDraft("");
+    setCopied(false);
+  };
   const dept = teamId ? DEPT_BY_ID[teamId] : null;
   const lead = teamId ? DEPT_LEAD[teamId] : null;
 
@@ -592,19 +669,23 @@ function OrderModal({
       </div>
     );
   }
-  const prompt = fillOrder(dept.order, request, dept.name);
+  const fileNames = files.map((f) => f.file.name);
+  const prompt = fillOrder(dept.order, request, dept.name, fileNames, links);
+  const attachments = [...fileNames, ...links];
 
   const copy = async () => {
     const ok = await copyText(prompt);
     setCopied(ok);
     if (ok) {
-      if (recordId) records.update(recordId, { deptId: dept.id, request: request.trim() || "(할 일 내용 없음)" });
-      else setRecordId(records.add(dept.id, request));
+      if (recordId) records.update(recordId, { deptId: dept.id, request: request.trim() || "(할 일 내용 없음)", attachments });
+      else setRecordId(records.add(dept.id, request, attachments));
     }
     onToast(
-      ok
-        ? "요청문을 복사했고 업무 기록에 남겼어요. 프로젝트에 붙여넣으세요"
-        : "복사가 안 됐어요. 아래 글을 직접 선택해서 복사해주세요",
+      !ok
+        ? "복사가 안 됐어요. 아래 글을 직접 선택해서 복사해주세요"
+        : files.length
+          ? `요청문을 복사했어요. Claude 대화에 붙여넣고 첨부 파일 ${files.length}개도 같이 올려주세요`
+          : "요청문을 복사했고 업무 기록에 남겼어요. 프로젝트에 붙여넣으세요",
     );
   };
 
@@ -616,7 +697,23 @@ function OrderModal({
         role="dialog"
         aria-modal="true"
         aria-label={`${dept.name}에게 일 시키기`}
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes("Files")) {
+            event.preventDefault();
+            setDragging(true);
+          }
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false);
+        }}
+        onDrop={(event) => {
+          if (!event.dataTransfer.files.length) return;
+          event.preventDefault();
+          setDragging(false);
+          addFiles(event.dataTransfer.files);
+        }}
       >
+        {dragging ? <div className="drop-cover">여기에 놓으면 레퍼런스로 첨부돼요</div> : null}
         <div className="win-bar">
           <span>🧾 work_order.exe — {dept.name}</span>
           <button className="window-close" onClick={onClose}>
@@ -673,6 +770,93 @@ function OrderModal({
             rows={3}
             autoFocus
           />
+          <div className="attach-box">
+            <div className="attach-head">
+              <span className="tiny-label">레퍼런스 첨부 (선택)</span>
+              <button className="tb-btn" onClick={() => fileRef.current?.click()}>
+                📎 파일 첨부
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                hidden
+                accept="image/*,.pdf,.ppt,.pptx,.doc,.docx,.hwp,.hwpx,.xls,.xlsx,.csv,.txt,.md,.zip"
+                onChange={(event) => {
+                  addFiles(event.target.files);
+                  event.target.value = "";
+                }}
+              />
+              <span className="attach-hint">또는 파일을 이 창에 끌어다 놓기</span>
+            </div>
+            <div className="attach-link">
+              <input
+                value={linkDraft}
+                onChange={(event) => setLinkDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    addLink();
+                  }
+                }}
+                placeholder="참고할 링크 (https://...) 붙여넣고 Enter"
+                aria-label="레퍼런스 링크"
+              />
+              <button className="tb-btn" onClick={addLink}>
+                🔗 링크 추가
+              </button>
+            </div>
+            {files.length || links.length ? (
+              <ul className="attach-list">
+                {files.map((f) => (
+                  <li key={f.id}>
+                    {f.url ? <img src={f.url} alt="" /> : <span className="attach-icon">📄</span>}
+                    <span className="attach-name" title={f.file.name}>
+                      {f.file.name}
+                      <small>{sizeText(f.file.size)}</small>
+                    </span>
+                    {f.url ? (
+                      <button
+                        className="text-button"
+                        onClick={async () =>
+                          onToast((await copyImage(f.file)) ? "이미지를 복사했어요. Claude 대화창에 Ctrl+V로 붙여넣으세요" : "이 브라우저에서는 이미지 복사가 안 돼요. 📎로 직접 올려주세요")
+                        }
+                      >
+                        이미지 복사
+                      </button>
+                    ) : null}
+                    <button className="attach-x" onClick={() => removeFile(f.id)} aria-label={`${f.file.name} 빼기`}>
+                      ✕
+                    </button>
+                  </li>
+                ))}
+                {links.map((link) => (
+                  <li key={link}>
+                    <span className="attach-icon">🔗</span>
+                    <span className="attach-name" title={link}>
+                      {link}
+                    </span>
+                    <button
+                      className="attach-x"
+                      onClick={() => {
+                        setLinks((prev) => prev.filter((l) => l !== link));
+                        setCopied(false);
+                      }}
+                      aria-label="링크 빼기"
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {files.length ? (
+              <p className="attach-note">
+                ⚠️ 파일은 요청문에 이름만 들어가요. Claude 대화창에 요청문을 붙여넣은 뒤 <b>📎(파일 추가)로 같은 파일을 올려주세요.</b>
+                이미지는 “이미지 복사” 후 대화창에 Ctrl+V로 붙여넣어도 돼요.
+              </p>
+            ) : null}
+          </div>
           <span className="tiny-label">Claude에 보낼 요청문 (미리보기)</span>
           <pre className="order-preview">{prompt}</pre>
           <div className="profile-actions">
@@ -686,7 +870,7 @@ function OrderModal({
               닫기
             </button>
           </div>
-          <p className="order-tip">① 할 일 적기 → ② 요청문 복사 → ③ 프로젝트 열어서 새 대화에 붙여넣기. 결과물은 그 프로젝트에 [{dept.name}] 제목으로 모여요. 복사하면 업무 기록에 자동으로 남아요. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
+          <p className="order-tip">① 할 일 적기 (레퍼런스가 있으면 첨부) → ② 요청문 복사 → ③ 프로젝트 열어서 새 대화에 붙여넣기 (첨부 파일도 같이 올리기). 결과물은 그 프로젝트에 [{dept.name}] 제목으로 모여요. 복사하면 업무 기록에 자동으로 남아요. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
         </div>
       </section>
     </div>
@@ -962,7 +1146,8 @@ function RecordRow({ record, records, compact = false }: { record: WorkRecord; r
       <span className={`rec-team div-${dept?.division ?? "shared"}`}>
         {dept ? `${dept.icon} ${dept.name}` : record.deptId}
       </span>
-      <p className="rec-req" title={record.request}>
+      <p className="rec-req" title={record.request + (record.attachments?.length ? `\n첨부: ${record.attachments.join(", ")}` : "")}>
+        {record.attachments?.length ? <span className="rec-attach">📎{record.attachments.length}</span> : null}
         {record.request}
       </p>
       <button

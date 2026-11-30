@@ -20,6 +20,8 @@ export type WorkRecord = {
   link: string;
   /** 짧은 메모 */
   note: string;
+  /** 첨부한 레퍼런스 (파일 이름 · 링크) — 파일 내용은 저장하지 않아요 */
+  attachments?: string[];
 };
 
 const KEY = "ai-office-records-v1";
@@ -76,7 +78,7 @@ export type RecordsApi = {
   list: WorkRecord[];
   /** 저장이 안 되는 환경(사생활 보호 창 등)이면 false */
   saved: boolean;
-  add: (deptId: string, request: string) => string;
+  add: (deptId: string, request: string, attachments?: string[]) => string;
   update: (id: string, patch: Partial<WorkRecord>) => void;
   remove: (id: string) => void;
   /** 불러오기: 같은 id는 덮어쓰고 새 기록은 더해요. 더해진 개수를 돌려줘요 */
@@ -106,7 +108,7 @@ export function useRecords(): RecordsApi {
   }, []);
 
   const add = useCallback(
-    (deptId: string, request: string) => {
+    (deptId: string, request: string, attachments: string[] = []) => {
       const id = newId();
       const record: WorkRecord = {
         id,
@@ -116,6 +118,7 @@ export function useRecords(): RecordsApi {
         status: "진행 중",
         link: "",
         note: "",
+        attachments,
       };
       commit((prev) => [record, ...prev]);
       return id;
