@@ -6,6 +6,7 @@ import { giftSvg } from './giftArt.js';
 import { sealSvg, paperStyle } from './patterns.js';
 import { sfx } from '../sound/sfx.js';
 import { sparkle } from './countdown.js';
+import { speak, canSpeak } from '../sound/speech.js';
 
 const byId = (list, id) => list.find((x) => x.id === id) || list[0];
 
@@ -69,8 +70,10 @@ export class GiftViewer {
         kids.push(h('div.gv-letter', {},
           h('div.gv-from', {}, this.mode() === 'manito' && L.from !== 'teacher' ? ['나의 마니또는 ', h('b', {}, from), '!'] : ['보낸 친구: ', h('b', {}, from)]),
           h('div.letter-card', { style: { ...paperStyle(paper), fontFamily: font.css } },
-            L.text || '(편지 없이 마음만 담았어요)',
+            L.text || (L.drawing ? '' : '(편지 없이 마음만 담았어요)'),
+            L.drawing ? h('img.drawing-img', { src: L.drawing, alt: '그림 편지' }) : null,
             h('div.from', {}, `— ${from}`),
+            canSpeak() && L.text ? h('button.pill.read-letter', { onclick: () => speak(`${L.text}. ${from}가`) }, '🔊 읽어 주기') : null,
             L.seal && L.seal !== 'none' ? h('span.seal-on', { html: sealSvg(L.seal, 36) }) : null)));
       } else {
         kids.push(h('div.gv-letter', {}, h('div.letter-card', { style: { background: '#FBF6EC' } }, '이 선물의 편지는 선생님이 확인하고 있어요. 조금만 기다려 주세요!')));

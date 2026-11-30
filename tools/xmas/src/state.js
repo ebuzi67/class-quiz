@@ -9,7 +9,7 @@ const defaults = () => ({
   settings: { sound: false, light: false, easy: false, speech: false },
   guideSeen: false,
   // 쓰던 포장·편지(네트워크가 끊겨도 날아가지 않게 기기에 저장)
-  draft: { wrap: 'red', ribbon: 'cream', paper: 'plain', font: 'hand', seal: 'heart', to: '', text: '' },
+  draft: { wrap: 'red', ribbon: 'cream', paper: 'plain', font: 'hand', seal: 'heart', to: '', text: '', drawing: '' },
   sent: [],                   // 보낸 선물 (마일스톤 5에서 서버로 가요)
 });
 
@@ -72,7 +72,7 @@ export function makeGift() {
     id: `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     items: [...state.basket],
     wrap: d.wrap, ribbon: d.ribbon, paper: d.paper, font: d.font, seal: d.seal,
-    to: d.to, text: d.text.trim(), at: Date.now(),
+    to: d.to, text: d.text.trim(), drawing: d.drawing || '', at: Date.now(),
   };
 }
 
@@ -80,6 +80,6 @@ export function makeGift() {
 export function commitSent(gift) {
   state.sent.push(gift);
   state.basket = [];
-  state.draft = { ...state.draft, to: '', text: '' };
+  state.draft = { ...state.draft, to: '', text: '', drawing: '' };
   save();
 }

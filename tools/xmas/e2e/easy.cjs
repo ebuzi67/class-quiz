@@ -1,0 +1,121 @@
+// 마일스톤 8 점검: 1학년 학급(쉬운 모드) → 문장 칩만으로 편지 → 비속어 막기 → 선생님 단어 더하기 → 그림 편지 → 선생님 확인 → 열어서 보기
+const { chromium } = require('playwright');
+(async () => {
+  const [base, outDir, extraArg = ''] = process.argv.slice(2);
+  const extra = process.env.REAL ? '&real=1' : (extraArg || '&practice=1');
+  const separate = !!process.env.REAL || extra.includes('emu');
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const pageFor = async () => (separate ? (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage() : ctx.newPage());
+  const errors = [];
+  const ok = (c, m) => console.log(c ? 'OK ' : 'FAIL', m);
+  const watch = (p, tag) => { p.on('pageerror', (e) => errors.push(`${tag}: ${e}`)); p.on('dialog', (d) => d.accept(d.type() === 'prompt' ? p._code : undefined)); };
+
+  const t = await pageFor(); watch(t, '선생님');
+  await t.goto(base + 'teacher.html?' + extra.slice(1));
+  await t.evaluate(() => localStorage.removeItem('xmas-teacher'));
+  await t.reload();
+  await t.fill('input[name=name]', '1학년 3반');
+  await t.selectOption('select[name=grade]', '1');
+  await t.fill('input[name=pin]', '246810');
+  await t.fill('textarea[name=roster]', '하늘\n바다\n별님');
+  await t.check('input[name=mode][value=choose]');
+  await t.click('text=학급 만들기 >> nth=-1');
+  await t.waitForSelector('.big-code', { timeout: 15000 });
+  t._code = (await t.textContent('.code-box .big-code')).trim();
+  ok(!!(await t.waitForSelector('[aria-label="쉬운 모드"][aria-checked="true"]', { timeout: 15000 }).catch(() => null)), '1학년 학급은 쉬운 모드가 켜져요');
+
+  const p = await pageFor(); watch(p, '학생');
+  await p.goto(`${base}?c=${t._code}&quality=low${extra}`);
+  await p.waitForSelector('.name-btn', { timeout: 20000 });
+  await p.click('.name-btn >> text=하늘');
+  await p.click('text=네, 맞아요');
+  await p.click('text=마을로 들어가기');
+  await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => document.documentElement.dataset.easy === '1'), '학생 화면도 쉬운 모드(글씨·버튼 크게)');
+  const tap = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tap').trim());
+  ok(tap === '56px', '터치 크기 56px: ' + tap);
+  ok(!(await p.evaluate(() => 'speechSynthesis' in window)) || await p.isVisible('.sheet.open >> text=소리로 듣기'), '안내 카드에 🔊 소리로 듣기');
+  await p.click('text=시작하기').catch(() => {});
+  await p.evaluate(() => { window.__xmas.state.basket = ['cake']; });
+  await p.evaluate(() => window.__xmas.enterPost());
+  await p.waitForSelector('.sheet.post.open', { timeout: 10000 });
+  await p.click('.sheet.post .cta >> text=다음 · 편지 쓰기');
+  ok(await p.isVisible('.chips-box'), '쉬운 모드: 문장 칩이 바로 보여요');
+  await p.click('.friend-btn:has-text("바다")');
+  // 칩만 눌러서 편지 완성
+  await p.click('.chip >> text=○○아, 안녕!');
+  await p.click('.chip >> text=같이 놀아서 즐거웠어.');
+  await p.click('.chip >> text=너는 그림을 잘 그려.');
+  await p.click('.chip >> text=2학기에도 친하게 지내자.');
+  const text = await p.inputValue('[aria-label="편지 내용"]');
+  ok(text === '바다야, 안녕! 같이 놀아서 즐거웠어. 너는 그림을 잘 그려. 2학기에도 친하게 지내자.', '칩으로 만든 편지: ' + text);
+  await p.click('text=↩ 한 문장 지우기');
+  ok(!(await p.inputValue('[aria-label="편지 내용"]')).includes('2학기'), '한 문장 지우기');
+  await p.click('.chip >> text=2학기에도 친하게 지내자.');
+  await p.screenshot({ path: `${outDir}/m8-chips.png` });
+  // 비속어
+  await p.fill('[aria-label="편지 내용"]', text + ' 바 보');
+  ok(await p.isVisible('.bad-warn:not(.hidden)'), '비속어 경고(띄어 써도): ' + await p.textContent('.bad-warn'));
+  await p.click('.sheet.post .cta >> text=다음 · 확인하기');
+  ok(await p.isVisible('.sheet.post >> text=편지 한 장'), '비속어가 있으면 다음으로 못 가요');
+  await p.screenshot({ path: `${outDir}/m8-bad.png` });
+  // 선생님이 단어 더하기 → 학생 화면에 바로 적용
+  await t.fill('[aria-label="더할 비속어"]', '메롱');
+  await t.click('text=단어 저장');
+  await p.waitForTimeout(1500);
+  await p.fill('[aria-label="편지 내용"]', text + ' 메롱');
+  ok(await p.isVisible('.bad-warn:not(.hidden)'), '선생님이 더한 단어(메롱)도 막아요');
+  await p.fill('[aria-label="편지 내용"]', text);
+  ok(await p.isHidden('.bad-warn'), '고운 말로 바꾸면 경고가 사라져요');
+  // 그림 편지
+  await p.click('text=🖍 그림 편지');
+  const box = await p.locator('.drawpad').boundingBox();
+  await p.mouse.move(box.x + 40, box.y + 40); await p.mouse.down();
+  for (let i = 0; i < 12; i++) await p.mouse.move(box.x + 40 + i * 20, box.y + 40 + Math.sin(i) * 40);
+  await p.mouse.up();
+  await p.click('[aria-label="펜 색"] >> nth=1');
+  await p.mouse.move(box.x + 60, box.y + 150); await p.mouse.down(); await p.mouse.move(box.x + 300, box.y + 150, { steps: 8 }); await p.mouse.up();
+  await p.waitForTimeout(400);
+  const dlen = await p.evaluate(() => window.__xmas.state.draft.drawing.length);
+  ok(dlen > 1000 && dlen < 60000, `그림이 저장돼요 (${dlen}자)`);
+  await p.screenshot({ path: `${outDir}/m8-drawing.png` });
+  await p.click('.sheet.post .cta >> text=다음 · 확인하기');
+  ok(await p.isVisible('.letter-card .drawing-img'), '확인 단계에 그림이 보여요');
+  await p.click('.sheet.post .cta >> text=우체통에 넣기');
+  await p.waitForSelector('.sheet.post >> text=선물을 보냈어요', { timeout: 15000 });
+  await p.click('text=마을로 돌아가기');
+  // 선생님 편지 확인: 그림
+  await t.waitForSelector('.letter-row .lr-drawing', { timeout: 10000 });
+  ok(true, '선생님 편지 확인에 그림 편지가 보여요');
+  await t.screenshot({ path: `${outDir}/m8-teacher.png`, fullPage: true });
+  // 받는 친구가 열어 보기
+  const q = await pageFor(); watch(q, '바다');
+  await q.goto(`${base}?c=${t._code}&quality=low${extra}`);
+  await q.waitForSelector('.name-btn', { timeout: 20000 });
+  await q.click('.name-btn >> text=바다');
+  await q.click('text=네, 맞아요');
+  await q.click('text=마을로 들어가기');
+  await q.waitForTimeout(1500);
+  await q.click('text=시작하기').catch(() => {});
+  await t.click('.t-card >> text=🎁 선물 열기');
+  await t.click('.ow-card >> text=그래도 지금 열기');
+  await q.waitForSelector('.sock:not(.hidden)', { timeout: 20000 });
+  await q.waitForTimeout(2000);
+  await q.click('.sock');
+  await q.waitForSelector('.gv-hint', { timeout: 10000 });
+  await q.mouse.click(640, 420);
+  await q.waitForSelector('.gv-letter .drawing-img', { timeout: 10000 });
+  ok((await q.textContent('.gv-letter')).includes('너는 그림을 잘 그려'), '받은 편지에 글과 그림이 함께 보여요');
+  ok(await q.isVisible('.read-letter') || !(await q.evaluate(() => 'speechSynthesis' in window)), '🔊 읽어 주기 버튼');
+  await q.waitForTimeout(1000);
+  await q.screenshot({ path: `${outDir}/m8-open.png` });
+  // 쉬운 모드 끄기 → 학생 화면 바로 반영
+  await t.click('[aria-label="쉬운 모드"]');
+  await q.waitForTimeout(1500);
+  ok(await q.evaluate(() => document.documentElement.dataset.easy === '0'), '선생님이 쉬운 모드를 끄면 학생 화면도 바뀌어요');
+  await t.click('text=🗑 학급 데이터 지우기');
+  await t.waitForSelector('input[name=name]', { timeout: 10000 });
+  console.log(errors.length ? 'ERR\n' + errors.join('\n') : '오류 없음');
+  await browser.close();
+})();

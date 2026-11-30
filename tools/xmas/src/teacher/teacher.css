@@ -72,3 +72,5 @@ body.teacher { overflow: auto; background: radial-gradient(ellipse at top, #2630
 .modal-back { position: fixed; inset: 0; z-index: 70; background: rgba(18, 24, 49, .6); display: grid; place-items: center; padding: 16px; }
 .modal { width: min(460px, 100%); }
 .modal textarea { min-height: 110px; }
+
+.lr-drawing { display: block; max-width: 240px; width: 100%; margin-top: 6px; border: 1px solid var(--cream-line); border-radius: 8px; }
