@@ -93,3 +93,16 @@ describe('직접 선택 보호 장치', () => {
     expect(helpers).toEqual(['s02', 's05']);
   });
 });
+
+describe('몰림 막기', () => {
+  it('못 받은 친구가 여럿이면 학생마다 맨 위 친구가 달라요', () => {
+    const friends = ids(20).map((sid) => ({ sid, name: sid }));
+    const tops = new Set(ids(20).map((me) => sortChooseList(friends.filter((f) => f.sid !== me), { seed: me })[0].sid));
+    expect(tops.size).toBeGreaterThan(8);
+  });
+  it('섞어도 순위(⭐ → 받은 수 적은 순 → 막힌 친구)는 그대로', () => {
+    const friends = ids(6).map((sid) => ({ sid, name: sid }));
+    const list = sortChooseList(friends, { recv: { s01: 3, s02: 1, s03: 2 }, cap: 3, seed: 's09' });
+    expect(list.map((f) => f.n)).toEqual([0, 0, 0, 1, 2, 3]);
+  });
+});
