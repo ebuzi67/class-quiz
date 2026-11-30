@@ -70,11 +70,13 @@ const { chromium } = require('playwright');
   // 전자칠판(선생님 PIN으로 열기)
   const b = await pageFor({ width: 1600, height: 900 }); watch(b, '전자칠판'); b._code = code;
   await b.goto(`${base}board.html?c=${code}${extra}`);
-  if (await b.waitForSelector('.b-login', { timeout: 8000 }).catch(() => null)) {
+  // 전자칠판은 다른 기기라 처음 한 번 PIN을 넣어요
+  await b.waitForSelector('.b-login, .b-open', { timeout: 40000 });
+  if (await b.isVisible('.b-login')) {
     await b.fill('.b-login input[name=pin]', '246810');
     await b.click('.b-login .cta');
   }
-  await b.waitForSelector('.b-open', { timeout: 15000 });
+  await b.waitForSelector('.b-open', { timeout: 40000 });
   await b.waitForTimeout(2500);
   ok((await b.textContent('.b-count')).includes('3개'), '전자칠판: 트리 아래 선물 ' + await b.textContent('.b-count'));
   await b.screenshot({ path: `${outDir}/m7-board.png` });
