@@ -81,7 +81,7 @@ export class KeyWalk {
         e.preventDefault(); // 화면이 스크롤되지 않게
       } else if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') && !e.repeat) {
         // 버튼에 포커스가 있으면 브라우저가 그 버튼을 눌러 줘요(두 번 눌리지 않게)
-        if (typing || e.target?.closest?.('button, a, [role=button]') || !canMove()) return;
+        if (typing || (e.target?.closest?.('button, a, [role=button]') && e.target.offsetParent !== null)) return; // 누를 수 있는지는 onAction이 판단해요
         e.preventDefault();
         onAction?.();
       }

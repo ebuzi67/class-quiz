@@ -96,6 +96,7 @@ await t('선생님이 선물 열기 → 받는 사람이 편지를 읽어요', a
   await assertSucceeds(set(ref(T, `${C}/meta/phase`), 'opened'));
   await assertSucceeds(get(ref(B, `${C}/letters/g1`)));
 });
+await t('선물 열기가 시작되면 학생은 새 선물을 못 보내요', () => assertFails(giftBy(A, 'late1', 's01', 's03', { slot: 3 })));
 await t('선생님이 숨긴 편지는 받는 사람도 못 읽어요', async () => {
   await assertSucceeds(set(ref(T, `${C}/gifts/g1/hidden`), true));
   await assertFails(get(ref(B, `${C}/letters/g1`)));
