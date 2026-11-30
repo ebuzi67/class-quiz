@@ -34,7 +34,7 @@ export class Others {
       let o = this.map.get(sid);
       if (!o) {
         const look = this.looks[sid] || { hat: '#9AA6C8', scarf: '#2F5DA8' };
-        const s = new Snowman({ name: this.roster[sid]?.name || '친구', hat: look.hat, scarf: look.scarf, shadow: this.shadows });
+        const s = new Snowman({ name: this.roster[sid]?.name || '친구', hat: look.hat, scarf: look.scarf, shadow: this.shadows, friend: true });
         s.setPosition(p.x, p.z);
         s.heading = p.r || 0;
         this.scene.add(s.group);

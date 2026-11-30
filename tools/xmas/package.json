@@ -12,7 +12,8 @@
     "publish-site": "npm test && npm run rules && npm run build && node scripts/publish.mjs",
     "rules": "node scripts/make-rules.mjs",
     "test-rules": "npm run rules && npx -y firebase-tools@13.29.1 emulators:exec --only database --project xmas-rules-test \"node e2e/rules.mjs\"",
-    "emulators": "npx -y firebase-tools@13.29.1 emulators:start --only auth,database --project demo-xmas"
+    "emulators": "npx -y firebase-tools@13.29.1 emulators:start --only auth,database --project demo-xmas",
+    "bots": "node e2e/bots.cjs http://localhost:5173/"
   },
   "dependencies": {
     "firebase": "^10.14.1",

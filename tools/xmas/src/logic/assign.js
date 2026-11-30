@@ -87,7 +87,14 @@ export function insertIntoCircle(assign, y, sent = new Set(), rand = defaultRand
  * - 내가 이미 보낸 친구도 고를 수 없어요
  * - 선생님이 "채워주기"로 추천한 친구는 가장 위
  */
-export function sortChooseList(friends, { recv = {}, cap = 3, mySentTo = new Set(), nudge = null } = {}) {
+// 같은 순위끼리는 학생마다 다른 순서로 섞어요(seed = 내 sid). 모두가 같은 친구에게 몰리지 않게.
+function tieHash(seed, sid) {
+  let h = 2166136261;
+  for (const ch of `${seed}|${sid}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+export function sortChooseList(friends, { recv = {}, cap = 3, mySentTo = new Set(), nudge = null, seed = '' } = {}) {
   return friends
     .map((f) => {
       const n = recv[f.sid] || 0;
@@ -96,7 +103,7 @@ export function sortChooseList(friends, { recv = {}, cap = 3, mySentTo = new Set
     })
     .sort((a, b) => {
       const rank = (x) => (x.status === 'sent' || x.status === 'full' ? 3 : x.nudged ? 0 : x.status === 'none' ? 1 : 2);
-      return rank(a) - rank(b) || a.n - b.n || a.sid.localeCompare(b.sid);
+      return rank(a) - rank(b) || a.n - b.n || (seed ? tieHash(seed, a.sid) - tieHash(seed, b.sid) : 0) || a.sid.localeCompare(b.sid);
     });
 }
 
