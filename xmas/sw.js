@@ -1,20 +1,20 @@
 // 우리 반 눈꽃마을 오프라인 지원 (빌드할 때 자동으로 만들어져요. tools/xmas/vite.config.js)
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 실시간 데이터(Firebase)는 다른 주소라서 여기서 맡지 않아요.
-const CACHE = "xmas-0f8b0c63";
+const CACHE = "xmas-29be224e";
 const FILES = [
   "./",
   "./index.html",
   "./teacher.html",
   "./board.html",
   "./assets/board-Bk7hy3iD.css",
-  "./assets/main-x6_T7yea.css",
+  "./assets/main-BgDVQDDY.css",
   "./assets/giftArt-CxqBCL8l.css",
   "./assets/teacher-D0_IDetb.css",
   "./assets/gifts-BShUj6jx.css",
   "./assets/three-DncSuR-q.js",
   "./assets/board-nPe-jTRw.js",
-  "./assets/main-BGsRk8Tl.js",
+  "./assets/main-1yb9zxgA.js",
   "./assets/giftArt-CYyLA4l_.js",
   "./assets/teacher-svQcy_nV.js",
   "./assets/openwarn-Cic_OOyy.js",
