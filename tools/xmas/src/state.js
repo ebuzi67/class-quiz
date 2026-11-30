@@ -65,18 +65,21 @@ export function saveDraft(patch, { now = false } = {}) {
   else draftTimer = setTimeout(save, 400);
 }
 
-/** 선물 보내기: 바구니를 비우고 보낸 목록에 넣어요 */
-export function sendGift() {
+/** 지금 고른 포장·편지로 보낼 선물을 만들어요 (아직 보내지는 않아요) */
+export function makeGift() {
   const d = state.draft;
-  const gift = {
+  return {
     id: `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     items: [...state.basket],
     wrap: d.wrap, ribbon: d.ribbon, paper: d.paper, font: d.font, seal: d.seal,
-    to: d.to.trim(), text: d.text.trim(), at: Date.now(),
+    to: d.to, text: d.text.trim(), at: Date.now(),
   };
+}
+
+/** 보내기에 성공했을 때: 바구니와 편지 글을 비우고 보낸 목록에 넣어요 */
+export function commitSent(gift) {
   state.sent.push(gift);
   state.basket = [];
   state.draft = { ...state.draft, to: '', text: '' };
   save();
-  return gift;
 }

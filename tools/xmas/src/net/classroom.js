@@ -99,16 +99,70 @@ export function setPresence(db, code, sid, p) {
   return db.set(`${cls(code)}/presence/${sid}`, { ...p, t: db.serverTime() });
 }
 
-/** 선물 보내기: 트리 아래 상자(gifts)와 편지(letters)를 한 번에 써요 */
-export async function sendGift(db, code, sid, g) {
+/**
+ * 선물 보내기: 트리 아래 상자(gifts) + 편지(letters) + 내 보낸 칸(sentBy/나/칸) + 받은 수(recv)+1 을 한 번에 써요.
+ * 두 학생이 동시에 같은 친구에게 보내면 한 명은 거절돼요 → 새 숫자를 읽어서 다시 시도해요.
+ * 돌려주는 값: { ok, gid, reason }  reason: 'full'(상한) | 'nomore'(더 못 보냄) | 'error'
+ */
+export async function sendGift(db, code, sid, g, { tries = 4 } = {}) {
+  const c = cls(code);
+  for (let i = 0; i < tries; i++) {
+    const [meta, mine, recvNow] = await Promise.all([db.get(`${c}/meta`), db.get(`${c}/sentBy/${sid}`), db.get(`${c}/recv/${g.to}`)]);
+    const max = meta?.mode === 'choose' ? meta.sendMax || 1 : 1;
+    const used = Object.keys(mine || {});
+    const slot = [1, 2, 3].find((k) => k <= max && !used.includes(String(k)));
+    if (!slot) return { ok: false, reason: 'nomore' };
+    const n = (recvNow || 0) + 1;
+    if (meta?.mode === 'choose' && n > (meta.cap || 3)) return { ok: false, reason: 'full' };
+    const gid = db.newKey();
+    try {
+      await db.update('', {
+        [`${c}/gifts/${gid}`]: { to: g.to, wrap: g.wrap, ribbon: g.ribbon, n: g.items.length, at: db.serverTime(), slot },
+        [`${c}/letters/${gid}`]: { from: sid, items: g.items, paper: g.paper, font: g.font, seal: g.seal, text: g.text || '' },
+        [`${c}/sentBy/${sid}/${slot}`]: gid,
+        [`${c}/recv/${g.to}`]: n,
+      });
+      return { ok: true, gid };
+    } catch (e) {
+      console.warn('보내기 다시 시도', i + 1, e?.message || e);
+      await new Promise((r) => setTimeout(r, 200 + Math.random() * 400));
+    }
+  }
+  return { ok: false, reason: 'error' };
+}
+
+// ── 선생님 기능 (보안 규칙에서 선생님 기기만 쓸 수 있어요)
+
+/** 짝 정하기(무작위·마니또): { 주는 sid: 받는 sid } 를 통째로 써요 */
+export function writeAssign(db, code, assign) {
+  return db.set(`${cls(code)}/assign`, Object.keys(assign).length ? assign : null);
+}
+
+export const setAbsent = (db, code, sid, on) => db.set(`${cls(code)}/roster/${sid}/absent`, on ? true : null);
+export const setMeta = (db, code, patch) => db.update(`${cls(code)}/meta`, patch);
+
+/** 채워주기: 학생들에게 "○○에게 아직 선물이 없어요" 알림 */
+export function sendNudges(db, code, helpers, friend) {
+  const upd = {};
+  for (const h of helpers) upd[`${cls(code)}/nudges/${h}`] = { friend, at: db.serverTime() };
+  return db.update('', upd);
+}
+
+/** 산타 선생님 선물 */
+export async function sendTeacherGift(db, code, to, { items, text }) {
+  const c = cls(code);
   const gid = db.newKey();
+  const n = ((await db.get(`${c}/recv/${to}`)) || 0) + 1;
   await db.update('', {
-    [`${cls(code)}/gifts/${gid}`]: { to: g.to, wrap: g.wrap, ribbon: g.ribbon, n: g.items.length, at: db.serverTime() },
-    [`${cls(code)}/letters/${gid}`]: { from: sid, items: g.items, paper: g.paper, font: g.font, seal: g.seal, text: g.text || '' },
-    [`${cls(code)}/sentBy/${sid}/${gid}`]: true,
+    [`${c}/gifts/${gid}`]: { to, wrap: 'gold', ribbon: 'red', n: items.length, at: db.serverTime(), fromTeacher: true },
+    [`${c}/letters/${gid}`]: { from: 'teacher', items, paper: 'cream', font: 'hand', seal: 'star', text },
+    [`${c}/recv/${to}`]: n,
   });
   return gid;
 }
+
+/** 편지 숨기기/보이기 */
+export const setHidden = (db, code, gid, on) => db.set(`${cls(code)}/gifts/${gid}/hidden`, on ? true : null);
 
 /** 선생님: 이름 풀어 주기(다른 기기에서 다시 고를 수 있게) */
 export async function releaseName(db, code, sid) {

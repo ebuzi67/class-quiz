@@ -30,7 +30,7 @@ const params = new URLSearchParams(location.search);
 const SOLO = params.has('skip');
 const ME = { name: params.get('name') || '은은한 눈송이', hat: '#9AA6C8', scarf: '#2F5DA8', sid: null, code: null };
 let db = null;
-const room = { roster: {}, looks: {}, meta: {}, gifts: {} };
+const room = { roster: {}, looks: {}, meta: {}, gifts: {}, assign: null, mySent: {}, recv: {}, nudge: null };
 
 document.documentElement.dataset.easy = state.settings.easy ? '1' : '0';
 
@@ -106,9 +106,17 @@ const post = new PostPanel({
   friends,
   onGoShop: () => { exitPost(); setTimeout(() => warp('shop'), 350); },
   onToast: (...a) => hud.toast(...a),
-  onSent: (gift) => {
-    if (SOLO || !db) village.addGift({ ...gift, label: nameOf(gift.to) });
-    else net.sendGift(db, ME.code, ME.sid, gift).catch((e) => { console.warn(e); hud.toast('⚠️', '보내기를 다시 시도할게요', '인터넷이 돌아오면 자동으로 보내져요'); });
+  rules: () => {
+    if (SOLO) return { mode: 'choose', assigned: null, sendMax: 3, sentCount: state.sent.length, mySentTo: new Set(state.sent.map((g) => g.to)), recv: {}, cap: 3, nudge: null };
+    const sentTo = new Set(Object.values(room.mySent).map((gid) => room.gifts[gid]?.to).filter(Boolean));
+    return {
+      mode: room.meta.mode || 'choose', assigned: room.assign, sendMax: room.meta.sendMax || 1,
+      sentCount: Object.keys(room.mySent).length, mySentTo: sentTo, recv: room.recv, cap: room.meta.cap || 3, nudge: room.nudge?.friend || null,
+    };
+  },
+  onSend: async (gift) => {
+    if (SOLO || !db) { village.addGift({ ...gift, label: nameOf(gift.to) }); return { ok: true }; }
+    return net.sendGift(db, ME.code, ME.sid, gift);
   },
 });
 post.onExit = () => exitPost('tree'); // 보낸 뒤에는 트리 앞으로 가서 내 선물 상자를 봐요
@@ -277,6 +285,25 @@ function subscribeRoom() {
   db.on(`${c}/meta`, (v) => { room.meta = v || {}; });
   db.on(`${c}/presence`, (v) => { others.sync(v); hud.setPeople(1 + others.count()); });
   db.on(`${c}/gifts`, (v) => { room.gifts = v || {}; village.syncGifts(room.gifts, nameOf); });
+  db.on(`${c}/recv`, (v) => { room.recv = v || {}; });
+  db.on(`${c}/sentBy/${ME.sid}`, (v) => { room.mySent = v || {}; });
+  // 무작위·마니또: 선생님이 정해 준 짝
+  db.on(`${c}/assign/${ME.sid}`, (v) => {
+    const before = room.assign;
+    room.assign = v || null;
+    hud.setPartner(room.assign && room.meta.mode !== 'choose' ? nameOf(room.assign) : null, room.meta.mode === 'manito');
+    if (room.assign && room.assign !== before) {
+      const n = nameOf(room.assign);
+      if (room.meta.mode === 'manito') hud.toast('🤫', `나의 마니또 상대는 ${n}예요`, '비밀이에요! "선물 열기" 때까지 아무에게도 말하지 마요');
+      else hud.toast('🎁', `${n}에게 선물을 보내요`, '선생님이 짝을 정해 주었어요');
+    }
+  });
+  // 직접 선택: 선생님의 "채워주기" 추천
+  db.on(`${c}/nudges/${ME.sid}`, (v) => {
+    const before = room.nudge?.at;
+    room.nudge = v || null;
+    if (v && v.at !== before && v.friend) hud.toast('🙋', `${nameOf(v.friend)}에게 아직 선물이 없어요`, '선물을 하나 더 보내 줄래요? 우체국에서 맨 위에 보여요');
+  });
   db.onDisconnectRemove(`${c}/presence/${ME.sid}`);
   // 다시 연결되면 연결이 끊길 때 지우기를 다시 걸어요
   db.onConnected((on) => { if (on) db.onDisconnectRemove(`${c}/presence/${ME.sid}`); hud.setOnline?.(on); });

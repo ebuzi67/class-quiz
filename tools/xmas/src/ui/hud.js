@@ -38,7 +38,8 @@ export class Hud {
       h('div.row', {},
         h('div.avatar', { html: avatarSvg(me.hat, me.scarf), title: me.name }),
         h('button.chip-dark', { onclick: () => this.openStamps(), 'aria-label': '도장 여권 보기' }, h('span', {}, '🔖'), this.stampEl)),
-      h('span.chip-dark.chip-mini', {}, h('i'), this.peopleEl)));
+      h('span.chip-dark.chip-mini', {}, h('i'), this.peopleEl),
+      this.partnerEl = h('span.chip-dark.chip-mini.partner.hidden')));
 
     // 오른쪽 위: 오늘의 순서(달력) + 메뉴
     this.root.append(h('div.hud.tr', {},
@@ -80,6 +81,12 @@ export class Hud {
     this.practice = on;
     this.peopleEl.parentElement.classList.toggle('practice', !!on);
     this.peopleEl.parentElement.title = on ? '연습 모드: 이 기기 안에서만 함께 써요' : '';
+  }
+
+  /** 무작위·마니또 짝 이름 표시 (없으면 숨겨요) */
+  setPartner(name, manito = false) {
+    this.partnerEl.classList.toggle('hidden', !name);
+    if (name) this.partnerEl.textContent = manito ? `🤫 마니또 → ${name}` : `🎁 ${name}에게`;
   }
 
   setOnline(on) {

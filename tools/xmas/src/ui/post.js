@@ -5,14 +5,22 @@ import { GIFTS } from '../config/gifts.js';
 import { WRAPS, RIBBONS, PAPERS, FONTS, SEALS, LETTER_MAX } from '../config/wrapping.js';
 import { giftSvg } from './giftArt.js';
 import { boxSvg, wrapURL, sealSvg, paperStyle } from './patterns.js';
-import { state, saveDraft, sendGift, stampCount } from '../state.js';
+import { state, saveDraft, makeGift, commitSent, stampCount } from '../state.js';
+import { sortChooseList } from '../logic/assign.js';
 import { sfx } from '../sound/sfx.js';
 
 const byId = (list, id) => list.find((x) => x.id === id) || list[0];
 
 export class PostPanel {
-  constructor({ me, friends, onSent, onGoShop, onToast }) {
+  /**
+   * rules(): 지금 학급의 받는 친구 규칙
+   *   { mode: 'random'|'manito'|'choose', assigned: sid|null, sendMax, sentCount, mySentTo: Set, recv: {}, cap, nudge: sid|null }
+   * onSend(gift): 서버로 보내고 { ok, reason }을 돌려줘요
+   */
+  constructor({ me, friends, rules, onSend, onSent, onGoShop, onToast }) {
     this.me = me;
+    this.rules = rules || (() => ({ mode: 'choose', assigned: null, sendMax: 3, sentCount: 0, mySentTo: new Set(), recv: {}, cap: 3, nudge: null }));
+    this.onSend = onSend || (async () => ({ ok: true }));
     this.friends = friends || (() => []); // [{ sid, name, color, star }] 받을 수 있는 친구
     this.nameOf = (sid) => this.friends().find((f) => f.sid === sid)?.name || sid;
     this.onSent = onSent;
@@ -22,8 +30,15 @@ export class PostPanel {
     this.step = 1;
   }
 
+  /** 보낼 수 있는 선물이 남았는지 */
+  left() {
+    const r = this.rules();
+    const max = r.mode === 'choose' ? r.sendMax : 1;
+    return { max, used: r.sentCount, left: Math.max(0, max - r.sentCount) };
+  }
+
   open(step = 1) {
-    this.step = state.basket.length ? step : 0;
+    this.step = !this.left().left ? 5 : state.basket.length ? step : 0;
     this.render();
     this.sheet.open();
   }
@@ -46,7 +61,8 @@ export class PostPanel {
     else if (this.step === 1) kids = this.wrapView(d);
     else if (this.step === 2) kids = this.letterView(d);
     else if (this.step === 3) kids = this.checkView(d);
-    else kids = this.doneView();
+    else if (this.step === 4) kids = this.doneView();
+    else kids = this.allSentView();
     this.sheet.set(...kids);
   }
 
@@ -90,7 +106,7 @@ export class PostPanel {
       },
     })));
     return [
-      ...sheetHead('Step 1 · Wrapping', '산타우체국', `상자에 담길 선물 · ${names}`),
+      ...sheetHead('Step 1 · Wrapping', '산타우체국', `상자에 담길 선물 · ${names}${this.left().max > 1 ? ` · 보낼 수 있는 선물 ${this.left().left}/${this.left().max}` : ''}`),
       this.progress(), preview,
       h('div.field-label', {}, '포장지'), swatches,
       h('div.field-label', {}, '리본'), ribbons,
@@ -143,15 +159,8 @@ export class PostPanel {
       },
     })));
 
-    // 받는 친구: 반 친구 중에서 골라요 (마일스톤 6에서 무작위·마니또 배정과 보호 장치가 붙어요)
-    const to = h('div.friend-grid', { role: 'radiogroup', 'aria-label': '받는 친구' }, this.friends().map((f) => h(`button.friend-btn${d.to === f.sid ? '.on' : ''}`, {
-      role: 'radio', 'aria-checked': String(d.to === f.sid), 'data-sid': f.sid,
-      onclick: (e) => {
-        saveDraft({ to: f.sid }); sfx.click();
-        to.querySelectorAll('.friend-btn').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
-      },
-    }, f.color ? h('i', { style: { background: f.color } }) : null, f.name)));
-    if (!this.friends().length) to.append(h('p.sub', {}, '아직 친구 명단이 없어요.'));
+    // 받는 친구: 무작위·마니또는 선생님이 정해 준 짝, 직접 선택은 보호 장치가 있는 목록에서 골라요
+    const to = this.recipientBox(d);
 
     return [
       ...sheetHead('Step 2 · Letter', '편지 한 장', '편지지와 글씨체를 골라 마음을 전해요'),
@@ -166,6 +175,8 @@ export class PostPanel {
         h('button.btn-line', { onclick: () => this.go(1) }, '이전'),
         h('button.cta', {
           onclick: () => {
+            const r = this.rules();
+            if (r.mode !== 'choose' && !r.assigned) { to.scrollIntoView({ block: 'center' }); this.onToast?.('⏳', '선생님이 짝을 정하는 중이에요', '짝이 정해지면 바로 보낼 수 있어요'); return; }
             if (!this.friends().some((f) => f.sid === state.draft.to)) { to.scrollIntoView({ block: 'center' }); this.onToast?.('🎁', '받는 친구를 골라 주세요', '누구에게 보낼지 눌러 줘요'); return; }
             this.go(3);
           },
@@ -192,13 +203,72 @@ export class PostPanel {
     ];
   }
 
-  send() {
-    const gift = sendGift();
+  async send() {
+    if (this.sending) return;
+    this.sending = true;
+    const btn = this.sheet.el.querySelector('.cta');
+    if (btn) { btn.disabled = true; btn.textContent = '우체통에 넣는 중…'; }
+    const gift = makeGift();
+    let r;
+    try { r = await this.onSend(gift); } catch (e) { r = { ok: false, reason: 'error' }; }
+    this.sending = false;
+    if (!r?.ok) {
+      const msg = {
+        full: ['🎁', '그 친구는 이미 선물이 많아요', '다른 친구를 골라 주세요. 아직 못 받은 친구가 맨 위에 있어요.'],
+        nomore: ['📮', '보낼 수 있는 선물을 다 보냈어요', '친구들이 보낸 선물을 함께 기다려요'],
+      }[r?.reason] || ['⚠️', '보내지 못했어요', '인터넷을 확인하고 다시 눌러 주세요'];
+      this.onToast?.(...msg);
+      if (r?.reason === 'full') saveDraft({ to: '' }, { now: true });
+      this.go(r?.reason === 'nomore' ? 5 : r?.reason === 'full' ? 2 : 3);
+      return;
+    }
+    commitSent(gift);
     sfx.stamp();
     this.lastGift = gift;
     this.step = 4;
     this.render();
     this.onSent?.(gift);
+  }
+
+  /** 받는 친구 칸 (모드별) */
+  recipientBox(d) {
+    const r = this.rules();
+    if (r.mode !== 'choose') {
+      if (!r.assigned) {
+        return h('div.assigned.wait', {}, h('b', {}, '⏳ 선생님이 짝을 정하는 중이에요'), h('span', {}, '짝이 정해지면 여기에 이름이 나와요. 편지는 미리 써 둬도 돼요.'));
+      }
+      if (d.to !== r.assigned) saveDraft({ to: r.assigned });
+      const f = this.friends().find((x) => x.sid === r.assigned);
+      return h('div.assigned', {},
+        h('b', {}, f?.color ? h('i', { style: { background: f.color } }) : null, `${f?.name || '친구'}에게 보내요`),
+        h('span', {}, r.mode === 'manito' ? '🤫 마니또예요. 내가 보낸 건 "선물 열기" 때까지 비밀이에요.' : '선생님이 정해 준 짝이에요.'));
+    }
+    const list = sortChooseList(this.friends(), { recv: r.recv, cap: r.cap, mySentTo: r.mySentTo, nudge: r.nudge });
+    const box = h('div.friend-grid', { role: 'radiogroup', 'aria-label': '받는 친구' }, list.map((f) => {
+      const off = f.status === 'sent' || f.status === 'full';
+      const tag = f.nudged ? '🙋 선생님 추천' : f.status === 'none' ? '⭐ 아직 선물이 없어요' : f.status === 'full' ? '이미 선물이 많아요 🎁' : f.status === 'sent' ? '✓ 이미 보냈어요' : `선물 ${f.n}개`;
+      return h(`button.friend-btn${d.to === f.sid && !off ? '.on' : ''}${f.status === 'none' || f.nudged ? '.star' : ''}`, {
+        role: 'radio', 'aria-checked': String(d.to === f.sid), 'data-sid': f.sid, disabled: off,
+        onclick: (e) => {
+          saveDraft({ to: f.sid }); sfx.click();
+          box.querySelectorAll('.friend-btn').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
+        },
+      }, h('span.fn', {}, f.color ? h('i', { style: { background: f.color } }) : null, f.name), h('small', {}, tag));
+    }));
+    if (!list.length) box.append(h('p.sub', {}, '아직 친구 명단이 없어요.'));
+    return box;
+  }
+
+  /** 보낼 수 있는 선물을 다 보냈을 때 */
+  allSentView() {
+    const { max } = this.left();
+    return [
+      ...sheetHead('Santa Post Office', '선물을 다 보냈어요', null),
+      h('div.sent-done', {}, h('div.big', {}, '🎄'),
+        h('p.sub', {}, max > 1 ? `보낼 수 있는 선물 ${max}개를 모두 보냈어요.` : '내 선물이 트리 아래에서 기다리고 있어요.'),
+        h('p.sub', {}, '선생님이 "선물 열기"를 누르면 내 선물도 열 수 있어요.')),
+      h('button.cta', { onclick: () => { this.sheet.close(true); this.onExit?.(); } }, '마을로 돌아가기'),
+    ];
   }
 
   doneView() {
