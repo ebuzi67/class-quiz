@@ -118,7 +118,7 @@ export async function sendGift(db, code, sid, g, { tries = 4 } = {}) {
     try {
       await db.update('', {
         [`${c}/gifts/${gid}`]: { to: g.to, wrap: g.wrap, ribbon: g.ribbon, n: g.items.length, at: db.serverTime(), slot },
-        [`${c}/letters/${gid}`]: { from: sid, items: g.items, paper: g.paper, font: g.font, seal: g.seal, text: g.text || '' },
+        [`${c}/letters/${gid}`]: { from: sid, items: g.items, paper: g.paper, font: g.font, seal: g.seal, text: g.text || '', ...(g.drawing ? { drawing: g.drawing } : {}) },
         [`${c}/sentBy/${sid}/${slot}`]: gid,
         [`${c}/recv/${g.to}`]: n,
       });
@@ -162,6 +162,9 @@ export async function sendTeacherGift(db, code, to, { items, text }) {
 }
 
 /** 편지 숨기기/보이기 */
+/** 선생님이 더한 비속어 (쉼표로 구분) */
+export const setExtraWords = (db, code, text) => db.set(`${cls(code)}/meta/extraWords`, String(text || '').slice(0, 500) || null);
+
 export const setHidden = (db, code, gid, on) => db.set(`${cls(code)}/gifts/${gid}/hidden`, on ? true : null);
 
 /** 선생님: 이름 풀어 주기(다른 기기에서 다시 고를 수 있게) */

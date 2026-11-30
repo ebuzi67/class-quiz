@@ -4,6 +4,7 @@ import { Sheet, sheetHead } from './sheet.js';
 import { state, save, stampCount, onChange } from '../state.js';
 import { WARPS } from '../config/layout.js';
 import { sfx } from '../sound/sfx.js';
+import { speak, canSpeak } from '../sound/speech.js';
 
 // 지도 아이콘(기기마다 이모지 모양이 달라서 직접 그려요)
 const MAP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>`;
@@ -176,6 +177,7 @@ export class Hud {
         h('div.step', {}, h('span.n', {}, '2'), h('div', {}, h('b', {}, '포장하고 편지 쓰기'), h('span', {}, '산타우체국에서 포장지를 고르고 편지를 써요'))),
         h('div.step', {}, h('span.n', {}, '3'), h('div', {}, h('b', {}, '우체통에 넣기'), h('span', {}, '선물이 트리 아래로 가요. 선생님이 열어 줄 때까지 기다려요')))),
       h('p.walk-tip', {}, '🚶 노트북은 방향키, 태블릿은 터치로 걸어요'),
+      canSpeak() ? h('button.ghost', { onclick: () => speak('눈꽃마을에 온 걸 환영해요. 하나, 가게에서 선물을 바구니에 담아요. 둘, 산타우체국에서 포장하고 편지를 써요. 셋, 우체통에 넣으면 선물이 트리 아래로 가요. 노트북은 방향키, 태블릿은 터치로 걸어요.') }, '🔊 소리로 듣기') : null,
       h('button.cta', { onclick: () => { this.guide.close(); if (first) { state.guideSeen = true; save(); } } }, first ? '시작하기' : '알겠어요'));
     this.guide.open();
   }

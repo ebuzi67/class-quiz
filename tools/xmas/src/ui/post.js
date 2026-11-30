@@ -7,6 +7,10 @@ import { giftSvg } from './giftArt.js';
 import { boxSvg, wrapURL, sealSvg, paperStyle } from './patterns.js';
 import { state, saveDraft, makeGift, commitSent, stampCount } from '../state.js';
 import { sortChooseList } from '../logic/assign.js';
+import { PHRASE_GROUPS, fillName } from '../config/phrases.js';
+import { findBad } from '../logic/filter.js';
+import { drawPad } from './drawpad.js';
+import { speak, canSpeak } from '../sound/speech.js';
 import { sfx } from '../sound/sfx.js';
 
 const byId = (list, id) => list.find((x) => x.id === id) || list[0];
@@ -17,7 +21,8 @@ export class PostPanel {
    *   { mode: 'random'|'manito'|'choose', assigned: sid|null, sendMax, sentCount, mySentTo: Set, recv: {}, cap, nudge: sid|null }
    * onSend(gift): 서버로 보내고 { ok, reason }을 돌려줘요
    */
-  constructor({ me, friends, rules, onSend, onSent, onGoShop, onToast }) {
+  constructor({ me, friends, rules, onSend, onSent, onGoShop, onToast, extraWords }) {
+    this.extraWords = extraWords || (() => []);
     this.me = me;
     this.rules = rules || (() => ({ mode: 'choose', assigned: null, sendMax: 3, sentCount: 0, mySentTo: new Set(), recv: {}, cap: 3, nudge: null }));
     this.onSend = onSend || (async () => ({ ok: true }));
@@ -130,6 +135,48 @@ export class PostPanel {
       count.textContent = `${ta.value.length}/${LETTER_MAX}`;
       count.classList.toggle('over', ta.value.length >= LETTER_MAX);
     });
+    // 쉬운 모드(1~2학년): 문장 칩을 눌러서 편지를 만들어요. 다른 학년도 "문장 고르기"로 열 수 있어요
+    const easy = document.documentElement.dataset.easy === '1';
+    const toName = () => this.nameOf(state.draft.to) || '친구';
+    const addPhrase = (p) => {
+      const add = fillName(p, toName());
+      const cur = ta.value.trimEnd();
+      const next = (cur ? `${cur} ${add}` : add).slice(0, LETTER_MAX);
+      ta.value = next;
+      saveDraft({ text: next });
+      ta.dispatchEvent(new Event('input'));
+      sfx.click();
+    };
+    const chips = h('div.chips-box', {}, PHRASE_GROUPS.map((g) => h('div.chip-group', {}, h('b', {}, g.title),
+      h('div.chip-row', {}, g.items.map((p) => h('button.chip', { onclick: () => addPhrase(p) }, fillName(p, '○○')))))));
+    if (!easy) chips.classList.add('hidden');
+    const chipToggle = h('button.pill', { 'aria-pressed': String(easy), onclick: (e) => { const on = chips.classList.toggle('hidden'); e.currentTarget.setAttribute('aria-pressed', String(!on)); } }, '💬 문장 고르기');
+    const undo = h('button.pill', {
+      onclick: () => {
+        // 마지막 문장 하나 지우기
+        const t = ta.value.trimEnd();
+        // 끝 문장 부호(. ! ?) 앞쪽에서 가장 가까운 문장 부호까지 남겨요
+        const body = t.replace(/[.!?]+$/, '');
+        const cut = Math.max(body.lastIndexOf('.'), body.lastIndexOf('!'), body.lastIndexOf('?'));
+        ta.value = cut >= 0 ? t.slice(0, cut + 1).trimEnd() : '';
+        saveDraft({ text: ta.value }); ta.dispatchEvent(new Event('input'));
+      },
+    }, '↩ 한 문장 지우기');
+    const readBtn = canSpeak() ? h('button.pill', { onclick: () => speak(ta.value || '아직 편지가 비어 있어요') }, '🔊 읽어 주기') : null;
+    // 그림 편지 (선택)
+    const pad = drawPad({ value: d.drawing || '', onChange: (url) => saveDraft({ drawing: url }, { now: true }) });
+    const padBox = h('div', {}, pad);
+    if (!d.drawing) padBox.classList.add('hidden');
+    const padToggle = h('button.pill', { 'aria-pressed': String(!!d.drawing), onclick: (e) => { const off = padBox.classList.toggle('hidden'); e.currentTarget.setAttribute('aria-pressed', String(!off)); } }, '🖍 그림 편지');
+    const badEl = h('div.bad-warn.hidden');
+    const checkBad = () => {
+      const bad = findBad(ta.value, this.extraWords());
+      badEl.classList.toggle('hidden', !bad.length);
+      badEl.textContent = bad.length ? `🙊 "${bad[0]}"(은)는 친구가 속상할 수 있는 말이에요. 고운 말로 바꿔 줄래요?` : '';
+      return bad;
+    };
+    ta.addEventListener('input', checkBad);
+    checkBad();
     const sealEl = h('span.seal-on', { html: d.seal === 'none' ? '' : sealSvg(d.seal, 34) });
 
     const papers = h('div.papers', {}, PAPERS.map((p) => h(`button.paper-thumb${d.paper === p.id ? '.on' : ''}`, {
@@ -170,7 +217,9 @@ export class PostPanel {
       h('div.field-label', {}, '글씨체'), fonts,
       h('div.field-label', {}, '봉인 스티커'), seals,
       h('div.field-label', {}, '받는 친구'), to,
-      h('div.field-label', {}, '편지'), h('div.letter-wrap', {}, ta, sealEl), count,
+      h('div.field-label', {}, '편지'), chips, h('div.letter-wrap', {}, ta, sealEl), count, badEl,
+      h('div.letter-tools', {}, chipToggle, undo, padToggle, readBtn),
+      padBox,
       h('div.field-label', {}, '보내는 사람'), h('input.text-input', { value: this.me.name, readonly: true, 'aria-label': '보내는 사람' }),
       h('div.two', {},
         h('button.btn-line', { onclick: () => this.go(1) }, '이전'),
@@ -179,6 +228,8 @@ export class PostPanel {
             const r = this.rules();
             if (r.mode !== 'choose' && !r.assigned) { to.scrollIntoView({ block: 'center' }); this.onToast?.('⏳', '선생님이 짝을 정하는 중이에요', '짝이 정해지면 바로 보낼 수 있어요'); return; }
             if (!this.friends().some((f) => f.sid === state.draft.to)) { to.scrollIntoView({ block: 'center' }); this.onToast?.('🎁', '받는 친구를 골라 주세요', '누구에게 보낼지 눌러 줘요'); return; }
+            if (checkBad().length) { ta.focus(); this.onToast?.('🙊', '고운 말로 바꿔 줄래요?', '빨간 상자에 적힌 말을 지워 주세요'); return; }
+            if (!state.draft.text.trim() && !state.draft.drawing) { this.onToast?.('✏️', '편지나 그림을 조금만 남겨 줄래요?', easy ? '아래 문장 칩을 눌러도 돼요' : '"💬 문장 고르기"를 눌러도 돼요'); return; }
             this.go(3);
           },
         }, '다음 · 확인하기')),
@@ -195,7 +246,8 @@ export class PostPanel {
       h('div.item-chips', {}, state.basket.map((id) => h('span.item-chip', { html: giftSvg(id) + GIFTS[id].name }))),
       h('div.to-line', {}, h('span', {}, this.nameOf(d.to)), '에게 보내요'),
       h('div.letter-card', { style: { ...paperStyle(paper), fontFamily: font.css } },
-        d.text.trim() || '(편지 없이 선물만 보내요)',
+        d.text.trim() || (d.drawing ? '' : '(편지 없이 선물만 보내요)'),
+        d.drawing ? h('img.drawing-img', { src: d.drawing, alt: '그림 편지' }) : null,
         h('div.from', {}, `— ${this.me.name}`),
         d.seal !== 'none' ? h('span.seal-on', { html: sealSvg(d.seal, 36) }) : null),
       h('div.two', {},

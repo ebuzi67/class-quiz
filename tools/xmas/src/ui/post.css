@@ -57,3 +57,27 @@
 .assigned b i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px #0002; }
 .assigned span { font-size: calc(var(--fs) - 2.5px); color: var(--ink-soft); }
 .assigned.wait { border-style: dashed; border-color: var(--cream-line); }
+
+/* 쉬운 모드: 문장 칩 */
+.chips-box { background: #fff; border: 1px solid var(--cream-line); border-radius: 12px; padding: 8px 10px; display: grid; gap: 6px; }
+.chip-group b { display: block; font-size: 11px; color: var(--ink-soft); margin-bottom: 4px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { border: 1px solid #EBD59A; background: #FFFBEE; border-radius: 999px; padding: 6px 11px; font: 600 calc(var(--fs) - 1px) var(--font-body); color: var(--ink); min-height: 34px; }
+.chip:active { transform: scale(.96); }
+:root[data-easy="1"] .chip { min-height: 48px; padding: 8px 14px; font-size: 17px; }
+.letter-tools { display: flex; gap: 6px; justify-content: flex-end; margin-top: 4px; flex-wrap: wrap; }
+.letter-tools .pill { min-height: 30px; }
+:root[data-easy="1"] .letter-tools .pill { min-height: 46px; }
+.bad-warn { margin-top: 6px; background: #FDECEA; border: 1px solid #F0B3AE; color: #8E2420; border-radius: 10px; padding: 7px 10px; font-size: calc(var(--fs) - 2px); }
+/* 그림 편지 */
+.drawpad-wrap { display: grid; gap: 6px; }
+.drawpad { width: 100%; aspect-ratio: 360 / 200; border: 1px solid var(--cream-line); border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; }
+.dp-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dp-colors, .dp-sizes { display: flex; gap: 6px; }
+.dp-color { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--cream-line); padding: 0; }
+.dp-color.on { box-shadow: 0 0 0 2.5px var(--ink); }
+.dp-size { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--cream-line); background: #fff; display: grid; place-items: center; padding: 0; }
+.dp-size i { border-radius: 50%; background: var(--ink); display: block; }
+.dp-size.on { outline: 2px solid var(--ink); }
+:root[data-easy="1"] .dp-color, :root[data-easy="1"] .dp-size { width: 42px; height: 42px; }
+.drawing-img { display: block; width: 100%; border-radius: 8px; margin-top: 8px; border: 1px solid var(--cream-line); background: #fff; }
