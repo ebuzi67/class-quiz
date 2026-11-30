@@ -2,7 +2,7 @@
 // 이 서비스 워커는 친구 고르기 화면 파일만 맡아요. 각 앱(numberblocks/one-chat/ 등)은 자기 서비스 워커가 따로 있어서
 // 그쪽 파일은 건드리지 않고 그대로 보내요.
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
-const CACHE = "nb-hub-v1";
+const CACHE = "nb-hub-v2";
 const FILES = [
   "./",
   "./index.html",
@@ -12,7 +12,8 @@ const FILES = [
   "./icons/icon-180.png",
   "./hero.jpg",
   "./one-chat/icons/icon-192.png",
-  "./two-chat/icons/icon-192.png"
+  "./two-chat/icons/icon-192.png",
+  "./ninety-chat/icons/icon-192.png"
 ];
 const MINE = new Set(FILES.map((f) => new URL(f, self.registration.scope).href));
 
