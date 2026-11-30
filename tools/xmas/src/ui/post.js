@@ -38,7 +38,7 @@ export class PostPanel {
   }
 
   open(step = 1) {
-    this.step = !this.left().left ? 5 : state.basket.length ? step : 0;
+    this.step = this.rules().opened ? 6 : !this.left().left ? 5 : state.basket.length ? step : 0;
     this.render();
     this.sheet.open();
   }
@@ -62,6 +62,7 @@ export class PostPanel {
     else if (this.step === 2) kids = this.letterView(d);
     else if (this.step === 3) kids = this.checkView(d);
     else if (this.step === 4) kids = this.doneView();
+    else if (this.step === 6) kids = this.closedView();
     else kids = this.allSentView();
     this.sheet.set(...kids);
   }
@@ -257,6 +258,15 @@ export class PostPanel {
     }));
     if (!list.length) box.append(h('p.sub', {}, '아직 친구 명단이 없어요.'));
     return box;
+  }
+
+  /** 선생님이 "선물 열기"를 한 뒤 */
+  closedView() {
+    return [
+      ...sheetHead('Santa Post Office', '선물 열기가 시작됐어요', null),
+      h('div.sent-done', {}, h('div.big', {}, '🧦'), h('p.sub', {}, '이제 새 선물은 보낼 수 없어요. 위쪽 반짝이는 양말을 눌러 내 선물을 열어 봐요!')),
+      h('button.cta', { onclick: () => { this.sheet.close(true); this.onExit?.(); } }, '마을로 돌아가기'),
+    ];
   }
 
   /** 보낼 수 있는 선물을 다 보냈을 때 */

@@ -122,6 +122,7 @@ const rules = {
             //  · 받는 친구의 받은 수(recv)를 정확히 1 올리기
             //  · 무작위·마니또 모드면 선생님이 정해 준 짝(assign)에게만
             '.write': `${isMember} && !data.exists()`
+              + ` && ${phase} !== 'counting' && ${phase} !== 'opened'` // 선물 열기가 시작되면 학생은 더 못 보내요
               + ` && ${NC(2)}.child('letters').child($gid).child('from').val() === ${mySid}`
               + ` && ((newData.child('slot').val() === 1 && ${NC(2)}.child('sentBy').child(${mySid}).child('1').val() === $gid)`
               + ` || (newData.child('slot').val() === 2 && ${NC(2)}.child('sentBy').child(${mySid}).child('2').val() === $gid)`

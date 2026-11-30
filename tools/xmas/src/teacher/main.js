@@ -10,6 +10,9 @@ import { connect, isPractice } from '../net/connect.js';
 import * as net from '../net/classroom.js';
 import * as assignLogic from '../logic/assign.js';
 import { SHOPS, GIFTS } from '../config/gifts.js';
+import { askOpen } from '../ui/openwarn.js';
+import { closeOpening } from '../net/opening.js';
+import '../ui/opening.css';
 
 const app = document.getElementById('app');
 const T_KEY = 'xmas-teacher';
@@ -131,6 +134,7 @@ function dashboard(code) {
   const kidsEl = h('div.kids');
   const ruleEl = h('div');
   const lettersEl = h('div.letters');
+  const openEl = h('div');
   const lockBtn = h('button.btn-line');
   const titleEl = h('h1');
   const url = joinURL(code);
@@ -140,6 +144,7 @@ function dashboard(code) {
       h('div', {}, h('div.eyebrow', {}, 'Snowflake Village · Teacher'), titleEl, h('p', {}, '학생은 태블릿에서 QR을 찍거나 입장 코드를 넣어 들어와요.')),
       h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
         h('a.pill', { href: url, target: '_blank', style: { textDecoration: 'none' } }, '🎄 학생 화면'),
+        h('a.pill', { href: `./board.html?c=${code}${new URLSearchParams(location.search).has('practice') ? '&practice' : ''}`, target: '_blank', style: { textDecoration: 'none' } }, '🖥 전자칠판 화면'),
         h('button.pill', { onclick: () => { saveT(null); startView('open'); } }, '나가기'),
         h('button.pill', { onclick: () => wipe() }, '🗑 학급 데이터 지우기'))),
     practiceBanner(),
@@ -153,7 +158,8 @@ function dashboard(code) {
           h('div.t-actions', { style: { justifyContent: 'center' } },
             h('button.btn-line', { onclick: () => bigCode(code, url) }, '🖥 크게 보여 주기'),
             lockBtn)),
-        h('div.t-card', {}, h('div.eyebrow', {}, 'Who Gets What'), h('h2.title', {}, '받는 친구 방식'), ruleEl)),
+        h('div.t-card', {}, h('div.eyebrow', {}, 'Who Gets What'), h('h2.title', {}, '받는 친구 방식'), ruleEl),
+        h('div.t-card', {}, h('div.eyebrow', {}, 'Open the Gifts'), h('h2.title', {}, '선물 열기'), openEl)),
       h('div', { style: { display: 'grid', gap: '16px' } },
         h('div.t-card', {},
           h('div.eyebrow', {}, 'Students'),
@@ -305,6 +311,26 @@ function dashboard(code) {
     }));
     renderRules();
     renderLetters();
+    renderOpen(f);
+  }
+
+  // ── 선물 열기 (전자칠판 화면에서도 할 수 있어요)
+  function renderOpen(f) {
+    const phase = live.meta.phase || 'play';
+    if (phase === 'opened') {
+      openEl.replaceChildren(
+        h('p.sub', {}, '🧦 선물이 열렸어요! 학생들은 반짝이는 양말을 눌러 선물을 열어요. 새 선물은 더 보낼 수 없어요.'),
+        h('div.t-actions', {},
+          h('a.btn-line', { href: `./board.html?c=${code}${new URLSearchParams(location.search).has('practice') ? '&practice' : ''}`, target: '_blank', style: { textDecoration: 'none', display: 'grid', placeItems: 'center' } }, '📜 기록 카드(전자칠판)'),
+          h('button.btn-line', { onclick: () => confirm('선물 열기를 다시 닫을까요? (연습할 때만 쓰세요)') && closeOpening(db, code) }, '다시 닫기')));
+    } else if (phase === 'counting') {
+      openEl.replaceChildren(h('p.sub', {}, '두근두근… 카운트다운 중이에요!'));
+    } else {
+      openEl.replaceChildren(
+        h('p.sub', {}, f.zero.length ? `아직 선물이 없는 친구가 ${f.zero.length}명 있어요. 열기 전에 알려 드릴게요.` : '모두 선물을 받았어요. 수업 마지막에 눌러 주세요!'),
+        h('button.cta', { onclick: () => askOpen({ db, code, roster: live.roster, gifts: live.gifts }) }, '🎁 선물 열기'),
+        h('p.t-note', {}, '전자칠판에 "🖥 전자칠판 화면"을 띄우고 거기서 눌러도 돼요. 모든 학생 화면에서 5초 카운트다운 뒤 선물이 열려요.'));
+    }
   }
 
   // ── 편지 확인·숨기기
