@@ -1199,3 +1199,38 @@ body { background-image: none; }
   .rec-filters { margin-left: 0; }
 }
 .rec-row.done { background: transparent; }
+
+/* ── 레퍼런스 첨부 ── */
+.order-modal { position: relative; width: min(680px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; }
+.drop-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--pink);
+  border-radius: 14px;
+  background: rgba(255, 246, 236, .92);
+  color: var(--pink-deep);
+  font-size: 16px;
+  font-weight: 900;
+  pointer-events: none;
+}
+.attach-box { display: grid; gap: 8px; margin: 0 0 14px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: #fdf8f1; }
+.attach-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.attach-head .tiny-label { margin: 0; }
+.attach-hint { color: var(--ink-faint); font-size: 12px; }
+.attach-head .tb-btn, .attach-link .tb-btn { min-height: 32px; font-size: 12px; }
+.attach-link { display: flex; gap: 6px; }
+.attach-link input { flex: 1; min-width: 0; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 12px; }
+.attach-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.attach-list li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.attach-list img { flex: none; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
+.attach-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 6px; background: #f3e6d6; font-size: 18px; }
+.attach-name { display: grid; flex: 1; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.attach-name small { color: var(--ink-faint); font-size: 11px; font-weight: 400; }
+.attach-list .text-button { min-height: 28px; color: var(--pink-deep); text-decoration: none; font-weight: 800; white-space: nowrap; }
+.attach-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #f3e6d6; color: var(--ink-soft); cursor: pointer; }
+.attach-x:hover { background: #f1d3c4; color: #b5502a; }
+.attach-note { margin: 0; color: #9a5a2a; font-size: 12px; line-height: 1.6; }
+.rec-attach { margin-right: 6px; padding: 1px 6px; border-radius: 99px; background: #f3e6d6; font-size: 11px; font-weight: 800; }
