@@ -38,11 +38,11 @@ function texture(canvas) {
 }
 
 /** 머리 위에 뜨는 알약 이름표. 화면에서 늘 같은 크기로 보이게 sizeAttenuation을 꺼요. */
-export function pillLabel(text, { bg = '#D63B33', fg = '#fff', height = 0.034, bold = 700 } = {}) {
+export function pillLabel(text, { bg = '#D63B33', fg = '#fff', height = 0.034, bold = 700, onTop = true, opacity = 1 } = {}) {
   const px = 44, H = 72;
   const c = canvasFor(8, H);
   const tex = texture(c);
-  const mat = new THREE.SpriteMaterial({ map: tex, sizeAttenuation: false, depthTest: false, transparent: true });
+  const mat = new THREE.SpriteMaterial({ map: tex, sizeAttenuation: false, depthTest: !onTop, transparent: true, opacity });
   const s = new THREE.Sprite(mat);
   s.center.set(0.5, 0);
   s.renderOrder = 10;

@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 동시 접속 시험용 가짜 학생/선생님 (npm run dev 서버에서만 열려요. 사이트에는 올라가지 않아요) -->
+<html lang="ko"><head><meta charset="utf-8"><title>bot</title><script src="/firebase-config.js"></script></head>
+<body>
+<script type="module">
+import { connect } from '/src/net/connect.js';
+import * as net from '/src/net/classroom.js';
+import * as op from '/src/net/opening.js';
+import * as logic from '/src/logic/assign.js';
+
+const B = (window.B = { net, op, logic, writes: 0, writeErr: 0 });
+B.ready = connect().then((db) => { B.db = db; return db.uid; });
+
+/** 위치를 초당 약 6번 보내며 광장을 돌아다녀요 */
+B.walk = (code, sid) => {
+  let x = (Math.random() - 0.5) * 16, z = Math.random() * 10 - 2, a = Math.random() * 6;
+  B.timer = setInterval(() => {
+    a += (Math.random() - 0.5) * 0.8;
+    x = Math.max(-11, Math.min(11, x + Math.cos(a) * 0.8));
+    z = Math.max(-1, Math.min(12, z + Math.sin(a) * 0.8));
+    B.writes++;
+    net.setPresence(B.db, code, sid, { x: +x.toFixed(2), z: +z.toFixed(2), r: +a.toFixed(2), p: 'v', e: '', et: 0 }).catch(() => B.writeErr++);
+  }, 160);
+};
+B.stop = () => clearInterval(B.timer);
+
+B.gift = (to, sid) => ({ items: ['cake', 'star'].slice(0, 1 + (sid.charCodeAt(2) % 2)), wrap: 'mint', ribbon: 'gold', paper: 'plain', font: 'hand', seal: 'heart', to, text: `${sid}가 ${to}에게 보내는 편지` });
+</script>
+</body></html>

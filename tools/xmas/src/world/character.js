@@ -12,14 +12,17 @@ function geoFor(hat, scarf, owner) {
 }
 
 export class Snowman {
-  constructor({ name, hat, scarf, labelColor = '#D63B33', labelText = '#fff', owner = false, shadow = true }) {
+  constructor({ name, hat, scarf, labelColor = '#D63B33', labelText = '#fff', owner = false, shadow = true, friend = false }) {
     this.group = new THREE.Group();
     this.body = new THREE.Mesh(geoFor(hat, scarf, owner), flatMat);
     this.body.castShadow = shadow;
     this.body.scale.setScalar(1.25);
     this.group.add(this.body);
     if (name) {
-      this.label = pillLabel(name, { bg: labelColor, fg: labelText, height: owner ? 0.02 : 0.024 });
+      // 내 이름표는 빨갛게 맨 앞에, 친구 이름표는 작은 남색으로(나무 뒤에선 가려져요)
+      this.label = friend
+        ? pillLabel(name, { bg: '#1B2342', fg: '#fff', height: 0.019, onTop: false, opacity: 0.9 })
+        : pillLabel(name, { bg: labelColor, fg: labelText, height: owner ? 0.02 : 0.024 });
       this.label.position.y = 2.65;
       this.group.add(this.label);
     }

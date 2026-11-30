@@ -104,7 +104,7 @@ export function setPresence(db, code, sid, p) {
  * 두 학생이 동시에 같은 친구에게 보내면 한 명은 거절돼요 → 새 숫자를 읽어서 다시 시도해요.
  * 돌려주는 값: { ok, gid, reason }  reason: 'full'(상한) | 'nomore'(더 못 보냄) | 'error'
  */
-export async function sendGift(db, code, sid, g, { tries = 4 } = {}) {
+export async function sendGift(db, code, sid, g, { tries = 8 } = {}) {
   const c = cls(code);
   for (let i = 0; i < tries; i++) {
     const [meta, mine, recvNow] = await Promise.all([db.get(`${c}/meta`), db.get(`${c}/sentBy/${sid}`), db.get(`${c}/recv/${g.to}`)]);
@@ -125,7 +125,8 @@ export async function sendGift(db, code, sid, g, { tries = 4 } = {}) {
       return { ok: true, gid };
     } catch (e) {
       console.warn('보내기 다시 시도', i + 1, e?.message || e);
-      await new Promise((r) => setTimeout(r, 200 + Math.random() * 400));
+      // 부딪히면 점점 길게, 학생마다 다르게 기다렸다가 다시 (최대 약 2.5초)
+      await new Promise((r) => setTimeout(r, Math.min(2500, 150 * 2 ** i) * (0.5 + Math.random())));
     }
   }
   return { ok: false, reason: 'error' };

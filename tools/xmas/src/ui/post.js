@@ -296,7 +296,7 @@ export class PostPanel {
         h('b', {}, f?.color ? h('i', { style: { background: f.color } }) : null, `${f?.name || '친구'}에게 보내요`),
         h('span', {}, r.mode === 'manito' ? '🤫 마니또예요. 내가 보낸 건 "선물 열기" 때까지 비밀이에요.' : '선생님이 정해 준 짝이에요.'));
     }
-    const list = sortChooseList(this.friends(), { recv: r.recv, cap: r.cap, mySentTo: r.mySentTo, nudge: r.nudge });
+    const list = sortChooseList(this.friends(), { recv: r.recv, cap: r.cap, mySentTo: r.mySentTo, nudge: r.nudge, seed: this.me.sid || this.me.name });
     const box = h('div.friend-grid', { role: 'radiogroup', 'aria-label': '받는 친구' }, list.map((f) => {
       const off = f.status === 'sent' || f.status === 'full';
       const tag = f.nudged ? '🙋 선생님 추천' : f.status === 'none' ? '⭐ 아직 선물이 없어요' : f.status === 'full' ? '이미 선물이 많아요 🎁' : f.status === 'sent' ? '✓ 이미 보냈어요' : `선물 ${f.n}개`;
