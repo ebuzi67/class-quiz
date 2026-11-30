@@ -1234,3 +1234,20 @@ body { background-image: none; }
 .attach-x:hover { background: #f1d3c4; color: #b5502a; }
 .attach-note { margin: 0; color: #9a5a2a; font-size: 12px; line-height: 1.6; }
 .rec-attach { margin-right: 6px; padding: 1px 6px; border-radius: 99px; background: #f3e6d6; font-size: 11px; font-weight: 800; }
+
+/* ── 부서 전체에 맡기기 ── */
+.order-chips button.group { border: 1.5px solid var(--pink); background: #fff3e6; color: var(--pink-deep); font-weight: 900; }
+.order-chips button.group:hover { background: #ffe7cf; }
+.group-icons {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 22px);
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  text-align: center;
+}
+.group-icons i { font-style: normal; }

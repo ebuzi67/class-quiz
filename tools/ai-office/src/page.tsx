@@ -16,6 +16,8 @@ import {
   ORDER_FOOTER,
   REFERENCES,
   STORAGE_LINK,
+  TEAM_GROUPS,
+  type Department,
   type DivisionId,
 } from "../company.config";
 
@@ -34,6 +36,14 @@ const referenceRows = [
 /** 부서 구분 순서 (수업 → 홈스쿨링 → 비서실) */
 const DIVISION_ORDER: DivisionId[] = ["class", "home", "shared"];
 const STAFF_COUNT = STAFF.length;
+
+/** 일을 맡길 수 있는 곳: 팀 12개 + 부서 전체 (TEAM_GROUPS) */
+const ORDER_TARGETS: Record<string, Department> = Object.fromEntries(
+  [...DEPARTMENTS, ...TEAM_GROUPS].map((d) => [d.id, d]),
+);
+const isGroup = (id: string) => TEAM_GROUPS.some((g) => g.id === id);
+/** 부서별 목록: 부서 전체 버튼이 맨 앞 */
+const targetsOf = (div: DivisionId) => [...TEAM_GROUPS, ...DEPARTMENTS].filter((d) => d.division === div);
 
 /** 첨부 레퍼런스 안내 (파일 이름 · 링크) */
 function attachBlock(files: string[], links: string[]) {
@@ -80,6 +90,9 @@ const CHAT_WORDS =
 function routeCommand(text: string): Route {
   const q = text.trim().toLowerCase();
   if (!q) return { kind: "chat" };
+  // "새 수업 맡았어", "수업 부서 전체에 맡겨줘" → 부서 전체
+  const group = TEAM_GROUPS.find((g) => g.keywords.some((w) => q.includes(w.toLowerCase())));
+  if (group && !CHAT_WORDS.test(q)) return { kind: "order", deptId: group.id };
   if (!WORK_WORDS.test(q) || (CHAT_WORDS.test(q) && !/줘|해 ?줘|하자|부탁/.test(q))) return { kind: "chat" };
   // 부서 이름·키워드·직원 이름 중 가장 길게 맞는 팀
   let best: string | null = null;
@@ -171,7 +184,7 @@ export default function Home() {
     (deptId: string | null, request: string) => {
       engine.pushChat("ceo", CEO.name, request);
       if (deptId) {
-        const dept = DEPT_BY_ID[deptId];
+        const dept = ORDER_TARGETS[deptId];
         const lead = DEPT_LEAD[deptId];
         const agent = lead ? engine.agentById.get(lead.id) : null;
         if (agent && agent.status !== "출근 전") engine.say(agent, "네! 요청문 준비했어요", 3);
@@ -557,9 +570,10 @@ function WorkOrderCard({
               {DIVISIONS[div].icon} {DIVISIONS[div].name}
             </b>
             <div className="order-chips">
-              {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
-                <button key={d.id} onClick={() => onOrder(d.id)}>
+              {targetsOf(div).map((d) => (
+                <button key={d.id} className={isGroup(d.id) ? "group" : ""} onClick={() => onOrder(d.id)} title={d.task}>
                   {d.icon} {d.name}
+                  {isGroup(d.id) ? "에 맡기기" : ""}
                 </button>
               ))}
             </div>
@@ -640,7 +654,7 @@ function OrderModal({
     setLinkDraft("");
     setCopied(false);
   };
-  const dept = teamId ? DEPT_BY_ID[teamId] : null;
+  const dept = teamId ? ORDER_TARGETS[teamId] : null;
   const lead = teamId ? DEPT_LEAD[teamId] : null;
 
   // 팀을 아직 못 정했으면 팀부터 고른다
@@ -663,8 +677,8 @@ function OrderModal({
                     {DIVISIONS[div].icon} {DIVISIONS[div].name}
                   </b>
                   <div className="order-chips">
-                    {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
-                      <button key={d.id} onClick={() => setTeamId(d.id)}>
+                    {targetsOf(div).map((d) => (
+                      <button key={d.id} className={isGroup(d.id) ? "group" : ""} onClick={() => setTeamId(d.id)}>
                         {d.icon} {d.name}
                       </button>
                     ))}
@@ -704,7 +718,7 @@ function OrderModal({
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={`${dept.name}에게 일 시키기`}
+        aria-label={`${dept.name}${isGroup(dept.id) ? "에" : "에게"} 일 시키기`}
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes("Files")) {
             event.preventDefault();
@@ -730,7 +744,15 @@ function OrderModal({
         </div>
         <div className="win-body">
           <div className="order-head">
-            {lead ? <PixelEmployee hair={lead.hair} shirt={lead.shirt} accent={lead.accent} /> : null}
+            {lead ? (
+              <PixelEmployee hair={lead.hair} shirt={lead.shirt} accent={lead.accent} />
+            ) : (
+              <span className="group-icons" aria-hidden="true">
+                {DEPARTMENTS.filter((d) => d.division === dept.division).map((d) => (
+                  <i key={d.id}>{d.icon}</i>
+                ))}
+              </span>
+            )}
             <div>
               <span className={`mini-badge ${dept.division === "home" ? "mint" : dept.division === "class" ? "yellow" : "lav"}`}>
                 {DIVISIONS[dept.division].icon} {DIVISIONS[dept.division].name}
@@ -739,7 +761,7 @@ function OrderModal({
                 {dept.icon} {dept.name}
               </h2>
               <p>
-                {lead ? `${lead.name} 팀장 · ` : ""}
+                {lead ? `${lead.name} 팀장 · ` : isGroup(dept.id) ? `${DEPARTMENTS.filter((d) => d.division === dept.division).length}개 팀이 한 대화에서 차례로 · ` : ""}
                 {dept.task}
               </p>
             </div>
@@ -754,7 +776,7 @@ function OrderModal({
             >
               {DIVISION_ORDER.map((div) => (
                 <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
-                  {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
+                  {targetsOf(div).map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.icon} {d.name}
                     </option>
@@ -1013,7 +1035,7 @@ function CommandPanel({
           ? "“~해줘”처럼 일을 적으면 알맞은 팀의 요청문을 만들어요. “뭐해? / 왜 늦어?”는 사무실 직원들이 대답해요."
           : route.kind === "order"
             ? route.deptId
-              ? `🧾 ${DEPT_BY_ID[route.deptId].icon} ${DEPT_BY_ID[route.deptId].name}에게 일 시키기 — 요청문을 만들어요 (다음 창에서 팀을 바꿀 수 있어요)`
+              ? `🧾 ${ORDER_TARGETS[route.deptId].icon} ${ORDER_TARGETS[route.deptId].name}${isGroup(route.deptId) ? "에" : "에게"} 일 시키기 — 요청문을 만들어요 (다음 창에서 팀을 바꿀 수 있어요)`
               : "🧾 일 시키기 — 맡길 팀은 다음 창에서 골라요"
             : "💬 사무실 직원들에게 물어보기"}
       </p>
@@ -1145,7 +1167,7 @@ function BriefingModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
 
 /** 기록 한 줄 — 완료 체크 · 결과물 링크 · 메모 */
 function RecordRow({ record, records, compact = false }: { record: WorkRecord; records: RecordsApi; compact?: boolean }) {
-  const dept = DEPT_BY_ID[record.deptId];
+  const dept = ORDER_TARGETS[record.deptId];
   const done = record.status === "완료";
   const safeLink = /^https?:\/\//i.test(record.link.trim()) ? record.link.trim() : "";
   return (
@@ -1309,7 +1331,7 @@ function RecordsView({ records, onOrder }: { records: RecordsApi; onOrder: (dept
                 {DIVISIONS[div].icon} <b>{DIVISIONS[div].name}</b>
               </p>
               <div className="team-week">
-                {DEPARTMENTS.filter((d) => d.division === div).map((d) => {
+                {targetsOf(div).map((d) => {
                   const mine = week.filter((r) => r.deptId === d.id);
                   const doneCount = mine.filter((r) => r.status === "완료").length;
                   return (
@@ -1393,7 +1415,7 @@ function RecordsView({ records, onOrder }: { records: RecordsApi; onOrder: (dept
               <option value="">모든 팀</option>
               {DIVISION_ORDER.map((div) => (
                 <optgroup key={div} label={`${DIVISIONS[div].icon} ${DIVISIONS[div].name}`}>
-                  {DEPARTMENTS.filter((d) => d.division === div).map((d) => (
+                  {targetsOf(div).map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.icon} {d.name}
                     </option>
