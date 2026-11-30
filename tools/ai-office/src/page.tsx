@@ -47,9 +47,17 @@ function attachBlock(files: string[], links: string[]) {
 }
 
 /** 요청문의 {요청}, {수학관리표}, {팀}, {날짜} 같은 자리를 채운다 */
+/** 대화 제목 (claude.ai가 첫 줄을 보고 대화 이름을 자동으로 붙여요) */
+function orderTitle(team: string, request: string) {
+  const first = request.trim().split("\n")[0].replace(/\s+/g, " ");
+  const summary = first ? (first.length > 30 ? `${first.slice(0, 30)}…` : first) : "요청";
+  return `[${team}] ${todayText()} · ${summary}`;
+}
+
 function fillOrder(template: string, request: string, team: string, files: string[] = [], links: string[] = []) {
   const refs = REFERENCES as Record<string, { name: string; href: string }>;
-  return (template + attachBlock(files, links) + "\n" + ORDER_FOOTER).replace(/\{([^}]+)\}/g, (all, key: string) => {
+  const head = `${orderTitle(team, request)}\n\n`;
+  return head + (template + attachBlock(files, links) + "\n" + ORDER_FOOTER).replace(/\{([^}]+)\}/g, (all, key: string) => {
     if (key === "요청") return request.trim() || "(여기에 요청 내용을 적어주세요)";
     if (key === "팀") return team;
     if (key === "날짜") return todayText();
