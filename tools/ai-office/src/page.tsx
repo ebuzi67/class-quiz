@@ -781,7 +781,7 @@ function OrderModal({
                 type="file"
                 multiple
                 hidden
-                accept="image/*,.pdf,.ppt,.pptx,.doc,.docx,.hwp,.hwpx,.xls,.xlsx,.csv,.txt,.md,.zip"
+                accept="image/*,.pdf,.ppt,.pptx,.doc,.docx,.hwp,.hwpx,.xls,.xlsx,.csv,.txt,.md,.zip,.ent"
                 onChange={(event) => {
                   addFiles(event.target.files);
                   event.target.value = "";
