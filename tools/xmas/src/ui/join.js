@@ -66,6 +66,8 @@ export function showJoin({ db, practice, initialCode, onJoined }) {
       msg ? h('div.err', {}, msg) : null,
       go,
       h('div.fine', {}, '로그인 없이 우리 반만 들어와요'),
+      // 선생님 화면으로 가는 작은 링크 (학급을 열려면 PIN이 필요해요)
+      h('a.teacher-link', { href: `./teacher.html${new URLSearchParams(location.search).has('practice') ? '?practice' : ''}` }, '선생님이세요? 선생님 화면 열기 →'),
     );
     setTimeout(() => input.focus(), 50);
   }
