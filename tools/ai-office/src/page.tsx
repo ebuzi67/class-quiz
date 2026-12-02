@@ -57,6 +57,13 @@ function attachBlock(files: string[], links: string[]) {
 }
 
 /** 요청문의 {요청}, {수학관리표}, {팀}, {날짜} 같은 자리를 채운다 */
+/** 부서 회의 참석자: "🔎 김서연(자료 탐색) · 💡 최아름(수업 기획) …" (company.config.ts 의 팀장 이름) */
+function divisionLeads(div: DivisionId) {
+  return DEPARTMENTS.filter((d) => d.division === div)
+    .map((d) => `${d.icon} ${DEPT_LEAD[d.id]?.name ?? "팀장"}(${d.name.replace(/팀$/, "")})`)
+    .join(" · ");
+}
+
 /** 대화 제목 (claude.ai가 첫 줄을 보고 대화 이름을 자동으로 붙여요) */
 function orderTitle(team: string, request: string) {
   const first = request.trim().split("\n")[0].replace(/\s+/g, " ");
@@ -71,6 +78,8 @@ function fillOrder(template: string, request: string, team: string, files: strin
     if (key === "요청") return request.trim() || "(여기에 요청 내용을 적어주세요)";
     if (key === "팀") return team;
     if (key === "날짜") return todayText();
+    if (key === "수업부서팀장") return divisionLeads("class");
+    if (key === "홈스쿨링부서팀장") return divisionLeads("home");
     const ref = refs[key];
     if (!ref) return all;
     return ref.href ? `${ref.name} ${ref.href}` : `${ref.name} (링크 없음 — 내용을 직접 붙여넣을게)`;
@@ -770,7 +779,7 @@ function OrderModal({
                 {dept.icon} {dept.name}
               </h2>
               <p>
-                {lead ? `${lead.name} 팀장 · ` : isGroup(dept.id) ? `${DEPARTMENTS.filter((d) => d.division === dept.division).length}개 팀이 한 대화에서 차례로 · ` : ""}
+                {lead ? `${lead.name} 팀장 · ` : isGroup(dept.id) ? `${DEPARTMENTS.filter((d) => d.division === dept.division).length}개 팀이 한 대화에서 함께 · ` : ""}
                 {dept.task}
               </p>
             </div>
