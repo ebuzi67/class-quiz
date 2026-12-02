@@ -612,7 +612,7 @@ function WorkOrderCard({
         {recent.length ? (
           recent.map((r) => <RecordRow key={r.id} record={r} records={records} compact />)
         ) : (
-          <p className="recent-empty">아직 기록이 없어요. 팀에게 일을 시키고 “요청문 복사”를 누르면 여기에 남아요.</p>
+          <p className="recent-empty">아직 기록이 없어요. 팀에게 일을 시키고 “복사하고 프로젝트 열기”를 누르면 여기에 남아요.</p>
         )}
       </div>
     </section>
@@ -641,6 +641,9 @@ function OrderModal({
   const [links, setLinks] = useState<string[]>([]);
   const [linkDraft, setLinkDraft] = useState("");
   const [dragging, setDragging] = useState(false);
+  /** 요청문 미리보기 · 링크 입력칸은 평소에 접어 둬요 */
+  const [showPreview, setShowPreview] = useState(false);
+  const [showLink, setShowLink] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const filesRef = useRef(files);
   filesRef.current = files;
@@ -717,20 +720,30 @@ function OrderModal({
   const prompt = fillOrder(dept.order, request, dept.name, fileNames, links);
   const attachments = [...fileNames, ...links];
 
-  const copy = async () => {
+  /** 복사 + 업무 기록. openProject면 결과물 프로젝트도 새 탭으로 열어요 */
+  const copy = async (openProject: boolean) => {
     const ok = await copyText(prompt);
     setCopied(ok);
-    if (ok) {
-      if (recordId) records.update(recordId, { deptId: dept.id, request: request.trim() || "(할 일 내용 없음)", attachments });
-      else setRecordId(records.add(dept.id, request, attachments));
+    if (!ok) {
+      setShowPreview(true);
+      onToast("복사가 안 됐어요. 펼쳐진 요청문을 직접 선택해서 복사해주세요");
+      return;
     }
-    onToast(
-      !ok
-        ? "복사가 안 됐어요. 아래 글을 직접 선택해서 복사해주세요"
-        : files.length
-          ? `요청문을 복사했어요. Claude 대화에 붙여넣고 첨부 파일 ${files.length}개도 같이 올려주세요`
-          : "요청문을 복사했고 업무 기록에 남겼어요. 프로젝트에 붙여넣으세요",
-    );
+    if (recordId) records.update(recordId, { deptId: dept.id, request: request.trim() || "(할 일 내용 없음)", attachments });
+    else setRecordId(records.add(dept.id, request, attachments));
+    const fileNote = files.length ? ` 첨부 파일 ${files.length}개도 📎로 올려주세요.` : "";
+    if (openProject) {
+      // "noopener"를 주면 성공해도 null이 돌아와서, 열린 뒤에 연결만 끊어요
+      const tab = window.open(CLAUDE_LINK, "_blank");
+      if (tab) tab.opener = null;
+      onToast(
+        tab === null
+          ? `복사했어요. 새 탭이 막혔어요 — 아래 “프로젝트만 열기”를 눌러주세요.${fileNote}`
+          : `복사했어요! 열린 Claude 탭에서 Ctrl+V → Enter 하세요.${fileNote}`,
+      );
+    } else {
+      onToast(`복사했고 업무 기록에 남겼어요. 프로젝트에 붙여넣으세요.${fileNote}`);
+    }
   };
 
   return (
@@ -819,7 +832,7 @@ function OrderModal({
               setCopied(false);
             }}
             placeholder={dept.example}
-            rows={3}
+            rows={initialRequest ? 2 : 3}
             autoFocus
           />
           <div className="attach-box">
@@ -839,8 +852,12 @@ function OrderModal({
                   event.target.value = "";
                 }}
               />
-              <span className="attach-hint">또는 파일을 이 창에 끌어다 놓기</span>
+              <button className={`tb-btn ${showLink ? "on" : ""}`} onClick={() => setShowLink((v) => !v)}>
+                🔗 링크
+              </button>
+              <span className="attach-hint">파일은 이 창에 끌어다 놓아도 돼요</span>
             </div>
+            {showLink ? (
             <div className="attach-link">
               <input
                 value={linkDraft}
@@ -853,11 +870,13 @@ function OrderModal({
                 }}
                 placeholder="참고할 링크 (https://...) 붙여넣고 Enter"
                 aria-label="레퍼런스 링크"
+                autoFocus
               />
               <button className="tb-btn" onClick={addLink}>
-                🔗 링크 추가
+                추가
               </button>
             </div>
+            ) : null}
             {files.length || links.length ? (
               <ul className="attach-list">
                 {files.map((f) => (
@@ -909,20 +928,28 @@ function OrderModal({
               </p>
             ) : null}
           </div>
-          <span className="tiny-label">Claude에 보낼 요청문 (미리보기)</span>
-          <pre className="order-preview">{prompt}</pre>
-          <div className="profile-actions">
-            <button className="btn btn-primary" onClick={() => void copy()}>
-              {copied ? "✅ 복사됨" : "📋 요청문 복사"}
+          <button className="preview-toggle" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>
+            {showPreview ? "▾ 요청문 접기" : "▸ Claude에 보낼 요청문 보기"}
+          </button>
+          {showPreview ? <pre className="order-preview">{prompt}</pre> : null}
+          <button className="btn btn-primary order-go" onClick={() => void copy(true)}>
+            {copied ? "✅ 복사됨 · 다시 복사하고 열기" : `📋 복사하고 ${CLAUDE_LINK_NAME} 열기`}
+          </button>
+          <div className="order-sub">
+            <button className="text-button" onClick={() => void copy(false)}>
+              복사만 하기
             </button>
-            <a className="btn btn-ghost" href={CLAUDE_LINK} target="_blank" rel="noreferrer">
-              {CLAUDE_LINK_NAME} 열기 ↗
+            <a className="text-button" href={CLAUDE_LINK} target="_blank" rel="noreferrer">
+              프로젝트만 열기 ↗
             </a>
             <button className="text-button" onClick={onClose}>
               닫기
             </button>
           </div>
-          <p className="order-tip">① 할 일 적기 (레퍼런스가 있으면 첨부) → ② 요청문 복사 → ③ 프로젝트 열어서 새 대화에 붙여넣기 (첨부 파일도 같이 올리기). 결과물은 그 프로젝트에 [{dept.name}] 제목으로 모여요. 복사하면 업무 기록에 자동으로 남아요. 요청문 내용은 company.config.ts에서 바꿀 수 있어요.</p>
+          <p className="order-tip">
+            버튼을 누르면 요청문이 복사되고 업무 기록에 남은 뒤, 결과물 프로젝트가 새 탭으로 열려요. 열린 탭의 입력칸에서 <b>Ctrl+V → Enter</b>만
+            하면 돼요{files.length ? " (첨부 파일은 📎로 같이 올리기)" : ""}.
+          </p>
         </div>
       </section>
     </div>

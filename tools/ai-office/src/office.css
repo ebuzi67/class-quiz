@@ -1251,3 +1251,23 @@ body { background-image: none; }
   text-align: center;
 }
 .group-icons i { font-style: normal; }
+
+/* ── 일 시키기 간소화 ── */
+.preview-toggle {
+  display: block;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.preview-toggle:hover { color: var(--pink-deep); }
+.order-go { width: 100%; min-height: 54px; font-size: 15px; }
+.order-sub { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: center; margin-top: 4px; }
+.order-sub .text-button { min-height: 32px; text-decoration: none; }
+.order-sub a.text-button { display: inline-flex; align-items: center; }
+.order-tip b { color: var(--pink-deep); }
+.attach-head .tb-btn.on { border-color: var(--ink); background: var(--ink); color: #fff; }
