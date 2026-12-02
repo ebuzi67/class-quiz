@@ -91,7 +91,7 @@ type Route = { kind: "order"; deptId: string | null } | { kind: "chat" };
 
 /** 일을 시키는 말 — 이런 말이 있으면 요청문을 만들어요 */
 const WORK_WORDS =
-  /(만들|짜\s?줘|짜줘|정해|찾아|써\s?줘|써줘|작성|추천|정리|부탁|점검|검수|분석|계획|준비|골라|알려\s?줘|조사|디자인|설계|확인해|바꿔|고쳐|다듬|뽑아|구성해)/;
+  /(만들|짜\s?줘|짜줘|정해|찾아|써\s?줘|써줘|작성|추천|정리|부탁|맡아|맡겨|맡았|점검|검수|분석|계획|준비|골라|알려\s?줘|조사|디자인|설계|확인해|바꿔|고쳐|다듬|뽑아|구성해)/;
 /** 가상 사무실에 묻는 말 (현황·지연·회의 등) */
 const CHAT_WORDS =
   /(뭐\s?해|뭐하|현황|상황|어디까지|왜|늦|지연|회의|소집|모여|브리핑 올라|지금 브리핑|집중 모드|자유 모드|속도|빨리|서둘|승인|수고|잘했|고마|자리로|복귀)/;
@@ -99,6 +99,10 @@ const CHAT_WORDS =
 function routeCommand(text: string): Route {
   const q = text.trim().toLowerCase();
   if (!q) return { kind: "chat" };
+  // "○○ 수업을 맡았어", "특강을 맡게 됐어" → 수업 부서 전체 (새 수업 준비)
+  if (/(수업|특강|강의|방과후|강좌)/.test(q) && /(맡았|맡게|맡아서|맡기로|하게 됐|하게 되었|시작해|시작하게|준비해야)/.test(q) && !CHAT_WORDS.test(q)) {
+    return { kind: "order", deptId: "class-all" };
+  }
   // "새 수업 맡았어", "수업 부서 전체에 맡겨줘" → 부서 전체
   let group: Department | null = null;
   let groupLen = 0;
