@@ -6,6 +6,7 @@ const listeners = new Set();
 const defaults = () => ({
   basket: [],                 // 선물 id, 최대 3개
   stamps: { shop: false, post: false, bell: false, photo: false },
+  ornaments: [],              // 찾은 숨은 오너먼트 id
   settings: { sound: false, light: false, easy: false, speech: false },
   guideSeen: false,
   // 쓰던 포장·편지(네트워크가 끊겨도 날아가지 않게 기기에 저장)
@@ -53,6 +54,17 @@ export function stamp(key) {
   save();
   return true;
 }
+
+/** 오너먼트를 주워요. 처음 주웠을 때만 true */
+export function findOrnament(id) {
+  if (!Array.isArray(state.ornaments)) state.ornaments = [];
+  if (state.ornaments.includes(id)) return false;
+  state.ornaments.push(id);
+  save();
+  return true;
+}
+
+export const ornamentCount = () => (Array.isArray(state.ornaments) ? state.ornaments.length : 0);
 
 export const stampCount = () => Object.values(state.stamps).filter(Boolean).length;
 

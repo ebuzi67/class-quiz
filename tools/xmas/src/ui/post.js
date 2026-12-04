@@ -5,7 +5,8 @@ import { GIFTS } from '../config/gifts.js';
 import { WRAPS, RIBBONS, PAPERS, FONTS, SEALS, LETTER_MAX } from '../config/wrapping.js';
 import { giftSvg } from './giftArt.js';
 import { boxSvg, wrapURL, sealSvg, paperStyle } from './patterns.js';
-import { state, saveDraft, makeGift, commitSent, stampCount } from '../state.js';
+import { state, saveDraft, makeGift, commitSent, stampCount, ornamentCount } from '../state.js';
+import { ORNAMENTS } from '../config/ornaments.js';
 import { sortChooseList } from '../logic/assign.js';
 import { PHRASE_GROUPS, fillName } from '../config/phrases.js';
 import { findBad } from '../logic/filter.js';
@@ -102,9 +103,11 @@ export class PostPanel {
         },
       });
     }));
-    const ribbons = h('div.dots-row', {}, RIBBONS.map((r) => h(`button.dot-btn.sw${d.ribbon === r.id ? '.on' : ''}`, {
-      'aria-label': `리본 ${r.name}`, style: { background: r.color },
+    const allOrn = ornamentCount() >= ORNAMENTS.length;
+    const ribbons = h('div.dots-row', {}, RIBBONS.map((r) => h(`button.dot-btn.sw${d.ribbon === r.id ? '.on' : ''}${r.special && !allOrn ? '.locked' : ''}`, {
+      'aria-label': `리본 ${r.name}${r.special && !allOrn ? ' (숨은 오너먼트 7개를 찾으면 열려요)' : ''}`, style: { background: r.color },
       onclick: (e) => {
+        if (r.special && !allOrn) { this.onToast?.('🔒', '특별 리본', `숨은 오너먼트 ${ORNAMENTS.length}개를 다 찾으면 보랏빛 반짝 리본이 열려요`); return; }
         saveDraft({ ribbon: r.id });
         sfx.click();
         e.currentTarget.parentElement.querySelectorAll('.dot-btn').forEach((b) => b.classList.toggle('on', b === e.currentTarget));

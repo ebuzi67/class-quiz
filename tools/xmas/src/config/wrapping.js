@@ -24,6 +24,7 @@ export const RIBBONS = [
   { id: 'white', name: '하양', color: '#FFFFFF' },
   { id: 'green', name: '초록', color: '#2E6B45' },
   { id: 'silver', name: '은빛', color: '#C8D0E6' },
+  { id: 'violet', name: '보랏빛 반짝', color: '#9B6BD8', special: true }, // 숨은 오너먼트 7개를 다 찾으면 열려요
 ];
 
 // 편지지: bg 바탕, line 줄 색, ink 글자 색, deco 꾸밈

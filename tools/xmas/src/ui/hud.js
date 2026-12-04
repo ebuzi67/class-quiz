@@ -1,7 +1,8 @@
 // HUD: 마을 화면 모서리의 작은 버튼들 + 하단 가운데 주요 행동 버튼 + 알림 + 말풍선 + 메뉴/안내 시트.
 import { h } from './dom.js';
 import { Sheet, sheetHead } from './sheet.js';
-import { state, save, stampCount, onChange } from '../state.js';
+import { state, save, stampCount, ornamentCount, onChange } from '../state.js';
+import { ORNAMENTS } from '../config/ornaments.js';
 import { WARPS } from '../config/layout.js';
 import { sfx } from '../sound/sfx.js';
 import { speak, canSpeak } from '../sound/speech.js';
@@ -38,7 +39,8 @@ export class Hud {
     this.root.append(h('div.hud.tl', {},
       h('div.row', {},
         h('div.avatar', { html: avatarSvg(me.hat, me.scarf), title: me.name }),
-        h('button.chip-dark', { onclick: () => this.openStamps(), 'aria-label': '도장 여권 보기' }, h('span', {}, '🔖'), this.stampEl)),
+        h('button.chip-dark', { onclick: () => this.openStamps(), 'aria-label': '도장 여권 보기' }, h('span', {}, '🔖'), this.stampEl),
+        this.ornBtn = h('button.chip-dark.orn', { onclick: () => this.openOrnaments(), 'aria-label': '숨은 오너먼트 보기' }, h('span', {}, '✨'), this.ornEl = h('span', {}, `0/${ORNAMENTS.length}`))),
       h('span.chip-dark.chip-mini', {}, h('i'), this.peopleEl),
       this.partnerEl = h('span.chip-dark.chip-mini.partner.hidden')));
 
@@ -64,6 +66,7 @@ export class Hud {
     this.menu = new Sheet();
     this.guide = new Sheet();
     this.stamps = new Sheet();
+    this.orns = new Sheet();
     document.addEventListener('pointerdown', (e) => { if (this.pop && !this.pop.contains(e.target) && !e.target.closest('.hud')) this.closePop(); });
     onChange(() => this.refresh());
     this.refresh();
@@ -96,6 +99,40 @@ export class Hud {
 
   refresh() {
     this.stampEl.textContent = `도장 ${stampCount()}/4`;
+    const n = ornamentCount();
+    this.ornEl.textContent = `오너먼트 ${n}/${ORNAMENTS.length}`;
+    this.ornBtn.classList.toggle('done', n >= ORNAMENTS.length);
+  }
+
+  /** 오너먼트를 주웠을 때 */
+  ornamentToast(id) {
+    const o = ORNAMENTS.find((x) => x.id === id);
+    const n = ornamentCount(), all = ORNAMENTS.length;
+    this.ornBtn.classList.remove('pulse');
+    void this.ornBtn.offsetWidth;
+    this.ornBtn.classList.add('pulse');
+    if (n >= all) {
+      sfx.fanfare();
+      this.toast('🎄', '오너먼트를 다 찾았어요!', '큰 트리가 반짝반짝 꾸며졌어요. 우체국에 보랏빛 반짝 리본이 열렸어요 ✨');
+    } else {
+      sfx.sparkle();
+      this.toast('✨', `${o?.name || '오너먼트'}를 찾았어요 · ${n}/${all}`, '트리에 걸었어요! 마을 곳곳에 더 숨어 있어요');
+    }
+  }
+
+  openOrnaments() {
+    const found = new Set(state.ornaments || []);
+    const n = found.size, all = ORNAMENTS.length;
+    this.orns.set(
+      ...sheetHead('Hidden Ornaments', '숨은 오너먼트 찾기', n >= all ? '모두 찾았어요! 큰 트리를 보러 가요 🎄' : `마을 곳곳에 반짝이는 오너먼트 ${all}개가 숨어 있어요. 가까이 걸어가면 주워요. 다 찾으면 특별 리본이 열려요.`),
+      h('div.orn-grid', {}, ORNAMENTS.map((o) => {
+        const got = found.has(o.id);
+        return h(`div.orn-card${got ? '.got' : ''}`, {},
+          h('span.orn-ball', { style: { background: got ? `radial-gradient(circle at 35% 30%, #fff 0 8%, ${o.color} 30%, ${o.color})` : '#E4DACB' } }, got ? '' : '?'),
+          h('div', {}, h('b', {}, got ? o.name : '아직 못 찾았어요'), h('span', {}, got ? '트리에 걸었어요' : `힌트: ${o.hint}`)));
+      })),
+      h('button.cta', { onclick: () => this.orns.close() }, n >= all ? '좋아요' : '찾으러 가기'));
+    this.orns.open();
   }
 
   setPeople(n) { this.peopleEl.textContent = `${this.practice ? '연습 · ' : '우리 반 · '}${n}명`; }
@@ -177,7 +214,8 @@ export class Hud {
         h('div.step', {}, h('span.n', {}, '2'), h('div', {}, h('b', {}, '포장하고 편지 쓰기'), h('span', {}, '산타우체국에서 포장지를 고르고 편지를 써요'))),
         h('div.step', {}, h('span.n', {}, '3'), h('div', {}, h('b', {}, '우체통에 넣기'), h('span', {}, '선물이 트리 아래로 가요. 선생님이 열어 줄 때까지 기다려요')))),
       h('p.walk-tip', {}, '🚶 노트북은 방향키, 태블릿은 터치로 걸어요'),
-      canSpeak() ? h('button.ghost', { onclick: () => speak('눈꽃마을에 온 걸 환영해요. 하나, 가게에서 선물을 바구니에 담아요. 둘, 산타우체국에서 포장하고 편지를 써요. 셋, 우체통에 넣으면 선물이 트리 아래로 가요. 노트북은 방향키, 태블릿은 터치로 걸어요.') }, '🔊 소리로 듣기') : null,
+      h('p.walk-tip', {}, `✨ 마을 곳곳에 숨은 오너먼트 ${ORNAMENTS.length}개를 찾아 트리를 꾸며 봐요`),
+      canSpeak() ? h('button.ghost', { onclick: () => speak('눈꽃마을에 온 걸 환영해요. 하나, 가게에서 선물을 바구니에 담아요. 둘, 산타우체국에서 포장하고 편지를 써요. 셋, 우체통에 넣으면 선물이 트리 아래로 가요. 노트북은 방향키, 태블릿은 터치로 걸어요. 마을 곳곳에 숨은 오너먼트도 찾아 보세요.') }, '🔊 소리로 듣기') : null,
       h('button.cta', { onclick: () => { this.guide.close(); if (first) { state.guideSeen = true; save(); } } }, first ? '시작하기' : '알겠어요'));
     this.guide.open();
   }

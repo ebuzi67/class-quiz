@@ -309,6 +309,8 @@ export function buildVillage(scene, { shadows = true } = {}) {
     root,
     colliders,
     tree,
+    star,
+    starLight,
     addGift,
     syncGifts,
     giftCount: () => sentGroup.children.length,

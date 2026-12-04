@@ -74,5 +74,8 @@ export const sfx = {
   open() { if (enabled) { tone(988, { dur: 0.3, vol: 0.07 }); tone(1319, { at: 0.06, dur: 0.35, vol: 0.06 }); } },
   pick() { if (enabled) { tone(784, { dur: 0.4, vol: 0.09 }); tone(1175, { at: 0.07, dur: 0.5, vol: 0.08 }); } },
   bell() { if (enabled) { tone(523, { dur: 3, vol: 0.2, bell: true }); tone(784, { at: 0.02, dur: 2.5, vol: 0.08, bell: true }); } },
+  sparkle() { if (enabled) [1568, 1976, 2349, 3136].forEach((f, i) => tone(f, { at: i * 0.05, dur: 0.5, vol: 0.06, bell: true })); },
+  fanfare() { if (enabled) [[72, 0], [76, 0.14], [79, 0.28], [84, 0.42], [79, 0.62], [84, 0.76]].forEach(([n, at]) => tone(440 * Math.pow(2, (n - 69) / 12), { at, dur: 0.9, vol: 0.09, bell: true })); },
+  shutter() { if (enabled) { tone(2400, { dur: 0.05, vol: 0.1, type: 'square' }); tone(1800, { at: 0.07, dur: 0.06, vol: 0.08, type: 'square' }); } },
   stamp() { if (enabled) [880, 1109, 1319, 1760].forEach((f, i) => tone(f, { at: i * 0.07, dur: 0.6, vol: 0.07 })); },
 };

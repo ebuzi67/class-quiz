@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
   ok((await page.textContent('.sheet.post')).includes('스노우볼, 곰 인형'), 'STEP 1 상자에 담길 선물 표시');
   ok((await page.textContent('.hud.tl')).includes('도장 1/4'), '우체국 도장');
   ok(await page.locator('.swatch').count() >= 12, '포장지 12종 이상: ' + await page.locator('.swatch').count());
-  ok(await page.locator('.dot-btn.sw').count() === 6, '리본 6색');
+  ok(await page.locator('.dot-btn.sw').count() === 7 && await page.locator('.dot-btn.sw.locked').count() === 1, '리본 6색 + 잠긴 특별 리본(보랏빛 반짝)');
   await page.click('[aria-label="포장지 민트 눈꽃"]');
   await page.click('[aria-label="리본 금색"]');
   await page.click('[aria-label^="포장지 반짝 금빛"]');
