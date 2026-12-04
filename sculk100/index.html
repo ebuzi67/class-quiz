@@ -95,9 +95,48 @@
 
     /* 캐릭터 */
     .who { display: flex; gap: 12px; align-items: center; }
-    #figure { width: 110px; height: 132px; flex: none; }
-    #figure .spot { opacity: 0; transition: opacity 1.4s; }
-    #figure .eye { transition: fill 1.4s; }
+    /* 기록자 초상: 바탕은 기지 그림 하나로 통일, 그 위에 캐릭터, 그 위에 감염 효과 */
+    .portrait {
+      position: relative; flex: none; width: 120px; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden;
+      background: #0b1430 url(img/bg.webp) center / cover; border: 1px solid var(--line);
+    }
+    .portrait img.char {
+      position: absolute; left: 50%; bottom: 2%; height: 92%; transform: translateX(-50%);
+      transition: filter 1.5s;
+    }
+    .portrait .tint { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.5s;
+      background: radial-gradient(120% 70% at 50% 110%, rgba(31, 184, 176, .55), rgba(60, 20, 110, .35) 60%, transparent 85%); mix-blend-mode: screen; }
+    .portrait .spot { position: absolute; width: 9px; height: 9px; border-radius: 50%; opacity: 0; transition: opacity 1.4s; pointer-events: none;
+      background: radial-gradient(circle, #8ffcff 0%, #29e6e0 40%, rgba(41, 230, 224, 0) 72%); }
+    .portrait .spot.big { width: 16px; height: 16px; }
+    body[data-stage="1"] .portrait .tint { opacity: .25; }
+    body[data-stage="2"] .portrait .tint { opacity: .5; }
+    body[data-stage="2"] .portrait img.char { filter: saturate(.85) drop-shadow(0 0 3px rgba(41, 230, 224, .5)); }
+    body[data-stage="3"] .portrait .tint { opacity: .75; }
+    body[data-stage="3"] .portrait img.char { filter: saturate(.65) hue-rotate(-12deg) brightness(.9) drop-shadow(0 0 6px rgba(41, 230, 224, .8)); }
+    body[data-stage="4"] .portrait .tint { opacity: 1; animation: pulse 1.4s ease-in-out infinite; }
+    body[data-stage="4"] .portrait img.char { filter: saturate(.45) hue-rotate(-25deg) brightness(.8) contrast(1.1) drop-shadow(0 0 9px rgba(68, 247, 255, .95)); }
+    body.dawn .portrait .tint, body.dawn .portrait .spot { opacity: 0 !important; }
+    body.dawn .portrait img.char { filter: drop-shadow(0 0 8px rgba(255, 210, 140, .8)); }
+    .overlay .portrait .tint, .overlay .portrait .spot { display: none; }
+    .overlay .portrait img.char { filter: none !important; }
+    #perkText { font-size: .78em; color: #ffd36b; margin-top: 4px; }
+    /* 시작 화면: 이름과 캐릭터 고르기 */
+    .namebox { display: grid; gap: 6px; text-align: left; margin: 14px 0 10px; font-size: .9em; }
+    .namebox input {
+      font: inherit; font-size: 1.05em; padding: 10px 14px; border-radius: 12px; color: #e6ece9;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(95, 211, 195, .45);
+    }
+    .chars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .pick {
+      font: inherit; color: #e6ece9; cursor: pointer; padding: 0 0 6px; border-radius: 12px; overflow: hidden;
+      background: #0b1430; border: 2px solid rgba(255,255,255,.12); display: grid; gap: 4px; font-size: .74em;
+    }
+    .pick .portrait { width: 100%; border: none; border-radius: 0; }
+    .pick[aria-pressed="true"] { border-color: #ffd36b; box-shadow: 0 0 14px rgba(255, 211, 107, .5); }
+    .pick b { font-size: 1.05em; }
+    .perk { min-height: 2.8em; font-size: .85em; color: #ffd36b; margin: 8px 0 0; }
+    .endchar { width: 110px; margin: 0 auto 6px; }
     .who b { display: block; font-size: 1.05em; }
     #condition { font-size: .9em; color: var(--accent); transition: color 1s; }
     #conditionText { font-size: .82em; color: var(--dim); margin-top: 4px; }
@@ -212,7 +251,8 @@
       header.top .tracks { grid-column: 1 / -1; grid-row: 2; }
       .logpanel { min-height: 0; }
       #log { max-height: 46vh; }
-      #figure { width: 84px; height: 100px; }
+      .portrait { width: 92px; }
+      .chars { grid-template-columns: repeat(3, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition-duration: .01s !important; }
@@ -245,31 +285,22 @@
       <aside class="panel">
         <h2>기록자 상태</h2>
         <div class="who">
-          <svg id="figure" viewBox="0 0 110 132" aria-hidden="true">
-            <defs>
-              <radialGradient id="glow"><stop offset="0" stop-color="#5ff" stop-opacity=".9"/><stop offset="1" stop-color="#5ff" stop-opacity="0"/></radialGradient>
-            </defs>
-            <path d="M18 132 C18 100 32 86 55 86 C78 86 92 100 92 132 Z" fill="#3a4a52"/>
-            <rect x="46" y="74" width="18" height="16" fill="#9aa9ad"/>
-            <ellipse cx="55" cy="46" rx="27" ry="31" fill="#c9d3d2"/>
-            <path d="M28 40 C28 14 82 12 82 40 C76 28 66 22 55 22 C44 22 34 28 28 40 Z" fill="#2c3438"/>
-            <circle class="eye" id="eyeL" cx="45" cy="48" r="3.6" fill="#273035"/>
-            <circle class="eye" id="eyeR" cx="65" cy="48" r="3.6" fill="#273035"/>
-            <path id="mouth" d="M47 63 Q55 67 63 63" stroke="#4c5a5e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-            <g fill="#1fb8b0">
-              <circle class="spot" data-at="20" cx="30" cy="112" r="4"/>
-              <circle class="spot" data-at="30" cx="38" cy="104" r="3"/>
-              <circle class="spot" data-at="40" cx="72" cy="110" r="5"/>
-              <path class="spot" data-at="50" d="M50 76 q4 6 -2 12 M60 78 q-3 6 3 11" stroke="#1fb8b0" stroke-width="2.4" fill="none"/>
-              <circle class="spot" data-at="60" cx="34" cy="58" r="4"/>
-              <path class="spot" data-at="70" d="M30 60 q6 -8 2 -18 M34 62 q10 -2 12 -10" stroke="#29e6e0" stroke-width="2" fill="none"/>
-              <circle class="spot" data-at="78" cx="77" cy="36" r="5"/>
-              <path class="spot" data-at="85" d="M78 40 q-6 10 -2 20 M80 40 q4 10 -4 26" stroke="#44f7ff" stroke-width="2" fill="none"/>
-              <circle class="spot" data-at="90" cx="55" cy="48" r="26" fill="url(#glow)" opacity=".5"/>
-            </g>
-          </svg>
+          <div class="portrait" id="portrait" aria-hidden="true">
+            <img class="char" id="charImg" src="img/char-1.webp" alt="">
+            <div class="tint"></div>
+            <i class="spot" data-at="20" style="left:28%;bottom:6%"></i>
+            <i class="spot" data-at="30" style="left:62%;bottom:12%"></i>
+            <i class="spot big" data-at="40" style="left:40%;bottom:24%"></i>
+            <i class="spot" data-at="50" style="left:66%;bottom:34%"></i>
+            <i class="spot big" data-at="60" style="left:24%;bottom:42%"></i>
+            <i class="spot" data-at="70" style="left:58%;bottom:50%"></i>
+            <i class="spot big" data-at="78" style="left:34%;bottom:62%"></i>
+            <i class="spot" data-at="85" style="left:64%;bottom:72%"></i>
+            <i class="spot big" data-at="90" style="left:46%;bottom:82%"></i>
+          </div>
           <div>
-            <b>기록자 R</b>
+            <b id="whoName">기록자 R</b>
+            <div id="perkText"></div>
             <div id="condition">안정</div>
             <div id="conditionText">숨이 고르다. 손이 떨리지 않는다.</div>
           </div>
@@ -295,9 +326,14 @@
   <div class="overlay" id="title">
     <div class="sheet">
       <h1>🌑 스컬크 100일 생존 로그</h1>
-      <p class="sub">심층 관측기지 에코-7 · 기록자 R의 100일</p>
-      <p>무너진 지하 기지에 홀로 남은 기록자 R. 구조선은 <b>100일째</b>에 내려와요.<br>
-        그 사이 벽을 타고 번지는 청록색 <b>스컬크</b>가 조금씩 R을 물들여요.</p>
+      <p class="sub">심층 관측기지 에코-7 · 기록자의 100일</p>
+      <p>무너진 지하 기지에 홀로 남은 기록자. 구조선은 <b>100일째</b>에 내려와요.<br>
+        그 사이 벽을 타고 번지는 청록색 <b>스컬크</b>가 조금씩 기록자를 물들여요.</p>
+      <label class="namebox">기록자 이름
+        <input id="nameInput" maxlength="10" placeholder="이름을 적어 주세요 (비우면 R)" autocomplete="off">
+      </label>
+      <div class="chars" id="charList"></div>
+      <p class="perk" id="perkInfo"></p>
       <ul class="howto">
         <li>선택할 때마다 <b>감염률·정신력·산소·정화제</b>가 바뀌어요.</li>
         <li>감염률이 오를수록 화면이 어두워지고, 가장자리로 정맥이 번지고, 글자가 흔들려요.</li>
@@ -346,7 +382,7 @@ const FILLER = [
   ["벽이 숨 쉬는 소리에 잠을 설쳤다.", "발소리를 줄이려 양말을 두 겹 신었다.", "오늘은 거울을 보지 않았다.", "조명이 청록색으로 깜빡인다.", "글씨가 자꾸 삐뚤어진다.", "심장 소리가 너무 크다. 들킬 것 같다."],
   ["손끝이 내 것이 아닌 것 같다.", "기록… 계속… 해야 한다.", "심장이 벽과 같은 박자로 뛴다.", "눈을 감아도 청록빛이 보인다."]
 ];
-const WHISPERS = ["…들려.", "소리를 내 봐.", "우리는 하나야.", "숨소리가 커.", "R… 이쪽이야.", "심장 소리가 좋아.", "아프지 않잖아.", "조용히… 조용히…", "곧 따뜻해질 거야."];
+const WHISPERS = ["…들려.", "소리를 내 봐.", "우리는 하나야.", "숨소리가 커.", "{R}… 이쪽이야.", "심장 소리가 좋아.", "아프지 않잖아.", "조용히… 조용히…", "곧 따뜻해질 거야."];
 const PRESSURE = ["선택하라. 벽이 듣고 있다.", "…시간이 없다…", "심장 소리를 줄여.", "어느 쪽이든 들린다."];
 
 // ───────────────────────── 사건(챕터) ─────────────────────────
@@ -359,8 +395,10 @@ const EVENTS = [
     text: () => ["심층 관측기지 에코-7. 붕괴 사고 뒤로 지상 승강기가 멈췄다.", "구조선이 내려오기까지 100일. 나는 매일 기록을 남기기로 했다.", "아래층 벽에 청록색 무늬가 조금 번져 있다. 연구원들은 그것을 '스컬크'라고 불렀다. 소리를 먹고 자라는 무언가."],
     choices: [
       { label: "보급 창고를 정리한다", sub: "정화제 +1 · 산소 +5", eff: { pur: 1, oxy: 5 }, result: "통조림, 붕대, 그리고 봉인된 정화제 앰플 하나. 손이 조금 덜 떨린다." },
-      { label: "망가진 무전기를 고친다", sub: "단서: 무전기 · 정신력 -3", eff: { san: -3 }, flag: "radio", result: "지직거리는 잡음 사이로… 누군가의 숨소리? 어쨌든 무전기는 살아났다." },
-      { label: "기지 지도를 그린다", sub: "단서: 기지 지도 · 정신력 +8", eff: { san: 8 }, flag: "map", result: "복도 하나하나에 이름을 붙였다. 아는 곳이 늘어나니 마음이 조금 놓인다." }
+      { label: "망가진 무전기를 고친다", show: (s) => !s.flags.radio, sub: "단서: 무전기 · 정신력 -3", eff: { san: -3 }, flag: "radio", result: "지직거리는 잡음 사이로… 누군가의 숨소리? 어쨌든 무전기는 살아났다." },
+      { label: "기지 지도를 그린다", show: (s) => !s.flags.map, sub: "단서: 기지 지도 · 정신력 +8", eff: { san: 8 }, flag: "map", result: "복도 하나하나에 이름을 붙였다. 아는 곳이 늘어나니 마음이 조금 놓인다." },
+      { label: "무전 주파수를 하나씩 돌려 본다", show: has("radio"), sub: "동료 신호 +1 · 정신력 -2", eff: { ally: 1, san: -2 }, result: "17번째 주파수에서 짧은 신호가 돌아왔다. 누군가 살아 있다." },
+      { label: "지도에 안전한 길을 표시한다", show: has("map"), sub: "정신력 +6 · 산소 +5", eff: { san: 6, oxy: 5 }, result: "청록 무늬가 없는 복도만 골라 초록 펜으로 칠했다." }
     ]
   },
   {
@@ -406,8 +444,9 @@ const EVENTS = [
     day: 30, title: "숨이 무거워진 날", enter: { oxy: -20 },
     text: () => ["공기 필터 경고음. 산소 수치가 뚝 떨어졌다. (산소 -20)", "기지 맨 아래 비상 발전기가 아직 살아 있다면…"],
     choices: [
-      { label: "발전기실로 내려가 수리한다", sub: "단서: 비상 발전기 · 산소 +20 · 감염 +6", eff: { inf: 6, oxy: 20, san: -3 }, flag: "generator", result: "녹슨 레버를 당기자 웅— 하는 진동. 불빛이 돌아왔다.\n벽의 무늬가 진동에 맞춰 움찔했다. 그리고 조용해졌다." },
+      { label: "발전기실로 내려가 수리한다", show: (s) => !s.flags.generator, sub: "단서: 비상 발전기 · 산소 +20 · 감염 +6", eff: { inf: 6, oxy: 20, san: -3 }, flag: "generator", result: "녹슨 레버를 당기자 웅— 하는 진동. 불빛이 돌아왔다.\n벽의 무늬가 진동에 맞춰 움찔했다. 그리고 조용해졌다." },
       { label: "바깥 구역에서 예비 필터를 가져온다", sub: "산소 +30 · 감염 +10", eff: { inf: 10, oxy: 30 }, result: "필터를 들고 뛰는 내내 발밑이 질척였다." },
+      { label: "손봐 둔 발전기로 공기 정화기를 돌린다", show: has("generator"), sub: "산소 +25 · 정신력 -2", eff: { oxy: 25, san: -2 }, result: "미리 고쳐 둔 발전기가 힘차게 돌았다. 정비공의 손은 거짓말을 하지 않는다." },
       { label: "움직이지 않고 숨을 아낀다", sub: "산소 +6 · 정신력 -10", eff: { oxy: 6, san: -10 }, result: "누워서 천장 얼룩을 셌다. 삼백 개쯤에서 얼룩이 나를 세는 것 같았다." }
     ]
   },
@@ -426,7 +465,7 @@ const EVENTS = [
     choices: [
       { label: "밤새 정화제를 만든다", sub: "정화제 +2 · 정신력 -8 · 산소 -5", eff: { pur: 2, san: -8, oxy: -5 }, result: "새벽이 되자 앰플 두 개가 반짝였다. 눈이 따갑다." },
       { label: "한 병만 만들고 쉰다", sub: "정화제 +1 · 정신력 +3", eff: { pur: 1, san: 3 }, result: "적당히. 오래 버티려면 적당히." },
-      { label: "재료를 하린 쪽으로 보낸다", sub: "동료 신호 +1 · 정신력 +4", show: has("radio"), eff: { ally: 1, san: 4 }, result: "환기 통로로 재료 상자를 올려 보냈다.\n\"이걸로 우리 구역 사람들 버틸 수 있어요. 고마워요, R.\"" }
+      { label: "재료를 하린 쪽으로 보낸다", sub: "동료 신호 +1 · 정신력 +4", show: has("radio"), eff: { ally: 1, san: 4 }, result: "환기 통로로 재료 상자를 올려 보냈다.\n\"이걸로 우리 구역 사람들 버틸 수 있어요. 고마워요, {R}.\"" }
     ]
   },
   {
@@ -473,14 +512,14 @@ const EVENTS = [
     text: () => ["깨진 거울 속의 내가 낯설다. 목덜미까지 청록 무늬. 눈동자가 희미하게 빛난다.", "속삭임: \"아프지 않잖아. 이제 그만 버텨도 돼.\""],
     choices: [
       { label: "정화제를 쓴다", sub: "정화제 -1 · 감염 -12", need: (s) => s.pur >= 1, needText: "정화제가 없어요", eff: { pur: -1, inf: -12 }, result: "타는 듯한 차가움. 무늬가 목덜미에서 어깨로 물러났다." },
-      { label: "\"나는 기록자 R이다\" 소리 내어 말한다", sub: "정신력 +8 · 감염 +4", eff: { san: 8, inf: 4 }, result: "내 이름. 내 목소리. 아직 나다." },
+      { label: "\"나는 기록자 {R}.\" 소리 내어 말한다", sub: "정신력 +8 · 감염 +4", eff: { san: 8, inf: 4 }, result: "내 이름. 내 목소리. 아직 나다." },
       { label: "속삭임을 받아들인다", sub: "정신력 +12 · 감염 +12", dark: true, eff: { inf: 12, san: 12 }, result: "따뜻했다. 너무 따뜻해서 무서웠다." }
     ]
   },
   {
     day: 77, title: "마지막 무전",
     text: (s) => s.flags.radio
-      ? ["하린: \"R, 지상도 흔들리고 있어요. 구조선 착륙 좌표를 보낼게요. 그리고… 꼭 살아서 만나요.\"", "잡음이 길게 이어졌다."]
+      ? ["하린: \"{R}, 지상도 흔들리고 있어요. 구조선 착륙 좌표를 보낼게요. 그리고… 꼭 살아서 만나요.\"", "잡음이 길게 이어졌다."]
       : ["어디선가 벽을 두드리는 소리. 똑, 똑똑, 똑…", "규칙이 있다. 사람의 신호다."],
     choices: [
       { label: "좌표를 받아 탈출 경로를 그린다", sub: "단서: 탈출 좌표 · 동료 신호 +1", show: has("radio"), eff: { ally: 1, san: 5 }, flag: "route", result: "지도 뒷면에 경로를 그렸다. B1 환기 통로 → 북쪽 승강로 → 착륙 지점." },
@@ -504,7 +543,7 @@ const EVENTS = [
     choices: [
       { label: "지난 기록을 처음부터 읽는다", sub: "정신력 +10", eff: { san: 10 }, result: "Day 1의 나. 무전기 너머의 목소리. 기록은 나를 붙잡는 밧줄이다." },
       { label: "정화제 하나로 버틴다", sub: "정화제 -1 · 감염 -6", need: (s) => s.pur >= 1, needText: "정화제가 없어요", eff: { pur: -1, inf: -6 }, result: "조금, 아주 조금 숨이 쉬어졌다." },
-      { label: "하린을 부른다", sub: "동료 신호 +1 · 정신력 +6", need: has("radio"), needText: "무전기가 필요해요", eff: { san: 6, ally: 1 }, result: "\"R! 들려요! 12일만, 딱 12일만 버텨요!\"" }
+      { label: "하린을 부른다", sub: "동료 신호 +1 · 정신력 +6", need: has("radio"), needText: "무전기가 필요해요", eff: { san: 6, ally: 1 }, result: "\"{R}! 들려요! 12일만, 딱 12일만 버텨요!\"" }
     ]
   },
   { day: 94, title: "역전 — 마지막 조합", type: "reversal",
@@ -523,13 +562,31 @@ const REVERSAL = [
   { id: "pur", name: "🧪 남은 정화제 모두", need: (s) => s.pur >= 1, needText: "정화제 1개 이상",
     power: (s) => s.pur * 10, desc: (s) => `정화제 ${s.pur}개 × 10`, line: "남은 앰플을 하나씩, 전부 썼다." },
   { id: "will", name: "📓 기록자의 의지", need: () => true, needText: "",
-    power: (s) => 8 + (s.san >= 50 ? 7 : 0), desc: (s) => s.san >= 50 ? "버텨 온 정신력 (+7) · 정신력 -15" : "마지막 힘 · 정신력 -15", line: "기록장을 꽉 쥐었다. 나는 기록자 R이다. 끝까지 적는다." }
+    power: (s) => 8 + (s.san >= 50 ? 7 : 0), desc: (s) => s.san >= 50 ? "버텨 온 정신력 (+7) · 정신력 -15" : "마지막 힘 · 정신력 -15", line: "기록장을 꽉 쥐었다. 나는 기록자 {R}. 끝까지 적는다." }
 ];
 const MAJOR = ["antibody", "protocol", "escape"];
 
+// ───────────────────────── 기록자 캐릭터 ─────────────────────────
+// 그림은 img/char-1~5.webp (tools/sculk100/make_characters.py가 한 장짜리 그림에서 잘라 냄)
+// perk: 시작할 때 받는 도움
+const CHARS = [
+  { id: 1, job: "탐사대원", perk: "큰 배낭의 예비 산소 · 산소 +15, 기지 지도 단서로 시작", start: (s) => { s.oxy += 15; s.flags.map = true; } },
+  { id: 2, job: "과학자", perk: "가방 속 정화제 · 정화제 2개로 시작", start: (s) => { s.pur += 2; } },
+  { id: 3, job: "정비공", perk: "발전기를 미리 손봐 둠 · 비상 발전기 단서로 시작 (감염 속도 -20%)", start: (s) => { s.flags.generator = true; } },
+  { id: 4, job: "의무병", perk: "침착한 마음 · 정신력 +15, 정화제 1개로 시작", start: (s) => { s.san += 15; s.pur += 1; } },
+  { id: 5, job: "통신병", perk: "늘 들고 다니는 무전기 · 무전기 단서, 동료 신호 1로 시작", start: (s) => { s.flags.radio = true; s.ally = 1; } }
+];
+const charOf = (s) => CHARS.find((c) => c.id === (s && s.char)) || CHARS[0];
+// 글 속의 {R}을 기록자 이름으로 바꿔요
+const fmt = (t) => t.split("{R}").join((S && S.name) || "R");
+
 // ───────────────────────── 상태 ─────────────────────────
 let S = null;
-const fresh = () => ({ day: 1, inf: 0, san: 80, oxy: 80, pur: 0, ally: 0, flags: {}, step: 0, log: [], arrived: -1, entered: -1, autoInjected: false, used: [] });
+const fresh = (name = "R", char = 1) => {
+  const s = { name, char, day: 1, inf: 0, san: 80, oxy: 80, pur: 0, ally: 0, flags: {}, step: 0, log: [], arrived: -1, entered: -1, autoInjected: false, used: [] };
+  (CHARS.find((c) => c.id === char) || CHARS[0]).start(s);
+  return s;
+};
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
 const loadSave = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } };
 const endingsGot = () => { try { return JSON.parse(localStorage.getItem(END_KEY)) || {}; } catch (e) { return {}; } };
@@ -574,10 +631,11 @@ function render(opts = {}) {
   const before = new Set([...clues.querySelectorAll(".chip")].map((c) => c.dataset.k));
   clues.innerHTML = keys.length ? keys.map((k) => `<span class="chip${before.size && !before.has(k) ? " new" : ""}" data-k="${k}">${CLUE_NAMES[k]}</span>`).join("") : '<span class="empty">아직 없음</span>';
   // 캐릭터
-  document.querySelectorAll("#figure .spot").forEach((p) => { p.style.opacity = st >= +p.dataset.at ? 1 : 0; });
-  const eye = st >= 85 ? "#44f7ff" : st >= 65 ? "#29c9c4" : st >= 40 ? "#2b5f64" : "#273035";
-  $("#eyeL").setAttribute("fill", eye); $("#eyeR").setAttribute("fill", eye);
-  $("#mouth").setAttribute("d", st >= 65 ? "M47 64 L63 64" : S.san > 60 ? "M47 63 Q55 67 63 63" : "M47 65 Q55 62 63 65");
+  document.querySelectorAll("#portrait .spot").forEach((p) => { p.style.opacity = st >= +p.dataset.at ? 1 : 0; });
+  const ch = charOf(S);
+  if (!$("#charImg").src.endsWith(`char-${ch.id}.webp`)) $("#charImg").src = `img/char-${ch.id}.webp`;
+  $("#whoName").textContent = `${ch.job} ${S.name || "R"}`;
+  $("#perkText").textContent = "★ " + ch.perk.split(" · ")[0];
   const [c, t] = document.body.classList.contains("dawn") ? ["회복", "창밖이 밝다. 숨이 가볍다."] : STAGE_INFO[stage];
   $("#condition").textContent = c; $("#conditionText").textContent = t;
   $("#condition").style.color = stage >= 4 ? "var(--danger)" : "";
@@ -756,6 +814,7 @@ function corrupt(text, stage) {
 }
 
 function addEntry(text, cls = "", { instant = false, record = true } = {}) {
+  text = fmt(text);
   const stage = document.body.classList.contains("dawn") ? 0 : stageOf(S.inf);
   const div = document.createElement("p");
   div.className = "entry " + cls + (stage >= 3 && !/act|sys/.test(cls) ? " shaky" : "");
@@ -795,7 +854,7 @@ function choose(ev) {
       const b = document.createElement("button");
       b.className = "choice" + (c.dark && stage >= 2 ? " dark" : "");
       b.disabled = !ok;
-      b.innerHTML = `${esc(c.label)}<small>${ok ? esc(c.sub || "") : "🔒 " + esc(c.needText || "조건이 부족해요")}</small>`;
+      b.innerHTML = `${esc(fmt(c.label))}<small>${ok ? esc(c.sub || "") : "🔒 " + esc(c.needText || "조건이 부족해요")}</small>`;
       b.addEventListener("click", () => { Sound.click(); box.innerHTML = ""; resolve(c); });
       box.appendChild(b);
     });
@@ -983,18 +1042,18 @@ async function finale() {
   }
   document.body.classList.add("dawn", "calm");
   render(); Sound.chime();
-  if (used.has("escape")) await addEntry("북쪽 승강로 위로 구조선의 탐조등. 하린이 손을 내밀었다. \"R! 100일 동안 한 번도 신호를 안 놓쳤어요.\"", "r");
+  if (used.has("escape")) await addEntry("북쪽 승강로 위로 구조선의 탐조등. 하린이 손을 내밀었다. \"{R}! 100일 동안 한 번도 신호를 안 놓쳤어요.\"", "r");
   else await addEntry("승강로 위에서 기계음이 울렸다. 구조선이 100일 약속을 지켰다.", "r");
   if (used.has("protocol")) await addEntry("뒤돌아본 기지는 하얗게 말라 있었다. 정맥은 더 이상 숨 쉬지 않는다.", "r");
   if (used.has("antibody")) await addEntry("손등의 푸른 점이 마침내 옅은 흉터가 되었다.", "r");
   await addEntry(full ? "오랜만에 햇빛을 보았다. 눈이 부셔서, 조금 울었다." : "청록 무늬 몇 줄은 끝내 지워지지 않았다. 그래도 나는 나로 남았다.", "");
-  await addEntry("기록 끝. — 기록자 R", "sys");
+  await addEntry("기록 끝. — 기록자 {R}", "sys");
   await wait(600);
   ending(full ? "full" : "partial");
 }
 
 const ENDINGS = {
-  full: { icon: "🌅", name: "완전 생존", cls: "end-full", title: "새벽의 기록", text: "단서와 자원, 동료의 신호를 모두 엮어 스컬크를 몰아냈어요. 기록자 R은 깨끗한 몸으로 햇빛 아래에 섰어요." },
+  full: { icon: "🌅", name: "완전 생존", cls: "end-full", title: "새벽의 기록", text: "단서와 자원, 동료의 신호를 모두 엮어 스컬크를 몰아냈어요. 기록자 {R}의 몸에서 스컬크가 모두 물러났고, 햇빛 아래에 다시 섰어요." },
   partial: { icon: "🩵", name: "부분 감염 생존", cls: "end-partial", title: "푸른 흉터", text: "살아남았지만 청록 무늬 몇 줄은 몸에 남았어요. 다음엔 더 많은 단서를 모아 보세요. 어떤 카드가 잠겨 있었는지 기억나나요?" },
   consumed: { icon: "🌑", name: "잠식", cls: "end-consumed", title: "마지막 기록", text: "기록장 마지막 장에는 알아볼 수 없는 무늬만 남았어요. 정화제·발전기·무전기를 일찍 챙기면 다른 결말이 열려요." }
 };
@@ -1011,16 +1070,17 @@ function ending(kind) {
   const sheet = $("#endSheet");
   sheet.className = "sheet " + e.cls;
   sheet.innerHTML = `
-    <div style="font-size:3em">${e.icon}</div>
+    <div class="portrait endchar"><img class="char" src="img/char-${charOf(S).id}.webp" alt=""></div>
+    <div style="font-size:2em">${e.icon}</div>
     <h1>${e.name}</h1>
     <p class="sub">${e.title}</p>
-    <p>${kind === "consumed" ? corrupt(e.text, 3) : esc(e.text)}</p>
-    <div class="endstats">DAY ${S.day} · 감염률 ${S.inf.toFixed(1)}% · 정신력 ${Math.round(S.san)} · 단서 ${clues}/9 · 동료 신호 ${S.ally}</div>
+    <p>${kind === "consumed" ? corrupt(fmt(e.text), 3) : esc(fmt(e.text))}</p>
+    <div class="endstats">${esc(charOf(S).job)} ${esc(S.name || "R")} · DAY ${S.day} · 감염률 ${S.inf.toFixed(1)}% · 정신력 ${Math.round(S.san)} · 단서 ${clues}/9 · 동료 신호 ${S.ally}</div>
     <div class="endings">${endingSlots()}</div>
     <button class="btn" id="againBtn">새 기록 다시 시작</button>
     <button class="btn ghost" id="readBtn">로그 다시 읽기</button>`;
   setTimeout(() => { $("#endScreen").hidden = false; }, kind === "consumed" ? 1800 : 400);
-  $("#againBtn").onclick = () => { $("#endScreen").hidden = true; start(true); };
+  $("#againBtn").onclick = () => { $("#endScreen").hidden = true; showTitle(); $("#title").hidden = false; };
   $("#readBtn").onclick = () => {
     $("#endScreen").hidden = true;
     box.innerHTML = ""; const b = document.createElement("button");
@@ -1039,14 +1099,31 @@ function start(isNew) {
   $("#title").hidden = true;
   document.body.classList.remove("dawn", "calm");
   logEl.innerHTML = ""; box.innerHTML = "";
-  if (isNew || !S) S = fresh();
+  if (isNew || !S) S = fresh(($("#nameInput").value.trim() || "R").slice(0, 10), chosenChar);
+  S.name = S.name || "R"; S.char = S.char || 1;
   shownInf = S.inf;
   for (const [t, c] of S.log) addEntry(t, c, { instant: true, record: false });
   render();
   play();
 }
+let chosenChar = 1;
+function drawCharList() {
+  $("#charList").innerHTML = CHARS.map((c) => `
+    <button class="pick" data-id="${c.id}" aria-pressed="${c.id === chosenChar}">
+      <div class="portrait"><img class="char" src="img/char-${c.id}.webp" alt="${c.job}"></div>
+      <b>${c.job}</b>
+    </button>`).join("");
+  $("#perkInfo").textContent = "★ " + charOf({ char: chosenChar }).perk;
+  $("#charList").querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => {
+    chosenChar = +b.dataset.id; Sound.click();
+    $("#charList").querySelectorAll(".pick").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.id === chosenChar));
+    $("#perkInfo").textContent = "★ " + charOf({ char: chosenChar }).perk;
+  }));
+}
 function showTitle() {
   S = loadSave();
+  if (S) { chosenChar = S.char || 1; $("#nameInput").value = S.name && S.name !== "R" ? S.name : ""; }
+  drawCharList();
   $("#contBtn").hidden = !(S && S.step > 0);
   $("#endingList").innerHTML = endingSlots();
   render0();
