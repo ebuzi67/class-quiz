@@ -174,3 +174,24 @@ body.sheet-open .hud.bc { opacity: 0; pointer-events: none; }
 .drag-stick i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(255, 255, 255, .85); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
 
 .chip-mini.partner { background: rgba(214, 59, 51, .85); }
+
+/* 숨은 오너먼트 */
+.chip-dark.orn.done { background: rgba(155, 107, 216, .88); }
+.chip-dark.orn.pulse { animation: orn-pulse .7s ease; }
+@keyframes orn-pulse { 0% { transform: scale(1); } 35% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(242, 193, 78, .45); } 100% { transform: scale(1); } }
+.orn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.orn-card { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #fff; border: 1px solid var(--cream-line); }
+.orn-card b { display: block; font-size: 14px; }
+.orn-card span { font-size: 12.5px; color: var(--ink-soft, #6B6157); }
+.orn-card.got { background: #FFF8E6; }
+.orn-ball { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #9C8E7A !important; font-size: 15px !important; box-shadow: inset 0 -3px 0 rgba(0,0,0,.08); position: relative; }
+.orn-card.got .orn-ball::before { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 6px; margin-left: -5px; background: #E8C268; border-radius: 2px; }
+
+/* 포토존 사진 */
+.photo-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 60; }
+.photo-flash.on { animation: photo-flash .55s ease-out; }
+@keyframes photo-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+.photo-print { display: block; width: 100%; max-width: 520px; max-height: 46vh; object-fit: contain; margin: 4px auto 6px; border-radius: 6px; box-shadow: 0 6px 18px rgba(42, 36, 32, .18); transform: rotate(-1deg); -webkit-touch-callout: default; }
+.photo-tip { text-align: center; font-size: 12px; color: var(--ink-soft); margin: 2px 0 10px; }
+.photo-btns { display: flex; gap: 8px; }
+.photo-btns > * { flex: 1; }

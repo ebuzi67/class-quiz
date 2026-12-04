@@ -27,7 +27,10 @@ import { PostPanel } from './ui/post.js';
 import { buildPostOffice } from './world/postoffice.js';
 import { h } from './ui/dom.js';
 import { anySheetOpen } from './ui/sheet.js';
-import { state, stamp } from './state.js';
+import { state, stamp, findOrnament, ornamentCount } from './state.js';
+import { buildOrnaments } from './world/ornaments.js';
+import { ORNAMENTS } from './config/ornaments.js';
+import { PhotoPanel } from './ui/photo.js';
 import { sfx } from './sound/sfx.js';
 
 const params = new URLSearchParams(location.search);
@@ -44,6 +47,8 @@ const { renderer, scene, camera } = stage;
 const village = buildVillage(scene, { shadows: !stage.low });
 const snow = createSnow(1600);
 scene.add(snow.object);
+// 숨은 오너먼트 7개 (찾은 것은 처음부터 트리에 걸려 있어요)
+const orns = buildOrnaments(scene, village.tree, { found: state.ornaments || [] });
 
 let me = new Snowman({ name: ME.name, hat: ME.hat, scarf: ME.scarf, shadow: !stage.low });
 me.setPosition(LAYOUT.spawn.x, LAYOUT.spawn.z);
@@ -195,9 +200,28 @@ function doAction(k) {
     hud.bubble('🔔✨', () => screenOf(new THREE.Vector3(LAYOUT.bell.x, 0, LAYOUT.bell.z), 2.6), 1600);
     if (stamp('bell')) setTimeout(() => hud.stampToast('bell'), 500);
   } else if (k === 'photo') {
-    if (stamp('photo')) hud.stampToast('photo');
-    else hud.toast('📸', '포토존', '친구들과 사진 찍기는 다음 단계에서 열려요');
+    takePhoto();
   }
+}
+
+// ── 포토존: 내 눈사람이 화면을 보고, 찰칵! 3D 화면을 찍어 액자 사진으로 보여 줘요
+const photo = new PhotoPanel();
+let snapWanted = null;
+function takePhoto() {
+  if (snapWanted) return;
+  me.heading = 0;
+  walker.goTo?.(me.group.position.x, me.group.position.z);
+  hud.bubble('✌️', () => screenOf(me.group, 2.9), 1400);
+  setTimeout(() => {
+    snapWanted = (url) => {
+      photo.blink();
+      const first = stamp('photo');
+      setTimeout(() => {
+        photo.show(url, { name: ME.name, className: room.meta.name || '' });
+        if (first) setTimeout(() => hud.stampToast('photo'), 700);
+      }, 450);
+    };
+  }, 650);
 }
 
 // 가까이 있는 장소에 따라 하단 버튼이 바뀌어요
@@ -459,6 +483,9 @@ function frame() {
   rig.target.copy(me.group.position);
   rig.update(dt);
   village.update(t);
+  const boost = orns.update(t); // 오너먼트를 다 찾으면 꼭대기 별이 더 밝아져요
+  village.starLight.intensity = 6 + boost * 10;
+  village.star.scale.setScalar(1 + boost * 0.3 + boost * Math.sin(t * 3) * 0.06);
   if (marker.material.opacity > 0) {
     marker.material.opacity = Math.max(0, marker.material.opacity - dt * 1.4);
     marker.scale.multiplyScalar(1 + dt * 0.6);
@@ -470,9 +497,19 @@ function frame() {
     office.update(t, dt);
     renderer.render(office.scene, office.camera);
   } else {
-    if (entered) updateAction();
+    if (entered) {
+      updateAction();
+      // 숨은 오너먼트 줍기
+      const got = orns.check(me.group.position.x, me.group.position.z);
+      if (got && findOrnament(got)) {
+        hud.ornamentToast(got);
+        if (ornamentCount() >= ORNAMENTS.length) orns.celebrate(true);
+      }
+    }
     snow.update(t, rig.look, renderer.domElement.height / renderer.getPixelRatio());
     renderer.render(scene, camera);
+    // 사진은 그린 바로 뒤에 찍어야 화면이 비어 있지 않아요
+    if (snapWanted) { const f = snapWanted; snapWanted = null; try { f(renderer.domElement.toDataURL('image/jpeg', 0.92)); } catch (e) { console.error(e); } }
   }
   fps.tick(dt);
   if (fpsEl) fpsEl.textContent = `${fps.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws`;
@@ -481,4 +518,4 @@ function frame() {
 requestAnimationFrame(frame);
 
 // 테스트용으로 밖에서 볼 수 있게
-window.__xmas = { openMyGifts, viewer, giftScene, get me() { return me; }, walker, keys, tap, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };
+window.__xmas = { orns, photo, takePhoto, openMyGifts, viewer, giftScene, get me() { return me; }, walker, keys, tap, rig, renderer, village, scene, hud, shop, post, state, others, room, ME, enterPost, exitPost, get db() { return db; }, get place() { return place; } };
