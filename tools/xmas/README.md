@@ -197,6 +197,7 @@ npm run publish-site   # 테스트 → 규칙 → 빌드 → 저장소 xmas/ 폴
 - `e2e/bots.cjs <주소> ['&emu=1'|'&real=1']`: **가짜 학생 25명 동시 접속** × 세 가지 방식(결석·조퇴·몰림·채워주기·선물 열기). `e2e/bot.html`은 dev 서버에서만 열리는 시험용 페이지예요
 - `e2e/perf.cjs`: 친구 0명/25명일 때 화면 부담 비교
 - `e2e/screens.cjs`: 아이패드·갤럭시탭(가로·세로)·노트북·전자칠판·휴대폰 크기 점검
+- `e2e/extras.cjs`: 숨은 오너먼트 7개 찾기·보랏빛 리본·포토존 사진 점검
 - `e2e/move.cjs`: 방향키·WASD·엔터·스페이스·끌어서 걷기 점검
 - `e2e/post.cjs`, `e2e/ui.cjs`, `e2e/walk.cjs`: `?skip`(네트워크 없는 혼자 모드)으로 화면 점검
 - 글꼴: `make_fonts.py`가 필요한 글자만 남겨 `public/fonts/`에 저장해요

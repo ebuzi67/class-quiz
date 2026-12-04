@@ -81,12 +81,14 @@ const { chromium } = require('playwright');
   ok(b.x > a.x + 0.4 && b.z < a.z - 0.2, `끈 방향(오른쪽 위)으로 계속 걸어요 (${a.x.toFixed(1)},${a.z.toFixed(1)} → ${b.x.toFixed(1)},${b.z.toFixed(1)})`);
   const c = await pos(); await page.waitForTimeout(500); const d = await pos();
   ok(Math.hypot(d.x - c.x, d.z - c.z) < 0.01, '손을 떼면 멈춰요');
-  // 탭해서 걷기는 그대로
+  // 탭해서 걷기는 그대로 (앞이 트인 광장 남쪽에서 시험해요)
+  await page.evaluate(() => window.__xmas.walker.warp(0, 12));
+  await page.waitForTimeout(500);
   a = await pos();
   await page.mouse.click(640, 250);
   await page.waitForTimeout(1500);
   b = await pos();
-  ok(b.z < a.z - 0.5, '탭해서 걷기도 그대로 돼요');
+  ok(b.z < a.z - 0.5, `탭해서 걷기도 그대로 돼요 (${a.x.toFixed(1)},${a.z.toFixed(1)} → ${b.x.toFixed(1)},${b.z.toFixed(1)}) sheet:${await page.evaluate(() => !!document.querySelector('.sheet.open'))}`);
   console.log(errors.length ? 'ERR ' + errors.join('\n') : '오류 없음');
   await browser.close();
 })();

@@ -66,22 +66,28 @@ export class PhotoPanel {
   async show(shotUrl, info) {
     let url;
     try { url = await framePhoto(shotUrl, info); } catch (e) { console.error(e); url = shotUrl; }
-    const file = `눈꽃마을-${(info.name || '사진').replace(/[^\p{L}\p{N}]/gu, '')}.jpg`;
+    // 파일 이름은 영어·숫자로 (한글 이름은 기기에 따라 "download"로 바뀌거나 깨져요)
+    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const file = `snowflake-village-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`;
     const save = async () => {
       sfx.click();
       // 태블릿은 공유 창(사진 앱에 저장)을, 노트북은 내려받기를 써요
+      let blob = null;
       try {
-        const blob = await (await fetch(url)).blob();
+        blob = await (await fetch(url)).blob();
         const f = new File([blob], file, { type: 'image/jpeg' });
         if (navigator.canShare?.({ files: [f] }) && /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
           await navigator.share({ files: [f], title: FRAME_TITLE });
           return;
         }
       } catch (e) { if (e?.name === 'AbortError') return; }
-      const a = h('a', { href: url, download: file });
+      // 긴 data 주소 대신 파일 주소(blob)로 내려받아야 이름이 붙고 큰 사진도 잘 받아져요
+      const href = blob ? URL.createObjectURL(blob) : url;
+      const a = h('a', { href, download: file });
       document.body.append(a);
       a.click();
       a.remove();
+      if (blob) setTimeout(() => URL.revokeObjectURL(href), 10000);
     };
     this.sheet.set(
       ...sheetHead('Photo Zone', '찰칵! 사진이 나왔어요', '친구들을 포토존에 불러 모아 다시 찍을 수도 있어요.'),

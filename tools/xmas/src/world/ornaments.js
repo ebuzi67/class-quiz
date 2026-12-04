@@ -62,13 +62,14 @@ export function buildOrnaments(scene, tree, { found = [] } = {}) {
     tree.add(b);
     onTree.set(id, { b, at: animate ? -1 : null });
   }
-  for (const id of found) hang(id, false);
-  if (found.length >= ORNAMENTS.length) celebrate(false);
-
+  // 별 밝기(다 찾으면 0 → 1). celebrate()보다 먼저 만들어 둬야 해요
   let starBoost = 0;
   function celebrate(animate) {
     starBoost = animate ? 0.001 : 1;
   }
+
+  for (const id of found) hang(id, false);
+  if (found.length >= ORNAMENTS.length) celebrate(false);
 
   let now = 0;
   return {
