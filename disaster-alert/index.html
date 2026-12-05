@@ -143,6 +143,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <h2>재난문자는 세 종류가 있어요</h2>
   <p class="lead">위험한 정도에 따라 문자 이름과 알림 소리가 달라요. 소리가 크고 요란할수록 더 급하다는 뜻이에요. 어떤 문자든 끝까지 읽고 적힌 대로 행동하는 게 가장 중요해요.</p>
   <div class="lvgrid" id="lvgrid"></div>
+  <p class="lead" style="margin:18px 0 0">나라마다 재난 경보음이 달라요. 일본은 지진 문자가 올 때 차임 소리가 먼저 울려요.</p>
   <h2 style="font-size:30px;margin-top:40px">문자는 이렇게 읽어요</h2>
   <div class="read">
     <div><b>1. 누가 보냈나요?</b>[기상청], [행정안전부], [OO시]처럼 맨 앞 괄호에 보낸 곳이 있어요.</div>
@@ -197,8 +198,8 @@ const LV=[
  {n:'안전안내문자',c:'var(--blu)',hex:'#2f6fed',m:1,d:'평소 문자와 비슷한 알림음',w:['폭염·한파·대설·태풍 특보','고농도 미세먼지','실종 아동·어르신 찾기']}
 ];
 const S=[
- {lv:1,f:'기상청',t:'경북 OO시 북쪽 9km 지역 규모 4.6 지진 발생. 낙하물로부터 몸 보호, 진동 멈춘 후 야외 대피하며 여진 주의',q:'교실에서 수업 중인데 갑자기 바닥이 흔들려요!',o:['책상 아래로 들어가 책상다리를 꼭 잡고 머리를 보호해요','얼른 엘리베이터를 타고 1층으로 내려가요','창문 쪽으로 가서 밖이 어떤지 구경해요'],w:'흔들릴 때 움직이면 떨어지는 물건에 다칠 수 있어요. 튼튼한 책상 아래에서 머리를 지키는 게 먼저예요.'},
- {lv:1,f:'기상청',t:'경북 OO시 지진 발생. 진동이 멈추면 건물 밖 넓은 곳으로 대피하고 여진에 주의하세요',q:'흔들림이 멈췄어요. 이제 어떻게 할까요?',o:['선생님을 따라 계단으로 운동장처럼 넓은 곳에 대피해요','엘리베이터가 빠르니까 엘리베이터를 타요','건물 벽에 바짝 붙어서 기다려요'],w:'지진 뒤 엘리베이터는 멈출 수 있어 계단을 써요. 건물 벽이나 담장 옆은 무너질 수 있으니 넓은 곳으로 가요.'},
+ {lv:1,sound:'quake',f:'기상청',t:'경북 OO시 북쪽 9km 지역 규모 4.6 지진 발생. 낙하물로부터 몸 보호, 진동 멈춘 후 야외 대피하며 여진 주의',q:'교실에서 수업 중인데 갑자기 바닥이 흔들려요!',o:['책상 아래로 들어가 책상다리를 꼭 잡고 머리를 보호해요','얼른 엘리베이터를 타고 1층으로 내려가요','창문 쪽으로 가서 밖이 어떤지 구경해요'],w:'흔들릴 때 움직이면 떨어지는 물건에 다칠 수 있어요. 튼튼한 책상 아래에서 머리를 지키는 게 먼저예요.'},
+ {lv:1,sound:'quake',f:'기상청',t:'경북 OO시 지진 발생. 진동이 멈추면 건물 밖 넓은 곳으로 대피하고 여진에 주의하세요',q:'흔들림이 멈췄어요. 이제 어떻게 할까요?',o:['선생님을 따라 계단으로 운동장처럼 넓은 곳에 대피해요','엘리베이터가 빠르니까 엘리베이터를 타요','건물 벽에 바짝 붙어서 기다려요'],w:'지진 뒤 엘리베이터는 멈출 수 있어 계단을 써요. 건물 벽이나 담장 옆은 무너질 수 있으니 넓은 곳으로 가요.'},
  {lv:1,f:'기상청',t:'OO시 극한호우. 시간당 50mm 이상 매우 강한 비. 하천변·지하차도 등 위험지역 접근 금지, 안전한 곳으로 대피',q:'학교가 끝나고 집에 가는 길인데 비가 엄청나게 와요.',o:['하천 산책로를 피해 높은 길로 가거나 가까운 건물 안에 들어가요','지하차도로 가면 비를 안 맞으니까 지하차도로 가요','물이 불어난 개울을 구경하러 가요'],w:'강한 비가 오면 하천과 지하차도는 순식간에 물이 차요. 높은 곳, 튼튼한 건물 안이 안전해요.'},
  {lv:2,f:'OO시청',t:'태풍 북상으로 오늘 밤 강풍과 많은 비가 예상됩니다. 외출 자제, 창문 고정 등 피해 예방에 유의 바랍니다',q:'오늘 밤 태풍이 온대요. 집에서 어떻게 할까요?',o:['창문에서 떨어진 곳에 있고 밖에 나가지 않아요','바람이 얼마나 센지 우산을 들고 나가 봐요','시원하게 창문을 활짝 열어 둬요'],w:'태풍 때는 간판이나 나뭇가지가 날아올 수 있어요. 집 안, 창문에서 먼 곳에 있어요.'},
  {lv:2,f:'행정안전부',t:'폭염경보 발효 중. 낮 시간대 야외활동 자제, 물 자주 마시기 등 건강에 유의 바랍니다',q:'폭염경보가 내렸어요. 점심시간에 무엇을 할까요?',o:['그늘이나 시원한 실내에서 쉬고 물을 자주 마셔요','운동장에서 한낮에 축구를 오래 해요','목이 마를 때까지 물을 참아요'],w:'더위에 오래 있으면 쓰러질 수 있어요. 목마르기 전에 물을 마시고 한낮 운동은 피해요.'},
@@ -220,10 +221,19 @@ $('#dt').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수
 let snd=false,ac=null;
 $('#snd').onclick=()=>{snd=!snd;$('#snd').setAttribute('aria-pressed',snd);$('#snd').textContent=snd?'경보음 켜짐':'경보음 꺼짐';
   if(snd){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){snd=false}}};
-function beep(lv){if(!snd||!ac)return;try{const g=ac.createGain();g.gain.value=[.14,.1,.05][lv];g.connect(ac.destination);
+function beep(lv,kind){if(!snd||!ac)return;if(kind==='quake')return quakeChime();try{const g=ac.createGain();g.gain.value=[.14,.1,.05][lv];g.connect(ac.destination);
   const o=ac.createOscillator();o.type=lv==2?'sine':'square';o.connect(g);const t=ac.currentTime,n=lv==2?2:8;
   for(let i=0;i<n;i++)o.frequency.setValueAtTime(i%2?(lv==2?660:853):(lv==2?880:960),t+i*.18);
   o.start(t);o.stop(t+n*.18)}catch(e){}}
+/* 지진 문자 전용 경보음: 이 앱을 위해 새로 짠 소리예요(G-B-D-F#-A 위로 올라가는 차임 2번 + 짧은 경고음 2번, 약 2.4초). */
+function quakeChime(){if(!snd||!ac)return;try{const t0=ac.currentTime+.02,out=ac.createGain();out.gain.value=.09;out.connect(ac.destination);
+  const bell=(f,t,len)=>{const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);g.connect(out);
+    [[f,'sine',1],[f*2.01,'sine',.25]].forEach(([fr,ty,v])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=fr;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+len+.02)})};
+  const up=[784,988,1175,1480,1760];
+  [0,.85].forEach(r=>up.forEach((f,k)=>bell(f,t0+r+k*.075,.55)));
+  [1.85,2.12].forEach(t=>{const g=ac.createGain(),o=ac.createOscillator();o.type='triangle';o.frequency.value=1320;
+    g.gain.setValueAtTime(0,t0+t);g.gain.linearRampToValueAtTime(.8,t0+t+.01);g.gain.setValueAtTime(.8,t0+t+.15);g.gain.linearRampToValueAtTime(0,t0+t+.18);
+    o.connect(g);g.connect(out);o.start(t0+t);o.stop(t0+t+.2)})}catch(e){}}
 
 /* tabs */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
@@ -238,7 +248,7 @@ function showAlert(s){
   $('#ah').style.background=L.hex;$('#ah').innerHTML=`<span>${L.n}</span><small>지금</small>`;
   $('#ab').innerHTML=`<span class="from">[${esc(s.f)}]</span> ${esc(s.t)}`;
   const t=new Date();$('#ck').textContent=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
-  setTimeout(()=>{al.classList.add('on','shake');$('#ph').classList.remove('buzz');void $('#ph').offsetWidth;$('#ph').classList.add('buzz');beep(s.lv)},120);
+  setTimeout(()=>{al.classList.add('on','shake');$('#ph').classList.remove('buzz');void $('#ph').offsetWidth;$('#ph').classList.add('buzz');beep(s.lv,s.sound)},120);
 }
 function intro(){
   al.classList.remove('on');$('#hn').textContent='문자를 기다리는 중…';
