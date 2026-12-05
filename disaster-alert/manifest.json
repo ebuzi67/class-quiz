@@ -1,0 +1,17 @@
+{
+  "name": "재난문자 대피 훈련소",
+  "short_name": "재난문자훈련",
+  "description": "재난문자를 읽고 올바른 대피 행동을 연습하는 초등 안전교육 앱",
+  "lang": "ko",
+  "id": "/class-quiz/disaster-alert/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#d9231d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
