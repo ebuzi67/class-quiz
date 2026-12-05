@@ -2,7 +2,7 @@
 // 화면 파일만 맡아요. 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 제목 글꼴(Google Fonts)은 한 번 받으면 저장해 두고 인터넷 없이도 써요.
 // index.html은 manifest.json?v=숫자 로 불러요. 앱 이름·아이콘을 바꾸면 그 숫자를 올려야 휴대폰이 옛 이름을 안 써요.
-const CACHE = "disaster-alert-v2";
+const CACHE = "disaster-alert-v3";
 const FILES = [
   "./",
   "./index.html",
