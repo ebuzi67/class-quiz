@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9231d">
+<meta name="description" content="재난문자를 읽고 올바른 대피 행동을 연습하는 초등 안전교육 앱">
+<link rel="manifest" href="manifest.json?v=1">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="재난문자훈련">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>재난문자 대피 훈련소</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 또렷하고 다정한 안전 교관 — 겁주지 않고, 할 일을 분명히
+   IDEA: 휴대폰에 실제로 뜨는 재난문자 경보창
+   PICTURE: 큰 휴대폰 화면, 문자가 떨리며 도착하고 학생이 행동을 고름
+   COLOUR/TYPE: 경보 빨강 + 먹색 + 경고 노랑, 등급색(빨강·주황·파랑) / Do Hyeon + Noto Sans KR
+   LAYOUT: 상단 탭 → 휴대폰(왼쪽)·문제(오른쪽), 600px 아래에선 위아래로 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121318);--ink:light-dark(#1b1d22,#eef0f4);--sub:light-dark(#5b6070,#a8adbb);--red:#d9231d;--org:#ef7a00;--blu:#2f6fed;--yel:#ffc21f;--card:light-dark(#f4f5f8,#1d1f26);--line:light-dark(#e2e4ea,#2c2f39);--ok:light-dark(#0d8a4f,#4fd18f);--no:light-dark(#c4241e,#ff7a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border-radius:14px;border:2px solid transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:4px 0 0;opacity:.92;font-size:16px}
+.snd{background:rgba(255,255,255,.15);color:#fff;padding:0 16px;font-weight:600;font-size:15px}
+.snd[aria-pressed=true]{background:var(--yel);color:#1b1d22}
+.top .tabs{display:flex;justify-content:flex-start;gap:6px;margin-top:18px;overflow-x:auto}
+.tab{background:transparent;color:#fff;border-radius:14px 14px 0 0;padding:0 20px;font-weight:800;white-space:nowrap;opacity:.85}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>재난문자 대피 훈련소</h1>
+      <p>휴대폰에 재난문자가 오면 어떻게 해야 할까요? 문자를 읽고 올바른 행동을 골라 보세요.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="snd" id="inst" hidden>앱 설치</button><button class="snd" id="snd" aria-pressed="false">경보음 꺼짐</button></div>
+  </div>
+  <div class="wrap tabs" role="tablist">
+    <button class="tab" role="tab" data-v="train" aria-selected="true">훈련하기</button>
+    <button class="tab" role="tab" data-v="learn" aria-selected="false">문자 종류 알기</button>
+    <button class="tab" role="tab" data-v="make" aria-selected="false">재난문자 만들기</button>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;padding:clamp(24px,4vw,48px) 0 56px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.stage .phone{width:min(100%,270px)}.stage .alert{top:140px}.stage .clock{top:46px}.stage .clock b{font-size:46px}}
+.phone{width:min(100%,340px);margin:0 auto;aspect-ratio:9/17;background:#0b0c10;border-radius:44px;padding:12px;box-shadow:0 2px 0 #2a2c33 inset,0 24px 50px -18px rgba(0,0,0,.45)}
+.scr{position:relative;height:100%;border-radius:34px;overflow:hidden;background:linear-gradient(170deg,#3a4d7a,#1d2540 60%,#121628);color:#fff}
+.notch{position:absolute;top:10px;left:50%;translate:-50% 0;width:96px;height:26px;border-radius:20px;background:#0b0c10}
+.clock{position:absolute;top:56px;width:100%;text-align:center}
+.clock b{display:block;font:300 58px/1 "Noto Sans KR",sans-serif;letter-spacing:-1px}
+.clock span{font-size:14px;opacity:.8}
+.alert{position:absolute;left:12px;right:12px;top:170px;background:#fff;color:#16181d;border-radius:20px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.4);opacity:0;translate:0 -16px;transition:.35s}
+.alert.on{opacity:1;translate:0 0}
+.alert.shake{animation:shk .12s 6}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ah{color:#fff;padding:10px 14px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.ah small{font-weight:400;opacity:.9}
+.ab{padding:12px 14px 16px;font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;max-height:300px;overflow-y:auto}
+.ab .from{font-weight:800}
+.hint{position:absolute;bottom:22px;width:100%;text-align:center;font-size:13px;opacity:.7}
+.phone.buzz{animation:shk .1s 8}
+</style>
+
+<main class="wrap">
+<section id="v-train" class="stage">
+  <div class="phone" id="ph">
+    <div class="scr">
+      <div class="notch"></div>
+      <div class="clock"><b id="ck">14:12</b><span id="dt"></span></div>
+      <div class="alert" id="al"><div class="ah" id="ah"></div><div class="ab" id="ab"></div></div>
+      <div class="hint" id="hn">문자를 기다리는 중…</div>
+    </div>
+  </div>
+
+  <style>
+  .qbox h2{font-size:clamp(28px,3.6vw,40px)}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;color:var(--sub);font-size:15px;margin-bottom:14px}
+  .bar{flex:1 1 160px;height:10px;border-radius:9px;background:var(--card);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--red);width:0;transition:.4s}
+  .sit{margin:12px 0 18px;font-size:18px;color:var(--sub)}
+  .opts{display:grid;gap:12px}
+  .opt{text-align:left;background:var(--card);border-color:var(--line);padding:14px 18px;font-size:18px;font-weight:600;line-height:1.45;word-break:keep-all}
+  .opt:hover:not(:disabled){border-color:var(--ink)}
+  .opt:disabled{cursor:default}
+  .opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+  .opt.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,transparent)}
+  .fb{margin-top:18px;padding:16px 18px;border-radius:16px;border-left:6px solid var(--ok);background:var(--card);word-break:keep-all}
+  .fb.bad{border-color:var(--no)}
+  .fb b{font-size:18px}
+  .go{background:var(--ink);color:var(--bg);font-weight:800;padding:0 26px;font-size:18px;margin-top:18px}
+  .ghost{background:transparent;border-color:var(--line);font-weight:600;padding:0 20px;margin:18px 0 0 8px}
+  .lv{display:inline-block;color:#fff;font-size:13px;font-weight:800;padding:2px 10px;border-radius:20px;vertical-align:middle}
+  .big{font:400 clamp(64px,10vw,96px)/1 "Do Hyeon",sans-serif;color:var(--red)}
+  .rev{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+  .rev li{background:var(--card);border-radius:14px;padding:12px 16px;font-size:16px;word-break:keep-all}
+  </style>
+  <div class="qbox" id="qb" aria-live="polite"></div>
+</section>
+
+<style>
+.learn{padding:clamp(24px,4vw,48px) 0 56px}
+.learn>h2{font-size:clamp(30px,4vw,42px);margin-bottom:8px}
+.lead{color:var(--sub);margin:0 0 24px;max-width:62ch;word-break:keep-all}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.lvc{border-radius:22px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
+.lvc header{color:#fff;padding:18px 20px}
+.lvc header h3{font-size:28px}
+.lvc header p{margin:4px 0 0;font-size:15px;opacity:.95}
+.lvc ul{margin:0;padding:16px 20px 20px 38px;display:grid;gap:6px;word-break:keep-all}
+.meter{display:flex;gap:4px;margin-top:10px}
+.meter i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.3)}
+.meter i.f{background:#fff}
+.read{margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.read div{border:2px solid var(--line);border-radius:18px;padding:16px 18px;word-break:keep-all}
+.read b{display:block;font:400 26px/1.1 "Do Hyeon",sans-serif;color:var(--red);margin-bottom:6px}
+.nums{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px}
+.nums span{background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 18px;font-weight:600}
+.nums b{font:400 26px "Do Hyeon",sans-serif;margin-right:8px;color:var(--yel)}
+</style>
+<section id="v-learn" class="learn" hidden>
+  <h2>재난문자는 세 종류가 있어요</h2>
+  <p class="lead">위험한 정도에 따라 문자 이름과 알림 소리가 달라요. 소리가 크고 요란할수록 더 급하다는 뜻이에요. 어떤 문자든 끝까지 읽고 적힌 대로 행동하는 게 가장 중요해요.</p>
+  <div class="lvgrid" id="lvgrid"></div>
+  <h2 style="font-size:30px;margin-top:40px">문자는 이렇게 읽어요</h2>
+  <div class="read">
+    <div><b>1. 누가 보냈나요?</b>[기상청], [행정안전부], [OO시]처럼 맨 앞 괄호에 보낸 곳이 있어요.</div>
+    <div><b>2. 어디서 무슨 일이?</b>우리 동네 이야기인지, 어떤 재난인지 확인해요.</div>
+    <div><b>3. 어떻게 하래요?</b>"대피", "자제", "접근 금지" 같은 행동 말을 찾아 그대로 따라요.</div>
+    <div><b>4. 어른에게 알려요</b>문자를 받으면 선생님이나 보호자에게 바로 보여 주세요.</div>
+  </div>
+  <div class="nums"><span><b>119</b>불이 나거나 다쳤을 때</span><span><b>112</b>위험한 사람·실종 아동을 봤을 때</span></div>
+</section>
+
+<style>
+.make{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:clamp(20px,4vw,56px);padding:clamp(24px,4vw,48px) 0 56px;align-items:start}
+@media(max-width:760px){.make{grid-template-columns:minmax(0,1fr)}.make .phone{order:-1}}
+.make h2{font-size:clamp(30px,4vw,42px);margin-bottom:8px}
+.fld{display:grid;gap:6px;margin-top:16px}
+.fld label{font-weight:800;font-size:16px}
+.fld input,.fld select,.fld textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.fld textarea{min-height:84px;resize:vertical}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pre button{background:var(--card);border-color:var(--line);padding:0 14px;min-height:42px;font-size:15px;font-weight:600}
+.chk{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:15px;color:var(--sub)}
+.chk span.y{color:var(--ok);font-weight:800}
+.cnt{font-size:14px;color:var(--sub);text-align:right}
+</style>
+<section id="v-make" class="make" hidden>
+  <div>
+    <h2>우리 반 재난문자 만들기</h2>
+    <p class="lead">재난 하나를 골라 친구들에게 보낼 문자를 직접 써 보세요. 좋은 재난문자에는 보낸 곳, 무슨 일, 해야 할 행동이 모두 들어 있어요.</p>
+    <div class="pre" id="pre"></div>
+    <div class="fld"><label for="mLv">문자 종류</label>
+      <select id="mLv"><option value="0">위급재난문자</option><option value="1" selected>긴급재난문자</option><option value="2">안전안내문자</option></select></div>
+    <div class="fld"><label for="mFrom">보낸 곳</label><input id="mFrom" placeholder="예: 우리반 안전지킴이" value=""></div>
+    <div class="fld"><label for="mWhat">어디서 무슨 일이 생겼나요?</label><textarea id="mWhat" placeholder="예: 오늘 오후 우리 동네에 많은 비가 내리고 있어요."></textarea></div>
+    <div class="fld"><label for="mDo">어떻게 행동해야 하나요?</label><textarea id="mDo" placeholder="예: 개울가와 지하차도에 가지 말고 높은 곳으로 이동하세요."></textarea></div>
+    <div class="cnt" id="mCnt"></div>
+    <div class="chk" id="mChk"></div>
+    <button class="go" id="mCopy">문자 내용 복사하기</button>
+  </div>
+  <div class="phone"><div class="scr">
+    <div class="notch"></div>
+    <div class="clock"><b>09:00</b><span>우리 반 휴대폰</span></div>
+    <div class="alert on"><div class="ah" id="mH"></div><div class="ab" id="mB"></div></div>
+  </div></div>
+</section>
+</main>
+
+<script>
+{
+const LV=[
+ {n:'위급재난문자',c:'var(--red)',hex:'#d9231d',m:3,d:'가장 크고 요란한 경보음',w:['공습경보 같은 전쟁·민방공 상황','아주 큰 지진(규모 6.0 이상)','휴대폰 설정으로 끌 수 없어요']},
+ {n:'긴급재난문자',c:'var(--org)',hex:'#ef7a00',m:2,d:'크고 날카로운 경보음',w:['지진, 지진해일, 극한호우','산불·큰 화재로 대피가 필요할 때','바로 행동해야 하는 위험']},
+ {n:'안전안내문자',c:'var(--blu)',hex:'#2f6fed',m:1,d:'평소 문자와 비슷한 알림음',w:['폭염·한파·대설·태풍 특보','고농도 미세먼지','실종 아동·어르신 찾기']}
+];
+const S=[
+ {lv:1,f:'기상청',t:'경북 OO시 북쪽 9km 지역 규모 4.6 지진 발생. 낙하물로부터 몸 보호, 진동 멈춘 후 야외 대피하며 여진 주의',q:'교실에서 수업 중인데 갑자기 바닥이 흔들려요!',o:['책상 아래로 들어가 책상다리를 꼭 잡고 머리를 보호해요','얼른 엘리베이터를 타고 1층으로 내려가요','창문 쪽으로 가서 밖이 어떤지 구경해요'],w:'흔들릴 때 움직이면 떨어지는 물건에 다칠 수 있어요. 튼튼한 책상 아래에서 머리를 지키는 게 먼저예요.'},
+ {lv:1,f:'기상청',t:'경북 OO시 지진 발생. 진동이 멈추면 건물 밖 넓은 곳으로 대피하고 여진에 주의하세요',q:'흔들림이 멈췄어요. 이제 어떻게 할까요?',o:['선생님을 따라 계단으로 운동장처럼 넓은 곳에 대피해요','엘리베이터가 빠르니까 엘리베이터를 타요','건물 벽에 바짝 붙어서 기다려요'],w:'지진 뒤 엘리베이터는 멈출 수 있어 계단을 써요. 건물 벽이나 담장 옆은 무너질 수 있으니 넓은 곳으로 가요.'},
+ {lv:1,f:'기상청',t:'OO시 극한호우. 시간당 50mm 이상 매우 강한 비. 하천변·지하차도 등 위험지역 접근 금지, 안전한 곳으로 대피',q:'학교가 끝나고 집에 가는 길인데 비가 엄청나게 와요.',o:['하천 산책로를 피해 높은 길로 가거나 가까운 건물 안에 들어가요','지하차도로 가면 비를 안 맞으니까 지하차도로 가요','물이 불어난 개울을 구경하러 가요'],w:'강한 비가 오면 하천과 지하차도는 순식간에 물이 차요. 높은 곳, 튼튼한 건물 안이 안전해요.'},
+ {lv:2,f:'OO시청',t:'태풍 북상으로 오늘 밤 강풍과 많은 비가 예상됩니다. 외출 자제, 창문 고정 등 피해 예방에 유의 바랍니다',q:'오늘 밤 태풍이 온대요. 집에서 어떻게 할까요?',o:['창문에서 떨어진 곳에 있고 밖에 나가지 않아요','바람이 얼마나 센지 우산을 들고 나가 봐요','시원하게 창문을 활짝 열어 둬요'],w:'태풍 때는 간판이나 나뭇가지가 날아올 수 있어요. 집 안, 창문에서 먼 곳에 있어요.'},
+ {lv:2,f:'행정안전부',t:'폭염경보 발효 중. 낮 시간대 야외활동 자제, 물 자주 마시기 등 건강에 유의 바랍니다',q:'폭염경보가 내렸어요. 점심시간에 무엇을 할까요?',o:['그늘이나 시원한 실내에서 쉬고 물을 자주 마셔요','운동장에서 한낮에 축구를 오래 해요','목이 마를 때까지 물을 참아요'],w:'더위에 오래 있으면 쓰러질 수 있어요. 목마르기 전에 물을 마시고 한낮 운동은 피해요.'},
+ {lv:2,f:'OO군청',t:'한파경보 발효 중. 외출 시 내복·장갑·목도리 등 보온에 신경 쓰시고 수도관 동파에 주의 바랍니다',q:'아침에 한파경보 문자가 왔어요. 등교할 때 어떻게 할까요?',o:['옷을 여러 겹 입고 모자·장갑·목도리를 챙겨요','멋있게 얇은 옷 하나만 입고 가요','손이 시리면 주머니에 넣고 빨리 뛰어가요'],w:'얇은 옷 여러 벌을 겹쳐 입으면 더 따뜻해요. 손을 주머니에 넣고 뛰면 넘어질 때 크게 다쳐요.'},
+ {lv:2,f:'환경부',t:'OO지역 초미세먼지 고농도. 외출 자제, 외출 시 보건용 마스크 착용, 창문 닫기 바랍니다',q:'미세먼지가 아주 나쁜 날이에요. 어떻게 할까요?',o:['보건용 마스크를 쓰고, 집에 오면 손과 얼굴을 씻어요','환기하려고 창문을 하루 종일 열어 둬요','운동장에서 오래 달리기를 해요'],w:'KF80 이상 보건용 마스크가 미세먼지를 막아 줘요. 숨을 크게 쉬는 운동은 실내에서 해요.'},
+ {lv:1,f:'OO군청',t:'OO면 야산에서 산불 발생. 인근 주민은 OO초등학교 체육관으로 즉시 대피 바랍니다',q:'우리 동네 가까운 산에 불이 났대요.',o:['어른과 함께 문자에 적힌 대피 장소로 바로 이동해요','불이 어떻게 생겼는지 산 쪽으로 가서 봐요','집에서 장난감과 짐을 오래오래 챙겨요'],w:'산불은 바람을 타고 아주 빠르게 번져요. 문자에 적힌 대피 장소로, 어른과 함께 바로 이동해요.'},
+ {lv:0,f:'행정안전부',t:'[민방위 훈련] 공습경보 발령. 국민 여러분께서는 가까운 지하 대피소로 대피하시기 바랍니다',q:'가장 요란한 소리와 함께 공습경보 문자가 왔어요.',o:['선생님을 따라 가까운 지하 대피소나 건물 지하로 내려가요','잘 보이게 옥상으로 올라가요','운동장에 나가 하늘을 살펴봐요'],w:'공습경보는 하늘에서 위험이 올 수 있다는 뜻이에요. 땅 아래 지하 공간이 가장 안전해요.'},
+ {lv:2,f:'OO경찰서',t:'OO동에서 실종된 김OO(8세)을 찾습니다. 키 125cm, 노란색 티셔츠, 파란 운동화. 보신 분은 112로 신고 바랍니다',q:'실종된 친구를 찾는 문자가 왔어요.',o:['비슷한 아이를 보면 바로 어른에게 알리고 112에 신고해요','나랑 상관없으니 그냥 지워요','혼자서 동네를 돌아다니며 찾아요'],w:'작은 신고가 큰 도움이 돼요. 하지만 혼자 찾아다니면 내가 위험할 수 있으니 어른과 112에 알려요.'},
+ {lv:2,f:'OO시청',t:'대설주의보 발효 중. 빙판길 미끄럼 사고에 주의하시고 대중교통을 이용하시기 바랍니다',q:'밤새 눈이 많이 와서 길이 꽁꽁 얼었어요.',o:['주머니에서 손을 빼고 보폭을 작게 해서 천천히 걸어요','지각하지 않게 빨리 뛰어가요','비탈진 찻길에서 썰매를 타요'],w:'빙판길에서는 작은 걸음으로 천천히 걸어요. 넘어질 때 손으로 짚을 수 있게 주머니에서 손을 빼요.'},
+ {lv:1,f:'기상청',t:'동해안 지진해일 주의보. 해안가 주민은 바닷가에서 벗어나 높은 곳으로 대피하세요',q:'바닷가에 놀러 왔는데 지진해일 문자가 왔어요.',o:['바닷가에서 멀리 떨어진 높은 곳으로 바로 올라가요','큰 파도를 구경하려고 바닷가에 남아요','해변에서 사진을 찍고 천천히 떠나요'],w:'지진해일은 보통 파도보다 훨씬 크고 빨라요. 파도가 보일 때는 이미 늦을 수 있으니 바로 높은 곳으로!'}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const now=new Date();
+$('#dt').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`;
+
+/* sound */
+let snd=false,ac=null;
+$('#snd').onclick=()=>{snd=!snd;$('#snd').setAttribute('aria-pressed',snd);$('#snd').textContent=snd?'경보음 켜짐':'경보음 꺼짐';
+  if(snd){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){snd=false}}};
+function beep(lv){if(!snd||!ac)return;try{const g=ac.createGain();g.gain.value=[.14,.1,.05][lv];g.connect(ac.destination);
+  const o=ac.createOscillator();o.type=lv==2?'sine':'square';o.connect(g);const t=ac.currentTime,n=lv==2?2:8;
+  for(let i=0;i<n;i++)o.frequency.setValueAtTime(i%2?(lv==2?660:853):(lv==2?880:960),t+i*.18);
+  o.start(t);o.stop(t+n*.18)}catch(e){}}
+
+/* tabs */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['train','learn','make'].forEach(v=>$('#v-'+v).hidden=v!==b.dataset.v)});
+
+/* training */
+let set=[],i=0,score=0,miss=[];
+const qb=$('#qb'),al=$('#al');
+function showAlert(s){
+  const L=LV[s.lv];al.classList.remove('on','shake');$('#hn').textContent='';
+  $('#ah').style.background=L.hex;$('#ah').innerHTML=`<span>${L.n}</span><small>지금</small>`;
+  $('#ab').innerHTML=`<span class="from">[${esc(s.f)}]</span> ${esc(s.t)}`;
+  const t=new Date();$('#ck').textContent=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+  setTimeout(()=>{al.classList.add('on','shake');$('#ph').classList.remove('buzz');void $('#ph').offsetWidth;$('#ph').classList.add('buzz');beep(s.lv)},120);
+}
+function intro(){
+  al.classList.remove('on');$('#hn').textContent='문자를 기다리는 중…';
+  qb.innerHTML=`<h2>재난문자가 오면<br>나는 어떻게 할까?</h2>
+  <p class="sit">휴대폰에 진짜 같은 재난문자 8개가 차례로 도착해요. 문자를 꼼꼼히 읽고 가장 안전한 행동을 골라 보세요.</p>
+  <p class="sit" style="font-size:16px">전자칠판으로 함께 할 때는 오른쪽 위 <b>경보음</b>을 켜면 실제처럼 소리가 나요.</p>
+  <button class="go" id="start">훈련 시작</button>`;
+  $('#start').onclick=start;
+}
+function start(){set=shuf(S).slice(0,8);i=0;score=0;miss=[];ask()}
+function ask(){
+  const s=set[i],L=LV[s.lv];showAlert(s);
+  const opts=shuf(s.o.map((t,k)=>({t,ok:k===0})));
+  qb.innerHTML=`<div class="meta"><span>${i+1} / ${set.length}번째 문자</span><div class="bar"><i style="width:${i/set.length*100}%"></i></div><span>맞힌 개수 ${score}</span></div>
+  <span class="lv" style="background:${L.hex}">${L.n}</span>
+  <h2 style="margin-top:10px">${esc(s.q)}</h2>
+  <p class="sit">문자를 읽고 가장 안전한 행동을 골라요.</p>
+  <div class="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}</div><div id="fb"></div>`;
+  qb.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const o=opts[b.dataset.k];
+    qb.querySelectorAll('.opt').forEach((x,k)=>{x.disabled=true;if(opts[k].ok)x.classList.add('ok')});
+    if(o.ok)score++;else{b.classList.add('no');miss.push(s)}
+    $('#fb').innerHTML=`<div class="fb ${o.ok?'':'bad'}"><b>${o.ok?'잘했어요! 안전한 선택이에요.':'앗, 다시 생각해 봐요.'}</b><br>${esc(s.w)}</div>
+    <button class="go" id="nx">${i<set.length-1?'다음 문자 받기':'결과 보기'}</button>`;
+    qb.querySelector('.bar i').style.width=`${(i+1)/set.length*100}%`;
+    $('#nx').focus();$('#nx').onclick=()=>{i++;i<set.length?ask():end()};
+  });
+}
+function end(){
+  al.classList.remove('on');$('#hn').textContent='훈련 끝! 수고했어요.';
+  const r=score===set.length?'재난 대응 만점! 우리 반 안전 대장이에요.':score>=6?'아주 잘했어요! 틀린 문제만 다시 살펴봐요.':'괜찮아요. 해설을 읽고 한 번 더 도전해 봐요.';
+  qb.innerHTML=`<h2>훈련 결과</h2><div class="big">${score} / ${set.length}</div><p class="sit">${r}</p>
+  ${miss.length?`<h3 style="font-size:24px;margin-top:8px">다시 보면 좋은 문자</h3><ul class="rev">${miss.map(s=>`<li><b>${esc(s.q)}</b><br>정답: ${esc(s.o[0])}</li>`).join('')}</ul>`:''}
+  <button class="go" id="again">다시 도전하기</button><button class="ghost" id="tolearn">문자 종류 알아보기</button>`;
+  $('#again').onclick=start;$('#tolearn').onclick=()=>document.querySelector('.tab[data-v=learn]').click();
+}
+intro();
+
+/* learn cards */
+$('#lvgrid').innerHTML=LV.map(L=>`<article class="lvc"><header style="background:${L.hex}"><h3>${L.n}</h3><p>${L.d}</p>
+<div class="meter" aria-label="소리 크기 ${L.m}단계">${[1,2,3].map(k=>`<i class="${k<=L.m?'f':''}"></i>`).join('')}</div></header>
+<ul>${L.w.map(w=>`<li>${w}</li>`).join('')}</ul></article>`).join('');
+
+/* maker */
+const P=[['호우',1,'우리반 안전지킴이','오늘 오후 우리 동네에 아주 많은 비가 내리고 있어요.','개울가와 지하차도에 가지 말고 높은 곳이나 건물 안으로 이동하세요.'],
+ ['지진',1,'우리반 안전지킴이','방금 우리 학교 근처에서 지진이 났어요.','흔들릴 때는 책상 아래에서 머리를 보호하고, 멈추면 계단으로 운동장에 모이세요.'],
+ ['폭염',2,'우리반 건강부','오늘 낮 기온이 35도까지 올라가요.','점심시간에는 그늘에서 쉬고 물을 자주 마셔요.'],
+ ['미세먼지',2,'우리반 건강부','오늘 초미세먼지가 매우 나빠요.','보건용 마스크를 쓰고 집에 가면 손과 얼굴을 꼭 씻어요.']];
+$('#pre').innerHTML='<span style="align-self:center;font-weight:800;font-size:15px">예시 불러오기</span>'+P.map((p,k)=>`<button data-k="${k}">${p[0]}</button>`).join('');
+const mf=['mLv','mFrom','mWhat','mDo'].map(id=>$('#'+id));
+function draw(){
+  const L=LV[+mf[0].value],from=mf[1].value.trim(),what=mf[2].value.trim(),act=mf[3].value.trim();
+  $('#mH').style.background=L.hex;$('#mH').innerHTML=`<span>${L.n}</span><small>지금</small>`;
+  const txt=`${from?`[${from}] `:''}${what} ${act}`.trim();
+  $('#mB').innerHTML=txt?`${from?`<span class="from">[${esc(from)}]</span> `:''}${esc(what)} ${esc(act)}`:'<span style="color:#888">왼쪽에 내용을 쓰면 여기에 문자가 나타나요.</span>';
+  $('#mCnt').textContent=`${txt.length}자 · 짧고 분명할수록 잘 읽혀요`;
+  $('#mChk').innerHTML=[['보낸 곳',from],['무슨 일',what],['행동 방법',act]].map(([n,v])=>`<span class="${v?'y':''}">${v?'✓':'○'} ${n}</span>`).join('');
+  return txt;
+}
+mf.forEach(el=>el.addEventListener('input',draw));
+$('#pre').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=P[b.dataset.k];mf[0].value=p[1];mf[1].value=p[2];mf[2].value=p[3];mf[3].value=p[4];draw()});
+$('#mCopy').onclick=async()=>{const t=`${LV[+mf[0].value].n}\n${draw()}`;try{await navigator.clipboard.writeText(t);$('#mCopy').textContent='복사했어요!'}catch(e){$('#mCopy').textContent='복사가 안 돼요. 직접 선택해 주세요'}setTimeout(()=>$('#mCopy').textContent='문자 내용 복사하기',1800)};
+draw();
+}
+</script>
+<style>
+.ib{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.ib[hidden]{display:none}
+.ib div{background:var(--bg);color:var(--ink);border-radius:20px;padding:22px 24px;max-width:420px;word-break:keep-all}
+.ib h3{font-size:26px;margin-bottom:8px}.ib ol{padding-left:22px;margin:8px 0 16px}
+</style>
+<div class="ib" id="ib" hidden role="dialog" aria-modal="true" aria-labelledby="ibt"><div>
+<h3 id="ibt">홈 화면에 앱 설치하기</h3>
+<ol id="ibl"></ol>
+<button class="go" id="ibx" style="margin-top:0">알겠어요</button></div></div>
+<script>
+{
+const ib=document.getElementById('ib'),btn=document.getElementById('inst'),ibl=document.getElementById('ibl');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let dp=null;
+if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;btn.hidden=false});
+addEventListener('appinstalled',()=>{btn.hidden=true});
+if(!standalone)btn.hidden=false;
+btn.onclick=async()=>{
+  if(dp){dp.prompt();await dp.userChoice.catch(()=>{});dp=null;btn.hidden=true;return}
+  if(location.protocol==='file:'||location.protocol==='blob:'||location.protocol==='data:'){ibl.innerHTML='<li>지금은 컴퓨터에 저장된 파일로 열려 있어서 설치가 안 돼요.</li><li>폴더 전체를 GitHub Pages 같은 <b>https:// 웹 주소</b>에 올려 주세요.</li><li>그 주소를 크롬·엣지·Safari로 열면 설치할 수 있어요.</li>';ib.hidden=false;document.getElementById('ibx').focus();return}
+  ibl.innerHTML=ios?'<li>Safari로 이 페이지를 열어요.</li><li>아래(아이패드는 위) <b>공유 버튼</b>을 눌러요.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 눌러요.</li>'
+   :'<li>크롬이나 엣지로 이 페이지를 열어요.</li><li>주소창 오른쪽의 <b>설치</b> 아이콘이나 메뉴(⋮)를 눌러요.</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 골라요.</li>';
+  ib.hidden=false;document.getElementById('ibx').focus()};
+document.getElementById('ibx').onclick=()=>{ib.hidden=true};
+ib.onclick=e=>{if(e.target===ib)ib.hidden=true};
+}
+</script>
+</body>
+</html>
