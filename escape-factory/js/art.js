@@ -82,7 +82,7 @@ const Art = (() => {
     }[kind];
     let deco = "";
     if (kind === "room-order") {
-      deco = ["⬆", "➡", "⬇", "⬅", "➡", "⬆"].map((a, i) => `<text x="${150 + i * 230}" y="${200 + (i % 2) * 120}" font-size="120" fill="${T.accent}" opacity=".35" text-anchor="middle">${a}</text>`).join("");
+      deco = [270, 0, 90, 180, 0, 270].map((r, i) => `<path transform="translate(${150 + i * 230} ${170 + (i % 2) * 120}) rotate(${r}) scale(2.4)" d="M-17 -5.5 H1 V-15 L18 0 L1 15 V5.5 H-17 Z" fill="${T.accent}" opacity=".35"/>`).join("");
       deco += `<rect x="0" y="760" width="${W}" height="60" fill="#264653" opacity=".25"/>` + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${i * 200 + 30}" y="700" width="120" height="70" rx="10" fill="#c98b5e" stroke="#264653" stroke-width="6"/>`).join("");
     } else if (kind === "room-pixel") {
       const cols = ["#e63946", "#ffd23f", "#3a86ff", "#43aa5b", "#ff8fc7"];

@@ -1,15 +1,13 @@
 // 로봇 코비의 탈출 공장 — 학생 화면 (혼자 모드 / 함께 모드)
 "use strict";
 
+const TEAM_COLORS = ["#f08a2c", "#4f8fe8", "#8f78dc", "#4fae4f", "#e9554f", "#d99a12", "#dc5f9c", "#2fa6a2", "#8a6a4a", "#5a6aa8"];
+const teamColor = (n) => TEAM_COLORS[(n - 1) % TEAM_COLORS.length];
 const App = (() => {
   const main = document.getElementById("main");
   const SOLO_KEY = "escape-factory-solo";
   const TEAM_KEY = "escape-factory-team";
-  const ANIMALS = [
-    { e: "🐶", n: "강아지" }, { e: "🐱", n: "고양이" }, { e: "🐰", n: "토끼" }, { e: "🐻", n: "곰" }, { e: "🐼", n: "판다" },
-    { e: "🦊", n: "여우" }, { e: "🐯", n: "호랑이" }, { e: "🐸", n: "개구리" }, { e: "🐵", n: "원숭이" }, { e: "🐧", n: "펭귄" }
-  ];
-  const PRAISE = ["참 잘했어요!", "최고예요!", "멋져요!", "대단해요!", "훌륭해요!", "짝짝짝! 잘했어요!"];
+  const PRAISE = ["잘했어요!"];
   const params = new URLSearchParams(location.search);
   const keep = Net.local ? "?net=local" : "";
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -21,14 +19,19 @@ const App = (() => {
   let puzzle = null, puzzleKey = null, bubble = null;
   let lastPS = { key: null, ps: null };
   let solvedKeys = new Set();
-  let praiseUntil = 0, playT0 = 0;
+  let playT0 = 0;
+  let praiseBox = null;       // 칭찬 화면 {el, btn, prev, ready}
   // 함께 모드
-  let team = null, phase = "lobby", frozen = false, endsAt = 0, lobby = null, joinInfo = null, timerEl = null, transitionTimer = null;
+  let team = null, phase = "lobby", frozen = false, endsAt = 0, lobby = null, joinInfo = null, timerEl = null;
 
   const freshGame = () => ({ cur: { lock: 0, stage: 0 }, results: LOCKS.map(() => ({ stage: 0, time: 0, hints: 0, stars: 0 })), keys: 0, stars: 0 });
   const keyOf = (cur) => cur.lock + "-" + cur.stage;
-  const who = (m) => m ? (m.name || ANIMALS.find((a) => a.e === m.animal)?.n || "친구") : "친구";
-  const whoFull = (m) => m ? m.animal + " " + who(m) : "";
+  const who = (m) => m ? (m.name || ANIMALS.name(m.animal)) : "친구";
+  // 이름 뒤 조사: 받침이 있으면 "이/은", 없으면 "가/는"
+  const josa = (word, withB, noB) => { const c = word.charCodeAt(word.length - 1); return word + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? withB : noB); };
+  const badge = (m, cls) => h("span.ani-badge" + (cls || ""), { html: ANIMALS.svg(m && m.animal) });
+  const whoEl = (m) => h("span.who", badge(m), h("b", who(m)));
+  const ic = (name) => h("span.i", { html: Icon(name) });
 
   // ───────────── 화면 틀 ─────────────
   function clear(name) {
@@ -36,50 +39,71 @@ const App = (() => {
     if (playT0 && mode === "solo" && G && G.cur.lock < 4) { G.results[G.cur.lock].time += Date.now() - playT0; saveSolo(); }
     playT0 = 0;
     puzzleKey = null; bubble = null; timerEl = null;
+    closePraise();
+    document.querySelectorAll(".modal").forEach((m) => m.remove());
     Picker.clear();
     main.innerHTML = "";
     screen = name;
     main.className = "screen-" + name;
   }
-  function bigBtn(label, onclick, cls) { return h("button.big-btn" + (cls || ""), { type: "button", onclick: (e) => { Sound.unlock(); Sound.tap(); onclick(e); } }, label); }
-  const soundBtn = () => h("button.icon-btn", { type: "button", title: "다시 듣기", onclick: () => { Sound.unlock(); Sound.again(); } }, "🔊");
-
-  function keysEl(n) {
-    return h("div.keys", { title: "열쇠 조각 " + n + "/4" }, [0, 1, 2, 3].map((i) => h("span.kp" + (i < n ? ".on" : ""), Art.img("key"))));
+  // 기계 단추: 아이콘 + 글자
+  function bigBtn(label, onclick, cls, icon) {
+    return h("button.mbtn.big" + (cls || ""), { type: "button", onclick: (e) => { Sound.unlock(); Sound.tap(); onclick(e); } }, icon ? ic(icon) : null, h("span.lbl", label));
   }
-  function topbar(extra) {
-    const left = mode === "solo"
-      ? h("button.icon-btn", { type: "button", title: "처음 화면", onclick: () => { Sound.tap(); home(); } }, "🏠")
-      : h("div.team-chip", { style: { background: teamColor(team.n) } }, team.n + "팀");
+  const iconBtn = (icon, title, fn, cls) => h("button.icon-btn" + (cls || ""), { type: "button", title, "aria-label": title, onclick: (e) => { Sound.unlock(); fn(e); }, html: Icon(icon) });
+  const soundBtn = () => iconBtn("sound", "다시 듣기", () => Sound.again());
+
+  function topbar(extra, opts = {}) {
+    const left = mode === "team"
+      ? h("div.team-chip", { style: { "--t": teamColor(team.n) } }, team.n + "팀")
+      : iconBtn("home", "처음 화면", () => { Sound.tap(); screen === "play" ? confirmLeave() : home(); });
     const right = [];
+    if (opts.hint) right.push(iconBtn("hint", "힌트", opts.hint, ".hint-btn"));
     if (mode === "team") {
       timerEl = h("div.timer");
       right.push(timerEl);
-      right.push(h("button.icon-btn.help-btn" + (team.help ? ".on" : ""), { type: "button", title: "선생님 부르기", onclick: () => { Sound.tap(); Net.send({ t: "help" }); } }, "🙋"));
+      right.push(iconBtn("help", "선생님 부르기", () => { Sound.tap(); Net.send({ t: "help" }); }, ".help-btn" + (team.help ? ".on" : "")));
     }
     right.push(soundBtn());
-    const bar = h("header.topbar", left, extra || h("div.grow"), h("div.stars", "⭐ " + G.stars), keysEl(G.keys), right);
+    const bar = h("header.topbar", left, extra || h("div.grow"), h("div.stars", ic("star"), h("b", G.stars)), keyRing(G.keys), right);
     tickTimer();
     return bar;
   }
-  const TEAM_COLORS = ["#e76f51", "#2a9d8f", "#8e5bd1", "#e9a400", "#3a86ff", "#ff6fa8", "#43aa5b", "#8d5a2b", "#264653", "#d62828"];
-  const teamColor = (n) => TEAM_COLORS[(n - 1) % TEAM_COLORS.length];
+  const barTitle = (icon, text, more) => h("div.bar-title", ic(icon), h("span.t", text), more || null);
 
   function say(text, quick) { if (bubble) bubble.textContent = text; Sound.say(text, { once: !!quick }); }
+
+  // 확인 창 (큰 단추 두 개)
+  function modal(title, okLabel, okFn, cancelLabel, cancelFn, speech) {
+    const m = h("div.modal", h("div.modal-card.panel",
+      Art.img("kobi", "modal-kobi"),
+      h("h2", title),
+      h("div.modal-btns",
+        bigBtn(cancelLabel, () => { m.remove(); cancelFn && cancelFn(); }, ".go"),
+        bigBtn(okLabel, () => { m.remove(); okFn(); }, ".plain"))));
+    document.body.append(m);
+    Sound.say(speech || title, { once: true });
+    return m;
+  }
+  function confirmLeave() {
+    modal("그만하고 나갈까요?", "나가기", home, "계속하기", null, "그만하고 나갈까요? 계속하려면 계속하기를 눌러요.");
+  }
 
   // ───────────── 처음 화면 ─────────────
   function home() {
     mode = null;
+    if (params.get("code") || location.search.includes("code=")) { try { history.replaceState(null, "", keep || location.pathname); } catch (e) {} }
     clear("home");
-    main.append(h("div.home",
+    const hero = h("div.home-hero"); Art.bg(hero, "factory");
+    main.append(hero, h("div.home",
       h("div.home-art", Art.img("kobi", "home-kobi")),
-      h("h1.title", "로봇 코비의", h("br"), "탈출 공장"),
-      h("p.lead", "고장 난 장난감 공장에 갇힌 코비를 구해 줘요!"),
-      h("div.home-btns",
-        bigBtn(h("span", "🙋", h("b", "혼자 하기")), soloMenu, ".solo"),
-        bigBtn(h("span", "👫", h("b", "짝꿍과 함께")), () => codeScreen(), ".team")),
-      h("a.teacher-link", { href: "teacher.html" + keep }, "🧑‍🏫 선생님 화면(전자칠판)"),
-      soundBtn()
+      h("div.home-side",
+        h("div.sign.panel", h("h1.title", "로봇 코비의", h("br"), "탈출 공장"), h("p.lead", "고장 난 장난감 공장에 갇힌 코비를 구해 줘요!")),
+        h("div.home-btns",
+          bigBtn("혼자 하기", soloMenu, ".solo", "solo"),
+          bigBtn("짝꿍과 함께", () => codeScreen(), ".team", "team")),
+        h("a.teacher-link", { href: "teacher.html" + keep }, "선생님 화면(전자칠판)")),
+      h("div.home-sound", soundBtn())
     ));
     Sound.say("로봇 코비가 고장 난 공장에 갇혔어요. 혼자 할지, 짝꿍과 함께 할지 골라요.");
   }
@@ -93,13 +117,14 @@ const App = (() => {
     const startNew = () => { mode = "solo"; stages = 3; G = freshGame(); lastPS = { key: null, ps: null }; solvedKeys = new Set(); saveSolo(); factory(); };
     if (!saved || !saved.G || saved.G.keys >= 4 || (saved.G.cur.lock === 0 && saved.G.cur.stage === 0)) return startNew();
     clear("menu");
-    main.append(h("div.center-card",
+    main.append(h("div.center-card.panel",
       Art.img("kobi", "mini-kobi"),
       h("h2", "지난번에 하던 게 있어요"),
-      keysEl(saved.G.keys),
-      bigBtn("▶ 이어서 하기", () => { mode = "solo"; stages = 3; G = saved.G; lastPS = saved.ps || { key: null, ps: null }; solvedKeys = new Set(); factory(); }, ".go"),
-      bigBtn("↺ 처음부터", startNew, ".plain"),
-      h("button.link-btn", { type: "button", onclick: home }, "← 뒤로")));
+      keyRing(saved.G.keys, ".big"),
+      h("div.row-btns",
+        bigBtn("이어서 하기", () => { mode = "solo"; stages = 3; G = saved.G; lastPS = saved.ps || { key: null, ps: null }; solvedKeys = new Set(); factory(); }, ".go", "play"),
+        bigBtn("처음부터", startNew, ".plain", "reset")),
+      h("button.link-btn", { type: "button", onclick: home }, "뒤로")));
     say("지난번에 하던 게 있어요. 이어서 할까요, 처음부터 할까요?");
   }
 
@@ -118,22 +143,31 @@ const App = (() => {
     const next = G.cur.lock;
     const fac = h("div.factory");
     Art.bg(fac, "factory");
+    let tip = null;
+    const showTip = (L, text) => {
+      if (tip) tip.remove();
+      tip = h("div.door-tip", { style: { left: L.spot.x + "%", top: L.spot.y + "%" } }, text);
+      fac.append(tip);
+      const mine = tip;
+      setTimeout(() => mine.remove(), 2600);
+      say(text);
+    };
     LOCKS.forEach((L, i) => {
       const state = i < next ? "open" : i === next ? "next" : "locked";
-      const door = h("button.door." + state, { type: "button", style: { left: L.spot.x + "%", top: L.spot.y + "%", "--c": L.color }, onclick: () => {
+      const door = h("button.door." + state, { type: "button", style: { left: L.spot.x + "%", top: L.spot.y + "%", "--c": L.color }, "aria-label": L.name, onclick: () => {
         Sound.unlock();
         if (state === "next") { Sound.pick(); intro(); }
-        else if (state === "open") { Sound.tap(); say(L.name + "는 벌써 열었어요!"); }
-        else { Sound.soft(); say("반짝이는 문부터 열어요."); }
-      } }, h("span.door-icon", state === "open" ? "✅" : state === "next" ? L.icon : "🔒"), h("span.door-name", L.name));
+        else if (state === "open") { Sound.tap(); showTip(L, L.name + "는 벌써 열었어요!"); }
+        else { Sound.soft(); door.classList.remove("nope"); void door.offsetWidth; door.classList.add("nope"); showTip(L, LOCKS[next].name + "부터 열어요!"); }
+      } }, ic(state === "open" ? "check" : state === "next" ? L.icon : "lock"), h("span.door-name", L.short));
       fac.append(door);
     });
-    fac.append(h("div.exit-door", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, h("span", "🚪"), h("small", "탈출문 " + G.keys + "/4")));
+    fac.append(h("div.exit-tag", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, ic("door"), h("span", "탈출문 " + G.keys + "/4")));
     const kobi = Art.img("kobi", "fac-kobi");
     const pos = LOCKS[Math.min(next, 3)].spot;
-    kobi.style.left = pos.x + "%"; kobi.style.top = (pos.y - 16) + "%";
+    kobi.style.left = pos.x + "%"; kobi.style.top = (pos.y - 15) + "%";
     fac.append(kobi);
-    main.append(topbar(h("div.bar-title", "🏭 장난감 공장")), h("div.fac-wrap", fac));
+    main.append(topbar(barTitle("factory", "장난감 공장")), h("div.fac-wrap", fac));
     say(G.keys === 0 && G.cur.stage === 0
       ? "자물쇠 4개를 열면 공장 문이 열려요. 반짝이는 " + LOCKS[next].name + " 문을 눌러요."
       : "열쇠 조각 " + G.keys + "개를 모았어요. 반짝이는 " + LOCKS[next].name + " 문을 눌러요.");
@@ -144,30 +178,31 @@ const App = (() => {
     clear("intro");
     const lk = G.cur.lock, L = LOCKS[lk];
     const room = h("div.room-bg"); Art.bg(room, L.room);
-    const card = h("div.intro-card", { style: { "--c": L.color } },
-      h("div.intro-icon", L.icon),
+    const info = h("div.intro-info",
+      h("div.lock-plate", { style: { "--c": L.color }, html: Icon(L.icon) }),
       h("h2", L.name),
       h("div.concept", "코딩 생각: " + L.concept),
       h("p.intro-text", L.intro),
       stages > 1 ? h("p.stage-info", stages + "단계까지 있어요" + (G.cur.stage ? " · 지금 " + (G.cur.stage + 1) + "단계" : "")) : null);
+    const act = h("div.intro-act");
     let speech = L.name + "예요. " + L.intro;
     if (mode === "team") {
       const v = currentView();
       if (v === "both") {
-        card.append(h("div.role-big.both", "오늘은 혼자서 보고 만들어요"));
+        act.append(h("div.role-big.both", "이번엔 혼자서 보고 만들어요"));
       } else {
         const d = team.members[lk % 2], b = team.members[(lk + 1) % 2];
-        card.append(
-          h("div.role-big", "이번엔 ", h("b", whoFull(d)), "가 설계자!"),
+        act.append(
+          h("div.role-big", "이번엔 ", h("b", who(d)), josa(who(d), "이", "가").slice(who(d).length) + " 설계자!"),
           h("div.roles",
-            h("div.role" + (v === "designer" ? ".me" : ""), h("b", "🗺️ 설계자"), h("span", whoFull(d)), h("small", "그림을 보고 말로 알려 줘요")),
-            h("div.role" + (v === "builder" ? ".me" : ""), h("b", "🔧 조립자"), h("span", whoFull(b)), h("small", "듣고 카드를 놓아요"))),
-          h("p.you-are", "너는 " + (v === "designer" ? "🗺️ 설계자" : "🔧 조립자") + "야!"));
-        speech = "이번엔 " + who(d) + "가 설계자! " + who(b) + "는 조립자! " + L.intro;
+            h("div.role" + (v === "designer" ? ".me" : ""), h("div.role-h", ic("map"), h("b", "설계자")), whoEl(d), h("small", "그림을 보고 말로 알려 줘요")),
+            h("div.role" + (v === "builder" ? ".me" : ""), h("div.role-h", ic("wrench"), h("b", "조립자")), whoEl(b), h("small", "듣고 카드를 놓아요"))),
+          h("p.you-are", "너는 " + (v === "designer" ? "설계자" : "조립자") + "야!"));
+        speech = "이번엔 " + josa(who(d), "이", "가") + " 설계자! " + josa(who(b), "은", "는") + " 조립자! " + L.intro;
       }
     }
-    card.append(bigBtn("시작! ▶", play, ".go"));
-    main.append(topbar(h("div.bar-title", L.icon + " " + L.name)), h("div.intro-wrap", room, card));
+    act.append(bigBtn("시작!", play, ".go", "play"));
+    main.append(topbar(barTitle(L.icon, L.name)), h("div.intro-wrap", room, h("div.intro-card.panel", { style: { "--c": L.color } }, info, act)));
     say(speech);
   }
 
@@ -185,14 +220,11 @@ const App = (() => {
     clear("play");
     const lk = G.cur.lock, st = G.cur.stage, L = LOCKS[lk], lv = LEVELS[L.id][st];
     const key = keyOf(G.cur), view = currentView();
-    const dots = h("div.stage-dots", Array.from({ length: stages }, (_, i) => h("i" + (i < st ? ".done" : i === st ? ".now" : ""))));
-    const title = h("div.bar-title", L.icon + " " + L.name, dots);
-    const extra = [];
-    if (mode === "solo") extra.push(h("button.icon-btn.hint-btn", { type: "button", title: "힌트", onclick: () => { Sound.tap(); if (puzzle) { G.results[lk].hints++; saveSolo(); puzzle.hint(); } } }, "💡"));
-    const bar = topbar(title);
-    extra.forEach((e) => bar.insertBefore(e, bar.lastChild));
+    const dots = stages > 1 ? h("div.stage-dots", { title: (st + 1) + "단계" }, Array.from({ length: stages }, (_, i) => h("i" + (i < st ? ".done" : i === st ? ".now" : "")))) : null;
+    const hint = mode === "solo" ? () => { Sound.tap(); if (puzzle) { G.results[lk].hints++; saveSolo(); puzzle.hint(); } } : null;
+    const bar = topbar(barTitle(L.icon, L.short, dots), { hint });
     bubble = h("div.bubble-text");
-    const role = view === "designer" ? h("div.role-tag.designer", "🗺️ 설계자") : view === "builder" ? h("div.role-tag.builder", "🔧 조립자") : null;
+    const role = view === "designer" ? h("div.role-tag.designer", ic("map"), "설계자") : view === "builder" ? h("div.role-tag.builder", ic("wrench"), "조립자") : null;
     const room = h("div.play-wrap"); Art.bg(room, L.room);
     const root = h("div.pz-root");
     room.append(h("div.bubble", Art.img("kobi", "bubble-kobi"), bubble, role), root);
@@ -219,51 +251,65 @@ const App = (() => {
   function onSolved(key, stars, msg) {
     if (solvedKeys.has(key) || key !== puzzleKey) return;
     solvedKeys.add(key);
-    praise(stars, msg);
+    const prev = clone(G.cur);
     if (mode === "solo") {
-      const prev = clone(G.cur);
       G.results[prev.lock].time += Date.now() - playT0; playT0 = 0;
       applySolved(G, stars, stages);
       lastPS = { key: null, ps: null };
       saveSolo();
-      setTimeout(() => afterSolve(prev), 2000);
+      showPraise(stars, msg, prev, true);
     } else {
       Net.send({ t: "solved", key, stars });
+      showPraise(stars, msg, prev, false);
     }
   }
   function afterSolve(prev) {
-    if (mode === "solo" && screen !== "play") return;
     if (G.cur.lock !== prev.lock) keyScreen(prev.lock); else play();
   }
 
-  // 크게 칭찬하기
-  function praise(stars, msg) {
+  // ───────────── 칭찬 화면 (다음 단계 단추를 눌러야 넘어가요) ─────────────
+  function showPraise(stars, msg, prev, ready) {
+    closePraise();
     Sound.win();
-    praiseUntil = Date.now() + 1800;
-    const p = h("div.praise", h("div.praise-card",
-      h("div.praise-stars", "⭐".repeat(stars)),
-      h("div.praise-word", PRAISE[Math.floor(Math.random() * PRAISE.length)]),
-      msg ? h("div.praise-msg", msg) : null));
-    document.body.append(p);
+    const word = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    const btn = h("button.mbtn.big.go.next-btn", { type: "button" }, ic("play"), h("span.lbl", "다음 단계"));
+    const el = h("div.praise", h("div.praise-card.panel",
+      Art.img("kobi", "praise-kobi"),
+      h("div.praise-stars", Array.from({ length: stars }, (_, i) => h("span.pstar", { style: { "--d": i * 0.15 + "s" }, html: Icon("star") }))),
+      h("div.praise-word", word),
+      msg ? h("div.praise-msg", msg) : null,
+      btn));
+    document.body.append(el);
+    praiseBox = { el, btn, prev, ready };
+    btn.addEventListener("click", () => {
+      if (!praiseBox || !praiseBox.ready) { Sound.soft(); return; }
+      Sound.unlock(); Sound.tap();
+      const p = praiseBox.prev;
+      closePraise();
+      afterSolve(p);
+    });
+    setPraiseReady(ready);
     confetti(70);
-    Sound.say((msg ? msg + " " : "") + p.querySelector(".praise-word").textContent, { once: true });
-    setTimeout(() => p.remove(), 2000);
+    Sound.say((msg ? msg + " " : "") + word + " " + (ready ? nextWord(prev) + " 단추를 눌러요." : ""), { once: true });
   }
+  function nextWord(prev) { return G.cur.lock !== prev.lock ? (G.keys >= 4 ? "열쇠 받기" : "열쇠 받기") : "다음 단계"; }
+  function setPraiseReady(ready) {
+    if (!praiseBox) return;
+    praiseBox.ready = ready;
+    praiseBox.btn.classList.toggle("off", !ready);
+    praiseBox.btn.querySelector(".lbl").textContent = ready ? nextWord(praiseBox.prev) : "잠깐만요…";
+  }
+  function closePraise() { if (praiseBox) { praiseBox.el.remove(); praiseBox = null; } }
 
   // ───────────── 열쇠 조각 ─────────────
   function keyScreen(lock) {
     clear("key");
     const L = LOCKS[lock];
-    const pieces = h("div.key-pieces", [0, 1, 2, 3].map((i) => {
-      const q = h("div.piece.q" + i + (i < G.keys ? ".on" : "") + (i === G.keys - 1 ? ".new" : ""));
-      q.append(Art.img("key"));
-      return q;
-    }));
-    main.append(topbar(h("div.bar-title", "🔑 열쇠 조각")), h("div.center-card.key-card",
+    main.append(topbar(barTitle("key", "열쇠 조각")), h("div.center-card.panel.key-card",
       h("h2", L.name + "를 열었어요!"),
-      pieces,
+      keyRing(G.keys, ".huge.fresh-" + (G.keys - 1)),
       h("p.big-count", "열쇠 조각 " + G.keys + " / 4"),
-      G.keys >= 4 ? bigBtn("🚪 공장 문 열기!", escape, ".go") : bigBtn("🏭 공장으로 ▶", factory, ".go")));
+      G.keys >= 4 ? bigBtn("공장 문 열기!", escape, ".go", "door") : bigBtn("공장으로", factory, ".go", "factory")));
     Sound.fanfare();
     confetti(50);
     say(G.keys >= 4 ? "열쇠 조각 4개를 다 모았어요! 공장 문을 열어요!" : "열쇠 조각을 얻었어요! 지금까지 " + G.keys + "개예요.");
@@ -274,12 +320,11 @@ const App = (() => {
     clear("escape");
     const fac = h("div.factory.escape-fac");
     Art.bg(fac, "factory");
-    const kobi = Art.img("kobi", "escape-kobi");
-    fac.append(h("div.exit-door.opened", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, h("span", "🚪"), h("small", "열렸다!")), kobi);
+    fac.append(h("div.exit-tag.opened", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, ic("unlock"), h("span", "열렸다!")), Art.img("kobi", "escape-kobi"));
     const btns = mode === "solo"
-      ? [bigBtn("↺ 처음부터 다시", () => { localStorage.removeItem(SOLO_KEY); soloMenu(); }, ".go"), h("button.link-btn", { type: "button", onclick: home }, "🏠 처음 화면")]
-      : [h("p.lead", "선생님 화면을 봐요! 🎉")];
-    main.append(h("div.escape-wrap", fac, h("div.escape-card", h("h1", "🎉 탈출 성공!"), h("p.lead", "코비가 공장 밖으로 나왔어요! 고마워요!"), h("div.stars.big", "⭐ " + G.stars), btns)));
+      ? [bigBtn("처음부터 다시", () => { localStorage.removeItem(SOLO_KEY); soloMenu(); }, ".go", "reset"), h("button.link-btn", { type: "button", onclick: home }, "처음 화면")]
+      : [h("p.lead", "선생님 화면을 봐요!")];
+    main.append(h("div.escape-wrap", fac, h("div.escape-card", h("h1", "탈출 성공!"), h("p.lead", "코비가 공장 밖으로 나왔어요. 고마워요!"), h("div.stars.big", ic("star"), h("b", G.stars)), btns)));
     Sound.fanfare();
     confetti(160); setTimeout(() => confetti(120), 1500);
     say("탈출 성공! 코비가 공장 밖으로 나왔어요. 정말 고마워요!");
@@ -296,29 +341,36 @@ const App = (() => {
     const paint = () => [...digits.children].forEach((d, i) => { d.textContent = code[i] || ""; d.classList.toggle("on", i < code.length); });
     const press = (k) => {
       Sound.unlock(); Sound.tap();
-      if (k === "⌫") code = code.slice(0, -1);
+      if (k === "back") code = code.slice(0, -1);
       else if (code.length < 4) code += k;
       paint();
       if (code.length === 4) setTimeout(() => connect(code), 250);
     };
-    const pad = h("div.keypad", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((k) => h("button.key" + (k === "⌫" ? ".back" : ""), { type: "button", onclick: () => press(k) }, k)));
-    main.append(h("div.center-card.code-card",
-      h("h2", "🔢 입장 코드"),
-      h("p", "선생님 화면의 숫자 4개를 눌러요"),
-      err ? h("p.err", err) : null,
-      digits, pad,
-      h("div.row-btns", h("button.link-btn", { type: "button", onclick: home }, "← 뒤로"), h("button.link-btn", { type: "button", onclick: soloMenu }, "🙋 혼자 하기로"))));
+    const pad = h("div.keypad", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0"].map((k) =>
+      h("button.key" + (k === "back" ? ".back" : ""), { type: "button", "aria-label": k === "back" ? "지우기" : k, onclick: () => press(k), html: k === "back" ? Icon("back") : k })));
+    main.append(h("div.center-card.panel.code-card",
+      h("div.code-left",
+        h("h2", ic("code"), "입장 코드"),
+        h("p", "선생님 화면의 숫자 4개를 눌러요"),
+        err ? h("p.err", err) : null,
+        digits,
+        h("div.row-btns", h("button.link-btn", { type: "button", onclick: home }, "뒤로"), h("button.link-btn", { type: "button", onclick: soloMenu }, "혼자 하기로"))),
+      pad));
     paint();
     say(err || "선생님 화면에 있는 숫자 4개를 눌러요.");
   }
 
   function connect(code) {
     clear("connecting");
-    main.append(h("div.center-card", Art.img("kobi", "mini-kobi spin"), h("h2", "연결하는 중…"), h("p", "코드 " + code)));
+    main.append(h("div.center-card.panel", Art.img("kobi", "mini-kobi spin"), h("h2", "연결하는 중…"), h("p", "코드 " + code)));
     say("연결하고 있어요. 잠깐만 기다려요.", true);
     Net.connect(code, { onMessage, onStatus }, (err) => {
       if (err) codeScreen("연결이 안 돼요. 코드를 다시 보거나, 혼자 하기로 해요.");
-      else { const info = loadTeamInfo(); info.code = code; localStorage.setItem(TEAM_KEY, JSON.stringify(info)); }
+      else {
+        const info = loadTeamInfo(); info.code = code; localStorage.setItem(TEAM_KEY, JSON.stringify(info));
+        // 새로 고침해도 같은 방으로 다시 들어오게 주소에 코드를 남겨요
+        try { history.replaceState(null, "", "?code=" + code + (Net.local ? "&net=local" : "")); } catch (e) {}
+      }
     });
   }
 
@@ -330,60 +382,68 @@ const App = (() => {
   function onMessage(m) {
     if (m.t === "lobby") {
       lobby = m;
-      if (!team && !joinInfo && screen !== "team-pick" && screen !== "who") teamPick();
-      else if (screen === "team-pick") teamPick();
-      else if (screen === "who") whoScreen(joinInfo ? joinInfo.team : whoTeam, true);
+      if (team) return;
+      if (screen === "who") whoScreen(whoTeam, true);
+      else if (!joinInfo) teamPick();
     } else if (m.t === "team") onTeam(m.team, m.stages);
     else if (m.t === "full") { joinInfo = null; teamPick("그 팀은 벌써 두 명이에요. 다른 팀을 골라요."); }
     else if (m.t === "phase") onPhase(m);
-    else if (m.t === "ps") { if (m.key === keyOf(G ? G.cur : { lock: -1, stage: 0 })) { lastPS = { key: m.key, ps: m.ps }; if (puzzle && puzzleKey === m.key) puzzle.recv(clone(m.ps)); } }
+    else if (m.t === "ps") { if (G && m.key === keyOf(G.cur)) { lastPS = { key: m.key, ps: m.ps }; if (puzzle && puzzleKey === m.key) puzzle.recv(clone(m.ps)); } }
     else if (m.t === "act") { if (puzzle && puzzleKey === m.key) puzzle.onAct(m.a); }
-    else if (m.t === "hint") { Sound.bell(); if (puzzle && puzzleKey === m.key) puzzle.hint(); else toast("💡 선생님이 힌트를 보냈어요!"); }
+    else if (m.t === "hint") { Sound.bell(); if (puzzle && puzzleKey === m.key) puzzle.hint(); else toast("선생님이 힌트를 보냈어요!"); }
   }
 
-  let whoTeam = 0;
+  let whoTeam = 0, whoPicked = null;
   function teamPick(err) {
     clear("team-pick");
     const grid = h("div.team-grid", lobby.teams.map((t) => {
       const full = t.members.length >= 2;
-      return h("button.team-btn" + (full ? ".full" : ""), { type: "button", style: { "--c": teamColor(t.n) }, onclick: () => { if (full) { Sound.soft(); say("그 팀은 벌써 두 명이에요."); return; } Sound.tap(); whoScreen(t.n); } },
-        h("b", t.n + "팀"), h("span.team-mem", t.members.map((x) => x.animal).join(" ") || "　"), t.prev ? h("small", "지난번: " + t.prev) : null);
+      return h("button.team-btn" + (full ? ".full" : ""), { type: "button", style: { "--t": teamColor(t.n) }, onclick: () => { if (full) { Sound.soft(); say("그 팀은 벌써 두 명이에요."); return; } Sound.tap(); whoPicked = null; whoScreen(t.n); } },
+        h("b", t.n + "팀"), h("span.team-mem", t.members.length ? t.members.map((x) => badge(x)) : h("small", "비어 있어요")));
     }));
-    main.append(h("div.center-card.wide", h("h2", "👫 우리 팀 번호를 눌러요"), err ? h("p.err", err) : null, grid));
+    main.append(h("div.center-card.panel.wide", h("h2", ic("team"), "우리 팀 번호를 눌러요"), err ? h("p.err", err) : null, grid));
     say(err || "우리 팀 번호를 눌러요.");
   }
 
+  // 나는 누구예요? 동물 + 이름(꼭 써요. 같은 동물을 골라도 이름으로 구별해요)
   function whoScreen(n, refresh) {
     whoTeam = n;
     const prevName = refresh ? (document.getElementById("name-in") || {}).value : loadTeamInfo().name;
     clear("who");
     const t = lobby.teams.find((x) => x.n === n) || { members: [] };
-    const taken = t.members.map((x) => x.animal);
-    let pickedA = null;
-    const nameIn = h("input#name-in", { type: "text", maxlength: 6, placeholder: "이름 (안 써도 돼요)", autocomplete: "off" });
+    const nameIn = h("input#name-in", { type: "text", maxlength: 6, placeholder: "이름", autocomplete: "off", "aria-label": "이름" });
     nameIn.value = prevName || "";
-    const go = bigBtn("들어가기 ▶", () => {
-      if (!pickedA) { Sound.soft(); say("먼저 동물을 하나 골라요."); return; }
-      joinInfo = { team: n, name: nameIn.value.trim().slice(0, 6), animal: pickedA };
+    const go = h("button.mbtn.big.go.join-btn", { type: "button" }, ic("play"), h("span.lbl", "들어가기"));
+    const check = () => { const ok = !!whoPicked && nameIn.value.trim().length > 0; go.classList.toggle("off", !ok); return ok; };
+    go.addEventListener("click", () => {
+      Sound.unlock();
+      if (!whoPicked) { Sound.soft(); say("먼저 동물을 하나 골라요."); return; }
+      if (!nameIn.value.trim()) { Sound.soft(); say("이름을 써 주세요."); nameIn.focus(); nameIn.classList.remove("need"); void nameIn.offsetWidth; nameIn.classList.add("need"); return; }
+      Sound.tap();
+      joinInfo = { team: n, name: nameIn.value.trim().slice(0, 6), animal: whoPicked };
       localStorage.setItem(TEAM_KEY, JSON.stringify(Object.assign(loadTeamInfo(), { name: joinInfo.name })));
-      Net.send({ t: "join", team: n, name: joinInfo.name, animal: pickedA });
-    }, ".go");
-    go.disabled = true;
-    const grid = h("div.animal-grid", ANIMALS.map((a) => {
-      const b = h("button.animal" + (taken.includes(a.e) ? ".off" : ""), { type: "button", onclick: () => {
-        if (taken.includes(a.e)) { Sound.soft(); say("짝꿍이 고른 동물이에요. 다른 동물을 골라요."); return; }
-        pickedA = a.e; Sound.pick(); go.disabled = false;
+      Net.send({ t: "join", team: n, name: joinInfo.name, animal: whoPicked });
+    });
+    nameIn.addEventListener("input", check);
+    const grid = h("div.animal-grid", ANIMALS.list.map((a) => {
+      const b = h("button.animal" + (whoPicked === a.id ? ".on" : ""), { type: "button", "aria-label": a.n, onclick: () => {
+        whoPicked = a.id; Sound.pick();
         grid.querySelectorAll(".animal").forEach((x) => x.classList.toggle("on", x === b));
-        say(a.n + "를 골랐어요. 들어가기를 눌러요.", true);
-      } }, h("span", a.e), h("small", a.n));
+        say(check() ? josa(a.n, "을", "를") + " 골랐어요. 들어가기를 눌러요." : josa(a.n, "을", "를") + " 골랐어요. 이제 이름을 써 주세요.", true);
+      } }, h("span.ani-badge", { html: a.svg }), h("small", a.n));
       return b;
     }));
-    main.append(h("div.center-card.wide",
-      h("h2", h("span.team-chip", { style: { background: teamColor(n) } }, n + "팀"), " 나는 누구예요?"),
-      t.members.length ? h("p", "짝꿍: " + t.members.map(whoFull).join(", ")) : h("p", "내가 처음 왔어요! 짝꿍을 기다려요."),
-      grid, nameIn, go,
-      h("button.link-btn", { type: "button", onclick: () => teamPick() }, "← 팀 다시 고르기")));
-    if (!refresh) say("나를 나타낼 동물을 골라요.");
+    main.append(h("div.center-card.panel.wide.who-card",
+      h("div.who-left",
+        h("h2", h("span.team-chip", { style: { "--t": teamColor(n) } }, n + "팀"), "나는 누구예요?"),
+        t.members.length ? h("p.mates-line", "짝꿍: ", t.members.map(whoEl)) : h("p.mates-line", "내가 처음 왔어요! 짝꿍을 기다려요."),
+        grid),
+      h("div.who-right",
+        h("label.name-label", { for: "name-in" }, "내 이름"),
+        nameIn, go,
+        h("button.link-btn", { type: "button", onclick: () => teamPick() }, "팀 다시 고르기"))));
+    check();
+    if (!refresh) say("나를 나타낼 동물을 고르고, 이름을 써 주세요.");
   }
 
   function onTeam(t, st) {
@@ -391,7 +451,8 @@ const App = (() => {
     team = t; stages = st || stages;
     G = { cur: t.cur, results: t.results, keys: t.keys, stars: t.stars };
     if (!prevTeam) {
-      joinInfo = { team: t.n, name: (t.members.find((m) => m.cid === Net.clientId()) || {}).name, animal: (t.members.find((m) => m.cid === Net.clientId()) || {}).animal };
+      const me = t.members.find((m) => m.cid === Net.clientId()) || {};
+      joinInfo = { team: t.n, name: me.name, animal: me.animal };
       if (t.ps) lastPS = { key: keyOf(t.cur), ps: t.ps };
       solvedKeys = new Set();
       return enterPhase();
@@ -401,9 +462,9 @@ const App = (() => {
     if (phase !== "play") return enterPhase();
     if (moved) {
       if (screen === "play") {
-        if (!solvedKeys.has(keyOf(prevCur))) { solvedKeys.add(keyOf(prevCur)); praise(1); }
-        clearTimeout(transitionTimer);
-        transitionTimer = setTimeout(() => afterSolve(prevCur), Math.max(400, praiseUntil - Date.now() + 200));
+        // 칭찬 화면의 "다음 단계" 단추를 누를 수 있게 돼요(짝꿍이 먼저 풀었으면 칭찬 화면을 띄워요)
+        if (praiseBox) { praiseBox.prev = prevCur; setPraiseReady(true); Sound.say(nextWord(prevCur) + " 단추를 눌러요.", { once: true }); }
+        else { solvedKeys.add(keyOf(prevCur)); showPraise(1, null, prevCur, true); }
       } else if (screen === "intro" || screen === "factory") factory();
       return;
     }
@@ -428,9 +489,9 @@ const App = (() => {
 
   function waitScreen() {
     clear("wait");
-    main.append(h("div.center-card",
-      h("h2", h("span.team-chip", { style: { background: teamColor(team.n) } }, team.n + "팀"), " 준비 완료!"),
-      h("div.mates", team.members.map((m) => h("div.mate" + (m.online ? "" : ".off"), h("span", m.animal), h("b", who(m))))),
+    main.append(h("div.center-card.panel",
+      h("h2", h("span.team-chip", { style: { "--t": teamColor(team.n) } }, team.n + "팀"), "준비 완료!"),
+      h("div.mates", team.members.map((m) => h("div.mate" + (m.online ? "" : ".off"), badge(m, ".lg"), h("b", who(m))))),
       team.members.length < 2 ? h("p", "짝꿍을 기다리고 있어요…") : null,
       Art.img("kobi", "mini-kobi bob"),
       h("p.lead", "선생님이 시작하면 시작해요"),
@@ -441,12 +502,12 @@ const App = (() => {
   function endScreen() {
     clear("end");
     const esc = G.keys >= 4;
-    main.append(h("div.center-card",
-      h("h2", esc ? "🎉 탈출 성공!" : "⏰ 오늘은 여기까지!"),
+    main.append(h("div.center-card.panel",
+      h("h2", esc ? "탈출 성공!" : "오늘은 여기까지!"),
       Art.img("kobi", "mini-kobi"),
-      keysEl(G.keys),
+      keyRing(G.keys, ".big"),
       h("p.lead", esc ? "코비를 구해 줘서 고마워요!" : "다음 시간에 이어서 해요. 열쇠 조각은 잘 저장했어요."),
-      h("div.stars.big", "⭐ " + G.stars)));
+      h("div.stars.big", ic("star"), h("b", G.stars))));
     say(esc ? "탈출 성공! 코비를 구해 줘서 고마워요." : "오늘은 여기까지! 다음 시간에 이어서 해요.");
   }
 
@@ -455,22 +516,22 @@ const App = (() => {
     frozen = v;
     let o = document.getElementById("freeze");
     if (v) {
-      if (!o) { o = h("div#freeze", h("div.freeze-card", h("div.freeze-ice", "❄️"), h("b", "얼음!"), h("p", "선생님을 봐요"))); document.body.append(o); }
+      if (!o) { o = h("div#freeze", h("div.freeze-card", h("div.freeze-ice", { html: Icon("snow") }), h("b", "얼음!"), h("p", "선생님을 봐요"))); document.body.append(o); }
       Sound.freeze(); Sound.say("얼음! 선생님을 봐요.", { once: true });
     } else if (o) o.remove();
   }
 
   function toast(text) {
-    const t = h("div.toast", text);
+    const t = h("div.toast", ic("hint"), h("span", text));
     document.body.append(t);
-    Sound.say(text.replace(/^\W+/, ""), { once: true });
+    Sound.say(text, { once: true });
     setTimeout(() => t.remove(), 3500);
   }
 
   function tickTimer() {
     if (!timerEl || mode !== "team") return;
     const s = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
-    timerEl.textContent = phase === "play" ? "⏰ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "⏰ --:--";
+    timerEl.innerHTML = Icon("timer") + "<b>" + (phase === "play" ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "--:--") + "</b>";
     timerEl.classList.toggle("low", phase === "play" && s <= 120);
   }
   setInterval(tickTimer, 1000);
