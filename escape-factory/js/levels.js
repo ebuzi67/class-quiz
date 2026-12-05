@@ -6,17 +6,17 @@
 // ───────────── 자물쇠 4개 ─────────────
 // spot: 공장 그림(assets/factory.webp) 위에서 이 방 문이 있는 자리(가로 %, 세로 %)
 const LOCKS = [
-  { id: "order", name: "순서 자물쇠", icon: "➡️", concept: "순서대로", color: "#e76f51", room: "room-order", spot: { x: 17, y: 62 },
+  { id: "order", name: "순서 자물쇠", icon: "➡️", concept: "순서대로", color: "#e76f51", room: "room-order", spot: { x: 27, y: 30 },
     intro: "화살표 카드를 순서대로 놓아서 코비를 열쇠까지 보내요!" },
-  { id: "pixel", name: "픽셀 자물쇠", icon: "🎨", concept: "픽셀 그림", color: "#2a9d8f", room: "room-pixel", spot: { x: 38, y: 62 },
+  { id: "pixel", name: "픽셀 자물쇠", icon: "🎨", concept: "픽셀 그림", color: "#2a9d8f", room: "room-pixel", spot: { x: 72, y: 27 },
     intro: "보기 그림이랑 똑같이 칸을 칠해요!" },
-  { id: "loop", name: "반복 자물쇠", icon: "🔁", concept: "반복", color: "#8e5bd1", room: "room-loop", spot: { x: 62, y: 62 },
+  { id: "loop", name: "반복 자물쇠", icon: "🔁", concept: "반복", color: "#8e5bd1", room: "room-loop", spot: { x: 22, y: 64 },
     intro: "되풀이되는 무늬를 찾아서 목걸이를 만들어요!" },
-  { id: "bug", name: "버그 자물쇠", icon: "🐞", concept: "버그 고치기", color: "#e9a400", room: "room-bug", spot: { x: 83, y: 62 },
+  { id: "bug", name: "버그 자물쇠", icon: "🐞", concept: "버그 고치기", color: "#e9a400", room: "room-bug", spot: { x: 77, y: 62 },
     intro: "코비가 엉뚱한 곳으로 가요. 틀린 카드 하나를 찾아 고쳐요!" }
 ];
 // 공장 큰 문(탈출구) 자리
-const EXIT_SPOT = { x: 50, y: 40 };
+const EXIT_SPOT = { x: 52, y: 84 };
 
 // ───────────── 화살표 카드 ─────────────
 const DIRS = {

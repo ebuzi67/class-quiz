@@ -127,7 +127,7 @@ img { -webkit-user-drag: none; }
 .fac-wrap { flex: 1; display: grid; place-items: center; padding: 14px; }
 .factory { position: relative; aspect-ratio: 3 / 2; width: min(100%, calc((100vh - 120px) * 1.5)); background-size: cover; background-position: center; border: var(--line); border-radius: 26px; overflow: hidden; box-shadow: 0 8px 0 var(--ink); }
 .door {
-  position: absolute; transform: translate(-50%, -50%); width: 17%; min-width: 96px; min-height: 96px; aspect-ratio: 1; border: var(--line); border-radius: 26px;
+  position: absolute; transform: translate(-50%, -50%); width: 13%; min-width: 96px; min-height: 96px; aspect-ratio: 1; border: var(--line); border-radius: 26px;
   background: var(--c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 6px 0 var(--ink);
 }
 .door-icon { font-size: clamp(34px, 5vw, 60px); line-height: 1; }
@@ -135,8 +135,10 @@ img { -webkit-user-drag: none; }
 .door.locked { filter: grayscale(.8) brightness(.9); }
 .door.open { opacity: .85; }
 .door.next { animation: glow 1.2s ease-in-out infinite; z-index: 2; }
-.exit-door { position: absolute; transform: translate(-50%, -50%); text-align: center; background: rgba(255,255,255,.85); border: var(--line); border-radius: 20px; padding: 6px 14px; }
+.exit-door { position: absolute; transform: translate(-50%, -50%); text-align: center; background: rgba(255,255,255,.9); border: var(--line); border-radius: 20px; padding: 4px 14px; }
 .exit-door span { font-size: 54px; display: block; line-height: 1; }
+.factory:not(.escape-fac) .exit-door { top: 95% !important; }
+.factory:not(.escape-fac) .exit-door span { display: none; }
 .exit-door small { font-size: 18px; font-weight: 900; }
 .exit-door.opened { animation: glow 1s infinite; }
 .fac-kobi { position: absolute; width: 9%; transform: translate(-50%, -50%); animation: bob 1.6s ease-in-out infinite; pointer-events: none; z-index: 3; }
@@ -286,8 +288,8 @@ img { -webkit-user-drag: none; }
 .key-card h2 { font-size: 40px; }
 .key-pieces { display: grid; grid-template-columns: 1fr 1fr; width: 240px; height: 240px; gap: 4px; }
 .piece { overflow: hidden; position: relative; border: 3px dashed #b9a57a; background: #fff; border-radius: 10px; }
-.piece img { position: absolute; width: 200%; height: 200%; opacity: .12; filter: grayscale(1); }
-.piece.q0 img { left: 0; top: 0; } .piece.q1 img { left: -100%; top: 0; } .piece.q2 img { left: 0; top: -100%; } .piece.q3 img { left: -100%; top: -100%; }
+.piece img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; opacity: .12; filter: grayscale(1); }
+.piece.q1 img { transform: rotate(90deg); } .piece.q2 img { transform: rotate(270deg); } .piece.q3 img { transform: rotate(180deg); }
 .piece.on { border: 3px solid var(--ink); background: #fff7cf; }
 .piece.on img { opacity: 1; filter: none; }
 .piece.new { animation: flyIn .9s ease; }
@@ -349,12 +351,12 @@ body.teacher { font-size: 20px; }
 .tok { position: absolute; transform: translate(-50%, -50%); width: clamp(42px, 4.6vw, 70px); aspect-ratio: 1; border-radius: 50%; border: 4px solid #fff; outline: 3px solid var(--ink); color: #fff; font-size: clamp(20px, 2.4vw, 36px); font-weight: 900; display: grid; place-items: center; transition: left .8s, top .8s; box-shadow: 0 4px 0 var(--ink); }
 .tok.escaped { animation: hop .6s infinite alternate; }
 .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-.tcard { position: relative; background: #fff; border: var(--line); border-left: 14px solid var(--c); border-radius: 20px; padding: 10px 84px 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.tcard { position: relative; background: #fff; border: var(--line); border-left: 14px solid var(--c); border-radius: 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
 .tcard.empty { opacity: .55; }
 .tcard.help { box-shadow: 0 0 0 6px var(--coral); animation: wiggle 1s infinite; }
 .tcard.escaped { background: #fff7cf; }
 body.hint-mode .tcard:not(.empty) { cursor: pointer; box-shadow: 0 0 0 5px var(--sun); }
-.tcard-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.tcard-head { padding-right: 70px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .tnum { font-size: 30px; color: var(--c); }
 .tmem { font-size: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
 .tmem .off { opacity: .4; text-decoration: line-through; }
