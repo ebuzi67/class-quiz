@@ -1,0 +1,17 @@
+{
+  "name": "로봇 코비의 탈출 공장",
+  "short_name": "코비 탈출",
+  "description": "짝꿍과 말로 협동해서 순서·픽셀·반복·디버깅 퍼즐을 풀고 로봇 코비를 탈출시키는 코딩 방탈출",
+  "lang": "ko",
+  "id": "/class-quiz/escape-factory/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffe7a8",
+  "theme_color": "#ffd23f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
