@@ -81,12 +81,84 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .ab .from{font-weight:800}
 .hint{position:absolute;bottom:22px;width:100%;text-align:center;font-size:13px;opacity:.7}
 .phone.buzz{animation:shk .1s 8}
+/* 재난 장면: #v-train의 data-sc(재난)·data-lv(문자 등급)에 따라 하늘과 효과가 바뀌어요 */
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+#v-train{position:relative;isolation:isolate}
+.sky{position:absolute;inset:0 calc(50% - 50vw);z-index:-1;overflow:hidden}
+.sky,.scr{background:var(--sky,linear-gradient(170deg,#3a4d7a,#1d2540 60%,#121628))}
+.fx{position:absolute;inset:-20%;pointer-events:none}
+.fx::before,.fx::after{content:"";position:absolute;inset:0}
+.sky.arrive{animation:arrive .9s ease-out}
+@keyframes arrive{from{filter:brightness(1.8) saturate(.4)}}
+.clock,.hint{text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.qbox{background:var(--bg);border-radius:28px;padding:clamp(20px,3vw,34px);box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+/* 등급: 위급은 붉은 테두리가 맥박처럼, 긴급은 옅은 주황, 안전안내는 차분하게 */
+[data-lv="0"] .sky::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,30,20,.55);animation:pulse 1.2s ease-in-out infinite}
+[data-lv="1"] .sky::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 120px 10px rgba(255,140,20,.3)}
+[data-lv="2"] .fx{opacity:.75}
+@keyframes pulse{50%{opacity:.35}}
+/* 비 줄기 (호우·태풍 공통) */
+[data-sc=rain] .fx::before,[data-sc=typhoon] .fx::before{background-image:radial-gradient(1px 11px at 9px 14px,rgba(210,228,255,.7) 98%,transparent),radial-gradient(1px 14px at 31px 70px,rgba(210,228,255,.55) 98%,transparent),radial-gradient(1px 9px at 18px 40px,rgba(210,228,255,.45) 98%,transparent);background-size:37px 89px,53px 131px,29px 67px;transform:skewX(-12deg);animation:fall .55s linear infinite}
+@keyframes fall{to{background-position:0 89px,0 131px,0 67px}}
+[data-sc=rain]{--sky:linear-gradient(175deg,#25313f,#3f5266 55%,#1a232e)}
+[data-sc=typhoon]{--sky:linear-gradient(175deg,#121d20,#2f4a4f 55%,#0b1214)}
+[data-sc=typhoon] .fx::before{transform:skewX(-32deg);animation-duration:.35s}
+[data-sc=typhoon] .fx::after{background:#eaf4ff;opacity:0;animation:flash 4s .7s infinite}
+@keyframes flash{0%,100%{opacity:0}2%{opacity:.75}4%{opacity:.1}6%{opacity:.55}10%{opacity:0}}
+/* 지진: 흙빛 하늘, 떨어지는 부스러기, 땅이 흔들림 */
+[data-sc=quake]{--sky:linear-gradient(175deg,#3b2e22,#7a5a3a 55%,#2b2118)}
+[data-sc=quake] .fx{animation:jolt .1s 10,jolt .1s 2.6s 8}
+[data-sc=quake] .fx::before{background-image:radial-gradient(2px 2px at 12px 20px,rgba(230,210,180,.7) 98%,transparent),radial-gradient(3px 2px at 40px 90px,rgba(200,180,150,.5) 98%,transparent);background-size:61px 113px,97px 157px;animation:fall2 1.6s linear infinite}
+[data-sc=quake] .fx::after{background:linear-gradient(transparent 78%,rgba(20,12,6,.45))}
+@keyframes jolt{25%{translate:-7px 2px}75%{translate:7px -2px}}
+@keyframes fall2{to{background-position:0 113px,0 157px}}
+/* 폭염: 이글거리는 해와 아지랑이 */
+[data-sc=heat]{--sky:linear-gradient(175deg,#a8360a,#ec7a1c 50%,#f9c45e)}
+[data-sc=heat] .fx::before{background:radial-gradient(circle at 78% 30%,#fff6c8 0 6%,rgba(255,236,150,.55) 7%,transparent 22%)}
+[data-sc=heat] .fx::after{background:repeating-linear-gradient(transparent 0 18px,rgba(255,240,200,.16) 18px 22px);filter:blur(3px);animation:shimmer 2.4s ease-in-out infinite alternate}
+@keyframes shimmer{to{transform:translateY(-14px) scaleX(1.04)}}
+/* 한파: 얼어붙은 모서리와 느린 눈송이 */
+[data-sc=cold]{--sky:linear-gradient(175deg,#2c4560,#6f93ad 55%,#c9dbe6)}
+[data-sc=cold] .fx::before{background:radial-gradient(circle at 20% 20%,rgba(235,248,255,.8),transparent 14%),radial-gradient(circle at 80% 20%,rgba(235,248,255,.7),transparent 12%),radial-gradient(circle at 20% 80%,rgba(235,248,255,.7),transparent 14%),radial-gradient(circle at 80% 80%,rgba(235,248,255,.8),transparent 14%)}
+[data-sc=cold] .fx::after{background-image:radial-gradient(2px 2px at 10px 10px,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 50px 60px,#e8f4ff 98%,transparent);background-size:83px 97px,61px 79px;animation:snow 9s linear infinite}
+/* 대설: 펑펑 내리는 눈 */
+[data-sc=snow]{--sky:linear-gradient(175deg,#2e3c55,#7b8fae 55%,#dfe7f0)}
+[data-sc=snow] .fx::before{background-image:radial-gradient(3px 3px at 10px 10px,#fff 98%,transparent),radial-gradient(2px 2px at 40px 50px,rgba(255,255,255,.85) 98%,transparent),radial-gradient(4px 4px at 25px 70px,rgba(255,255,255,.7) 98%,transparent);background-size:71px 83px,47px 61px,113px 127px;animation:snow 6s linear infinite}
+@keyframes snow{to{background-position:30px 83px,-20px 61px,40px 127px}}
+/* 미세먼지: 뿌연 안개가 느리게 흐름 */
+[data-sc=dust]{--sky:linear-gradient(175deg,#4f4838,#9a8e72 55%,#c4b694)}
+[data-sc=dust] .fx::before{background:radial-gradient(40% 30% at 30% 40%,rgba(214,200,165,.55),transparent),radial-gradient(35% 25% at 70% 65%,rgba(190,176,140,.5),transparent),radial-gradient(30% 20% at 60% 20%,rgba(220,210,180,.45),transparent);filter:blur(10px);animation:haze 7s ease-in-out infinite alternate}
+[data-sc=dust] .fx::after{background-image:radial-gradient(1px 1px at 5px 5px,rgba(60,50,30,.5) 98%,transparent);background-size:9px 11px;opacity:.6}
+@keyframes haze{to{transform:translateX(8%)}}
+/* 산불: 아래에서 올라오는 불빛과 불티 */
+[data-sc=fire]{--sky:linear-gradient(175deg,#1c0804,#6e1a09 55%,#d4521a)}
+[data-sc=fire] .fx::before{background-image:radial-gradient(2px 2px at 10px 10px,#ffcf6a 98%,transparent),radial-gradient(3px 3px at 45px 60px,#ff8a2a 98%,transparent),radial-gradient(2px 2px at 30px 95px,#ffb347 98%,transparent);background-size:67px 101px,89px 139px,53px 113px;animation:rise 2.2s linear infinite}
+[data-sc=fire] .fx::after{background:radial-gradient(70% 35% at 50% 100%,rgba(255,120,30,.55),transparent);animation:pulse 1.6s ease-in-out infinite}
+@keyframes rise{to{background-position:8px -101px,-6px -139px,4px -113px}}
+/* 공습경보: 캄캄한 밤에 붉은 경광등이 돌아감 */
+[data-sc=raid]{--sky:linear-gradient(175deg,#100506,#2a0b0d 55%,#070203)}
+[data-sc=raid] .fx::before{background:conic-gradient(from var(--a) at 50% 62%,rgba(255,45,30,.42) 0 14deg,transparent 14deg 180deg,rgba(255,45,30,.42) 180deg 194deg,transparent 194deg);animation:spin 2.2s linear infinite}
+@keyframes spin{to{--a:360deg}}
+/* 실종 아동: 해 질 녘, 천천히 움직이는 손전등 불빛 */
+[data-sc=missing]{--sky:linear-gradient(175deg,#2f2a52,#6a5a8e 55%,#c79a9a)}
+[data-sc=missing] .fx::before{background:radial-gradient(18% 14% at 30% 70%,rgba(255,240,200,.35),transparent);animation:search 6s ease-in-out infinite alternate}
+@keyframes search{to{transform:translateX(30%)}}
+/* 지진해일: 깊은 바다, 아래에서 밀려오는 물결 */
+[data-sc=tsunami]{--sky:linear-gradient(175deg,#041f30,#0b5a7a 55%,#0a2232)}
+[data-sc=tsunami] .fx::before{background:radial-gradient(circle at 50% 0,transparent 21px,rgba(120,200,230,.35) 22px 26px,transparent 27px) repeat-x 0 82%/48px 40px,radial-gradient(circle at 50% 0,transparent 29px,rgba(150,220,245,.28) 30px 34px,transparent 35px) repeat-x 0 90%/66px 52px;animation:wave 2.4s linear infinite}
+[data-sc=tsunami] .fx::after{background:linear-gradient(transparent 70%,rgba(4,30,46,.6))}
+@keyframes wave{to{background-position:48px 82%,-66px 90%}}
+/* 훈련 끝: 맑게 갠 아침 */
+[data-sc=calm]{--sky:linear-gradient(175deg,#2f6aa8,#8fc2e8 55%,#f6dfb4)}
+[data-sc=calm] .fx::before{background:radial-gradient(circle at 75% 80%,rgba(255,244,214,.8) 0 5%,transparent 25%)}
 </style>
 
 <main class="wrap">
-<section id="v-train" class="stage">
+<section id="v-train" class="stage" data-sc="idle">
+  <div class="sky" id="sky" aria-hidden="true"><div class="fx"></div></div>
   <div class="phone" id="ph">
     <div class="scr">
+      <div class="fx" aria-hidden="true"></div>
       <div class="notch"></div>
       <div class="clock"><b id="ck">14:12</b><span id="dt"></span></div>
       <div class="alert" id="al"><div class="ah" id="ah"></div><div class="ab" id="ab"></div></div>
@@ -200,16 +272,16 @@ const LV=[
 const S=[
  {lv:1,sound:'quake',f:'기상청',t:'경북 OO시 북쪽 9km 지역 규모 4.6 지진 발생. 낙하물로부터 몸 보호, 진동 멈춘 후 야외 대피하며 여진 주의',q:'교실에서 수업 중인데 갑자기 바닥이 흔들려요!',o:['책상 아래로 들어가 책상다리를 꼭 잡고 머리를 보호해요','얼른 엘리베이터를 타고 1층으로 내려가요','창문 쪽으로 가서 밖이 어떤지 구경해요'],w:'흔들릴 때 움직이면 떨어지는 물건에 다칠 수 있어요. 튼튼한 책상 아래에서 머리를 지키는 게 먼저예요.'},
  {lv:1,sound:'quake',f:'기상청',t:'경북 OO시 지진 발생. 진동이 멈추면 건물 밖 넓은 곳으로 대피하고 여진에 주의하세요',q:'흔들림이 멈췄어요. 이제 어떻게 할까요?',o:['선생님을 따라 계단으로 운동장처럼 넓은 곳에 대피해요','엘리베이터가 빠르니까 엘리베이터를 타요','건물 벽에 바짝 붙어서 기다려요'],w:'지진 뒤 엘리베이터는 멈출 수 있어 계단을 써요. 건물 벽이나 담장 옆은 무너질 수 있으니 넓은 곳으로 가요.'},
- {lv:1,f:'기상청',t:'OO시 극한호우. 시간당 50mm 이상 매우 강한 비. 하천변·지하차도 등 위험지역 접근 금지, 안전한 곳으로 대피',q:'학교가 끝나고 집에 가는 길인데 비가 엄청나게 와요.',o:['하천 산책로를 피해 높은 길로 가거나 가까운 건물 안에 들어가요','지하차도로 가면 비를 안 맞으니까 지하차도로 가요','물이 불어난 개울을 구경하러 가요'],w:'강한 비가 오면 하천과 지하차도는 순식간에 물이 차요. 높은 곳, 튼튼한 건물 안이 안전해요.'},
- {lv:2,f:'OO시청',t:'태풍 북상으로 오늘 밤 강풍과 많은 비가 예상됩니다. 외출 자제, 창문 고정 등 피해 예방에 유의 바랍니다',q:'오늘 밤 태풍이 온대요. 집에서 어떻게 할까요?',o:['창문에서 떨어진 곳에 있고 밖에 나가지 않아요','바람이 얼마나 센지 우산을 들고 나가 봐요','시원하게 창문을 활짝 열어 둬요'],w:'태풍 때는 간판이나 나뭇가지가 날아올 수 있어요. 집 안, 창문에서 먼 곳에 있어요.'},
- {lv:2,f:'행정안전부',t:'폭염경보 발효 중. 낮 시간대 야외활동 자제, 물 자주 마시기 등 건강에 유의 바랍니다',q:'폭염경보가 내렸어요. 점심시간에 무엇을 할까요?',o:['그늘이나 시원한 실내에서 쉬고 물을 자주 마셔요','운동장에서 한낮에 축구를 오래 해요','목이 마를 때까지 물을 참아요'],w:'더위에 오래 있으면 쓰러질 수 있어요. 목마르기 전에 물을 마시고 한낮 운동은 피해요.'},
- {lv:2,f:'OO군청',t:'한파경보 발효 중. 외출 시 내복·장갑·목도리 등 보온에 신경 쓰시고 수도관 동파에 주의 바랍니다',q:'아침에 한파경보 문자가 왔어요. 등교할 때 어떻게 할까요?',o:['옷을 여러 겹 입고 모자·장갑·목도리를 챙겨요','멋있게 얇은 옷 하나만 입고 가요','손이 시리면 주머니에 넣고 빨리 뛰어가요'],w:'얇은 옷 여러 벌을 겹쳐 입으면 더 따뜻해요. 손을 주머니에 넣고 뛰면 넘어질 때 크게 다쳐요.'},
- {lv:2,f:'환경부',t:'OO지역 초미세먼지 고농도. 외출 자제, 외출 시 보건용 마스크 착용, 창문 닫기 바랍니다',q:'미세먼지가 아주 나쁜 날이에요. 어떻게 할까요?',o:['보건용 마스크를 쓰고, 집에 오면 손과 얼굴을 씻어요','환기하려고 창문을 하루 종일 열어 둬요','운동장에서 오래 달리기를 해요'],w:'KF80 이상 보건용 마스크가 미세먼지를 막아 줘요. 숨을 크게 쉬는 운동은 실내에서 해요.'},
- {lv:1,f:'OO군청',t:'OO면 야산에서 산불 발생. 인근 주민은 OO초등학교 체육관으로 즉시 대피 바랍니다',q:'우리 동네 가까운 산에 불이 났대요.',o:['어른과 함께 문자에 적힌 대피 장소로 바로 이동해요','불이 어떻게 생겼는지 산 쪽으로 가서 봐요','집에서 장난감과 짐을 오래오래 챙겨요'],w:'산불은 바람을 타고 아주 빠르게 번져요. 문자에 적힌 대피 장소로, 어른과 함께 바로 이동해요.'},
- {lv:0,f:'행정안전부',t:'[민방위 훈련] 공습경보 발령. 국민 여러분께서는 가까운 지하 대피소로 대피하시기 바랍니다',q:'가장 요란한 소리와 함께 공습경보 문자가 왔어요.',o:['선생님을 따라 가까운 지하 대피소나 건물 지하로 내려가요','잘 보이게 옥상으로 올라가요','운동장에 나가 하늘을 살펴봐요'],w:'공습경보는 하늘에서 위험이 올 수 있다는 뜻이에요. 땅 아래 지하 공간이 가장 안전해요.'},
- {lv:2,f:'OO경찰서',t:'OO동에서 실종된 김OO(8세)을 찾습니다. 키 125cm, 노란색 티셔츠, 파란 운동화. 보신 분은 112로 신고 바랍니다',q:'실종된 친구를 찾는 문자가 왔어요.',o:['비슷한 아이를 보면 바로 어른에게 알리고 112에 신고해요','나랑 상관없으니 그냥 지워요','혼자서 동네를 돌아다니며 찾아요'],w:'작은 신고가 큰 도움이 돼요. 하지만 혼자 찾아다니면 내가 위험할 수 있으니 어른과 112에 알려요.'},
- {lv:2,f:'OO시청',t:'대설주의보 발효 중. 빙판길 미끄럼 사고에 주의하시고 대중교통을 이용하시기 바랍니다',q:'밤새 눈이 많이 와서 길이 꽁꽁 얼었어요.',o:['주머니에서 손을 빼고 보폭을 작게 해서 천천히 걸어요','지각하지 않게 빨리 뛰어가요','비탈진 찻길에서 썰매를 타요'],w:'빙판길에서는 작은 걸음으로 천천히 걸어요. 넘어질 때 손으로 짚을 수 있게 주머니에서 손을 빼요.'},
- {lv:1,f:'기상청',t:'동해안 지진해일 주의보. 해안가 주민은 바닷가에서 벗어나 높은 곳으로 대피하세요',q:'바닷가에 놀러 왔는데 지진해일 문자가 왔어요.',o:['바닷가에서 멀리 떨어진 높은 곳으로 바로 올라가요','큰 파도를 구경하려고 바닷가에 남아요','해변에서 사진을 찍고 천천히 떠나요'],w:'지진해일은 보통 파도보다 훨씬 크고 빨라요. 파도가 보일 때는 이미 늦을 수 있으니 바로 높은 곳으로!'}
+ {lv:1,sound:'rain',f:'기상청',t:'OO시 극한호우. 시간당 50mm 이상 매우 강한 비. 하천변·지하차도 등 위험지역 접근 금지, 안전한 곳으로 대피',q:'학교가 끝나고 집에 가는 길인데 비가 엄청나게 와요.',o:['하천 산책로를 피해 높은 길로 가거나 가까운 건물 안에 들어가요','지하차도로 가면 비를 안 맞으니까 지하차도로 가요','물이 불어난 개울을 구경하러 가요'],w:'강한 비가 오면 하천과 지하차도는 순식간에 물이 차요. 높은 곳, 튼튼한 건물 안이 안전해요.'},
+ {lv:2,sound:'typhoon',f:'OO시청',t:'태풍 북상으로 오늘 밤 강풍과 많은 비가 예상됩니다. 외출 자제, 창문 고정 등 피해 예방에 유의 바랍니다',q:'오늘 밤 태풍이 온대요. 집에서 어떻게 할까요?',o:['창문에서 떨어진 곳에 있고 밖에 나가지 않아요','바람이 얼마나 센지 우산을 들고 나가 봐요','시원하게 창문을 활짝 열어 둬요'],w:'태풍 때는 간판이나 나뭇가지가 날아올 수 있어요. 집 안, 창문에서 먼 곳에 있어요.'},
+ {lv:2,sound:'heat',f:'행정안전부',t:'폭염경보 발효 중. 낮 시간대 야외활동 자제, 물 자주 마시기 등 건강에 유의 바랍니다',q:'폭염경보가 내렸어요. 점심시간에 무엇을 할까요?',o:['그늘이나 시원한 실내에서 쉬고 물을 자주 마셔요','운동장에서 한낮에 축구를 오래 해요','목이 마를 때까지 물을 참아요'],w:'더위에 오래 있으면 쓰러질 수 있어요. 목마르기 전에 물을 마시고 한낮 운동은 피해요.'},
+ {lv:2,sound:'cold',f:'OO군청',t:'한파경보 발효 중. 외출 시 내복·장갑·목도리 등 보온에 신경 쓰시고 수도관 동파에 주의 바랍니다',q:'아침에 한파경보 문자가 왔어요. 등교할 때 어떻게 할까요?',o:['옷을 여러 겹 입고 모자·장갑·목도리를 챙겨요','멋있게 얇은 옷 하나만 입고 가요','손이 시리면 주머니에 넣고 빨리 뛰어가요'],w:'얇은 옷 여러 벌을 겹쳐 입으면 더 따뜻해요. 손을 주머니에 넣고 뛰면 넘어질 때 크게 다쳐요.'},
+ {lv:2,sound:'dust',f:'환경부',t:'OO지역 초미세먼지 고농도. 외출 자제, 외출 시 보건용 마스크 착용, 창문 닫기 바랍니다',q:'미세먼지가 아주 나쁜 날이에요. 어떻게 할까요?',o:['보건용 마스크를 쓰고, 집에 오면 손과 얼굴을 씻어요','환기하려고 창문을 하루 종일 열어 둬요','운동장에서 오래 달리기를 해요'],w:'KF80 이상 보건용 마스크가 미세먼지를 막아 줘요. 숨을 크게 쉬는 운동은 실내에서 해요.'},
+ {lv:1,sound:'fire',f:'OO군청',t:'OO면 야산에서 산불 발생. 인근 주민은 OO초등학교 체육관으로 즉시 대피 바랍니다',q:'우리 동네 가까운 산에 불이 났대요.',o:['어른과 함께 문자에 적힌 대피 장소로 바로 이동해요','불이 어떻게 생겼는지 산 쪽으로 가서 봐요','집에서 장난감과 짐을 오래오래 챙겨요'],w:'산불은 바람을 타고 아주 빠르게 번져요. 문자에 적힌 대피 장소로, 어른과 함께 바로 이동해요.'},
+ {lv:0,sound:'raid',f:'행정안전부',t:'[민방위 훈련] 공습경보 발령. 국민 여러분께서는 가까운 지하 대피소로 대피하시기 바랍니다',q:'가장 요란한 소리와 함께 공습경보 문자가 왔어요.',o:['선생님을 따라 가까운 지하 대피소나 건물 지하로 내려가요','잘 보이게 옥상으로 올라가요','운동장에 나가 하늘을 살펴봐요'],w:'공습경보는 하늘에서 위험이 올 수 있다는 뜻이에요. 땅 아래 지하 공간이 가장 안전해요.'},
+ {lv:2,sound:'missing',f:'OO경찰서',t:'OO동에서 실종된 김OO(8세)을 찾습니다. 키 125cm, 노란색 티셔츠, 파란 운동화. 보신 분은 112로 신고 바랍니다',q:'실종된 친구를 찾는 문자가 왔어요.',o:['비슷한 아이를 보면 바로 어른에게 알리고 112에 신고해요','나랑 상관없으니 그냥 지워요','혼자서 동네를 돌아다니며 찾아요'],w:'작은 신고가 큰 도움이 돼요. 하지만 혼자 찾아다니면 내가 위험할 수 있으니 어른과 112에 알려요.'},
+ {lv:2,sound:'snow',f:'OO시청',t:'대설주의보 발효 중. 빙판길 미끄럼 사고에 주의하시고 대중교통을 이용하시기 바랍니다',q:'밤새 눈이 많이 와서 길이 꽁꽁 얼었어요.',o:['주머니에서 손을 빼고 보폭을 작게 해서 천천히 걸어요','지각하지 않게 빨리 뛰어가요','비탈진 찻길에서 썰매를 타요'],w:'빙판길에서는 작은 걸음으로 천천히 걸어요. 넘어질 때 손으로 짚을 수 있게 주머니에서 손을 빼요.'},
+ {lv:1,sound:'tsunami',f:'기상청',t:'동해안 지진해일 주의보. 해안가 주민은 바닷가에서 벗어나 높은 곳으로 대피하세요',q:'바닷가에 놀러 왔는데 지진해일 문자가 왔어요.',o:['바닷가에서 멀리 떨어진 높은 곳으로 바로 올라가요','큰 파도를 구경하려고 바닷가에 남아요','해변에서 사진을 찍고 천천히 떠나요'],w:'지진해일은 보통 파도보다 훨씬 크고 빨라요. 파도가 보일 때는 이미 늦을 수 있으니 바로 높은 곳으로!'}
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -221,19 +293,57 @@ $('#dt').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수
 let snd=false,ac=null;
 $('#snd').onclick=()=>{snd=!snd;$('#snd').setAttribute('aria-pressed',snd);$('#snd').textContent=snd?'경보음 켜짐':'경보음 꺼짐';
   if(snd){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){snd=false}}};
-function beep(lv,kind){if(!snd||!ac)return;if(kind==='quake')return quakeChime();try{const g=ac.createGain();g.gain.value=[.14,.1,.05][lv];g.connect(ac.destination);
+function beep(lv,kind){if(!snd||!ac)return;if(playSound(kind,lv))return;try{const g=ac.createGain();g.gain.value=[.14,.1,.05][lv];g.connect(ac.destination);
   const o=ac.createOscillator();o.type=lv==2?'sine':'square';o.connect(g);const t=ac.currentTime,n=lv==2?2:8;
   for(let i=0;i<n;i++)o.frequency.setValueAtTime(i%2?(lv==2?660:853):(lv==2?880:960),t+i*.18);
   o.start(t);o.stop(t+n*.18)}catch(e){}}
-/* 지진 문자 전용 경보음: 이 앱을 위해 새로 짠 소리예요(G-B-D-F#-A 위로 올라가는 차임 2번 + 짧은 경고음 2번, 약 2.4초). */
-function quakeChime(){if(!snd||!ac)return;try{const t0=ac.currentTime+.02,out=ac.createGain();out.gain.value=.09;out.connect(ac.destination);
-  const bell=(f,t,len)=>{const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);g.connect(out);
-    [[f,'sine',1],[f*2.01,'sine',.25]].forEach(([fr,ty,v])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=fr;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+len+.02)})};
-  const up=[784,988,1175,1480,1760];
-  [0,.85].forEach(r=>up.forEach((f,k)=>bell(f,t0+r+k*.075,.55)));
-  [1.85,2.12].forEach(t=>{const g=ac.createGain(),o=ac.createOscillator();o.type='triangle';o.frequency.value=1320;
-    g.gain.setValueAtTime(0,t0+t);g.gain.linearRampToValueAtTime(.8,t0+t+.01);g.gain.setValueAtTime(.8,t0+t+.15);g.gain.linearRampToValueAtTime(0,t0+t+.18);
-    o.connect(g);g.connect(out);o.start(t0+t);o.stop(t0+t+.2)})}catch(e){}}
+/* 재난마다 다른 경보음: 모두 Web Audio로 새로 짠 소리예요(오디오 파일 없음, 2~3초).
+   소리 = 재난 분위기 + 끝에 문자 등급 알림(긴급: 짧은 삐삐, 안전안내: 부드러운 딩동) */
+let NB=null;
+function nbuf(){if(NB)return NB;const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let k=0;k<n;k++)d[k]=Math.random()*2-1;return NB=b}
+function env(g,t,a,h,r,v){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+a+h);g.gain.exponentialRampToValueAtTime(.0001,t+a+h+r)}
+function nz(out,t,dur,o){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),a=o.a??.05,r=o.r??.2;
+  src.buffer=nbuf();src.loop=true;f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+dur);f.Q.value=o.q??1;
+  env(g,t,a,Math.max(0,dur-a-r),r,o.v??1);src.connect(f);f.connect(g);g.connect(out);src.start(t,Math.random()*1.5);src.stop(t+dur+.05);return f}
+function tn(out,fr,t,dur,o={}){const os=ac.createOscillator(),g=ac.createGain(),a=o.a??.005,h=o.h??0;os.type=o.type||'sine';os.frequency.setValueAtTime(fr,t);
+  if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+dur);env(g,t,a,h,Math.max(.01,dur-a-h),o.v??1);os.connect(g);g.connect(out);os.start(t);os.stop(t+dur+.05);return os}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const TAIL={1:(o,t)=>{tn(o,1100,t,.16,{type:'triangle',h:.12,v:.7});tn(o,1100,t+.24,.16,{type:'triangle',h:.12,v:.7})},
+  2:(o,t)=>{tn(o,1046,t,.5,{v:.5});tn(o,1318,t+.17,.6,{v:.5})}};
+const SND={
+  quake(o,t){const up=[784,988,1175,1480,1760];/* G-B-D-F#-A 위로 올라가는 차임 2번 + 짧은 경고음 */
+    [0,.85].forEach(r=>up.forEach((f,k)=>{tn(o,f,t+r+k*.075,.55,{a:.01,v:.8});tn(o,f*2.01,t+r+k*.075,.4,{a:.01,v:.2})}));
+    [1.85,2.12].forEach(d=>tn(o,1320,t+d,.18,{type:'triangle',a:.01,h:.14,v:.7}))},
+  rain(o,t,lv){nz(o,t,2.3,{type:'bandpass',f:1800,q:.6,v:.9,a:.3,r:.4});nz(o,t,2.3,{f:220,v:.7,a:.4,r:.5});
+    for(let k=0;k<45;k++)tn(o,rnd(1500,4000),t+rnd(0,2.1),.03,{v:.18});TAIL[lv](o,t+2.25)},
+  typhoon(o,t,lv){const f=nz(o,t,2.5,{type:'bandpass',f:400,q:3,v:1.6,a:.4,r:.6});/* 휘몰아치는 바람 + 번개·천둥 */
+    f.frequency.linearRampToValueAtTime(900,t+.8);f.frequency.linearRampToValueAtTime(450,t+1.5);f.frequency.linearRampToValueAtTime(1000,t+2.2);
+    nz(o,t+.7,.12,{type:'highpass',f:1500,v:1.2,a:.003,r:.1});nz(o,t+.72,1.6,{f:200,f2:60,v:2,a:.02,r:1.4});TAIL[lv](o,t+2.35)},
+  heat(o,t,lv){const g=ac.createGain(),bp=ac.createBiquadFilter(),c=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),am=ac.createGain();/* 매미 울음 */
+    c.type='square';c.frequency.value=4200;l.frequency.value=28;lg.gain.value=.5;am.gain.value=.5;bp.type='bandpass';bp.frequency.value=4500;bp.Q.value=2;
+    l.connect(lg);lg.connect(am.gain);c.connect(am);am.connect(bp);bp.connect(g);g.connect(o);env(g,t,.7,.9,.5,.45);c.start(t);l.start(t);c.stop(t+2.2);l.stop(t+2.2);
+    tn(o,98,t,2.1,{a:.6,v:.25});TAIL[lv](o,t+2.2)},
+  cold(o,t,lv){nz(o,t,2.2,{type:'bandpass',f:900,f2:1500,q:18,v:3,a:.5,r:.6});/* 휘파람 같은 찬 바람 + 얼음 소리 */
+    for(let k=0;k<8;k++)tn(o,rnd(2600,4200),t+rnd(.2,2),.4,{v:.25});TAIL[lv](o,t+2.2)},
+  dust(o,t,lv){nz(o,t,2.2,{f:350,v:1.3,a:.6,r:.8});nz(o,t,2.2,{type:'bandpass',f:900,v:.3,a:.6,r:.8});tn(o,110,t,2,{a:.5,v:.25});TAIL[lv](o,t+2.15)},
+  fire(o,t){nz(o,t,2.6,{f:400,v:.9,a:.3,r:.5});/* 타닥타닥 불소리 + 높낮이 사이렌 */
+    for(let k=0;k<30;k++)nz(o,t+rnd(0,2.4),rnd(.015,.04),{type:'highpass',f:2000,v:1.3,a:.002,r:.012});
+    [880,700,880,700].forEach((f,k)=>tn(o,f,t+1.4+k*.3,.28,{type:'triangle',a:.02,h:.2,v:.6}))},
+  raid(o,t){const os=ac.createOscillator(),lo=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain();/* 오르내리는 사이렌 */
+    os.type='sawtooth';lp.type='lowpass';lp.frequency.value=1400;
+    [[os,1],[lo,.5]].forEach(([x,m])=>{x.frequency.setValueAtTime(280*m,t);x.frequency.linearRampToValueAtTime(820*m,t+1.1);x.frequency.setValueAtTime(820*m,t+1.5);x.frequency.linearRampToValueAtTime(300*m,t+2.8);x.connect(lp);x.start(t);x.stop(t+2.9)});
+    lp.connect(g);g.connect(o);env(g,t,.3,2.2,.4,.6)},
+  missing(o,t){[0,1].forEach(r=>[659,784,1046].forEach((f,k)=>tn(o,f,t+r*.9+k*.2,.6,{a:.01,v:.6})));/* 부드러운 알림 */
+    TAIL[2](o,t+1.9)},
+  snow(o,t,lv){nz(o,t,2.2,{f:600,v:.5,a:.5,r:.6});/* 고요한 바람 + 방울 소리 */
+    for(let k=0;k<7;k++){const d=rnd(.1,1.9);tn(o,rnd(3500,5200),t+d,.12,{v:.22});tn(o,rnd(3500,5200),t+d+.05,.12,{v:.18})}TAIL[lv](o,t+2.2)},
+  tsunami(o,t,lv){[0,1.1].forEach(d=>nz(o,t+d,1.1,{f:200,f2:1600,v:1.4,a:.5,r:.5}));/* 밀려오는 큰 물결 + 낮은 뱃고동 */
+    tn(o,110,t,2,{type:'triangle',a:.3,h:1.2,v:.4});TAIL[lv](o,t+2.3)}
+};
+function playSound(kind,lv){if(!snd||!ac||!SND[kind])return false;try{const t=ac.currentTime+.03,out=ac.createGain(),cp=ac.createDynamicsCompressor();
+  out.gain.value=[.13,.1,.08][lv];out.connect(cp);cp.connect(ac.destination);SND[kind](out,t,lv)}catch(e){}return true}
+function setScene(sc,lv){const v=$('#v-train'),sk=$('#sky');v.dataset.sc=sc;if(lv==null)delete v.dataset.lv;else v.dataset.lv=lv;
+  sk.classList.remove('arrive');void sk.offsetWidth;sk.classList.add('arrive')}
 
 /* tabs */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
@@ -249,12 +359,13 @@ function showAlert(s){
   $('#ab').innerHTML=`<span class="from">[${esc(s.f)}]</span> ${esc(s.t)}`;
   const t=new Date();$('#ck').textContent=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
   setTimeout(()=>{al.classList.add('on','shake');$('#ph').classList.remove('buzz');void $('#ph').offsetWidth;$('#ph').classList.add('buzz');beep(s.lv,s.sound)},120);
+  setScene(s.sound||'idle',s.lv);
 }
 function intro(){
-  al.classList.remove('on');$('#hn').textContent='문자를 기다리는 중…';
+  al.classList.remove('on');$('#hn').textContent='문자를 기다리는 중…';setScene('idle');
   qb.innerHTML=`<h2>재난문자가 오면<br>나는 어떻게 할까?</h2>
   <p class="sit">휴대폰에 진짜 같은 재난문자 8개가 차례로 도착해요. 문자를 꼼꼼히 읽고 가장 안전한 행동을 골라 보세요.</p>
-  <p class="sit" style="font-size:16px">전자칠판으로 함께 할 때는 오른쪽 위 <b>경보음</b>을 켜면 실제처럼 소리가 나요.</p>
+  <p class="sit" style="font-size:16px">전자칠판으로 함께 할 때는 오른쪽 위 <b>경보음</b>을 켜면 재난마다 다른 소리가 나요. 태풍이면 천둥, 산불이면 타닥타닥 불소리가 들려요.</p>
   <button class="go" id="start">훈련 시작</button>`;
   $('#start').onclick=start;
 }
@@ -278,7 +389,7 @@ function ask(){
   });
 }
 function end(){
-  al.classList.remove('on');$('#hn').textContent='훈련 끝! 수고했어요.';
+  al.classList.remove('on');$('#hn').textContent='훈련 끝! 하늘이 맑아졌어요.';setScene('calm');
   const r=score===set.length?'재난 대응 만점! 우리 반 안전 대장이에요.':score>=6?'아주 잘했어요! 틀린 문제만 다시 살펴봐요.':'괜찮아요. 해설을 읽고 한 번 더 도전해 봐요.';
   qb.innerHTML=`<h2>훈련 결과</h2><div class="big">${score} / ${set.length}</div><p class="sit">${r}</p>
   ${miss.length?`<h3 style="font-size:24px;margin-top:8px">다시 보면 좋은 문자</h3><ul class="rev">${miss.map(s=>`<li><b>${esc(s.q)}</b><br>정답: ${esc(s.o[0])}</li>`).join('')}</ul>`:''}
