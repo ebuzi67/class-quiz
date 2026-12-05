@@ -12,17 +12,23 @@ const Puzzles = (() => {
   // 공통 틀: 보기 칸(설계자)과 만들기 칸(조립자)
   function frame(root, ctx, cls) {
     const see = ctx.view !== "builder", doo = ctx.view !== "designer";
-    const colSee = see ? h("section.col.col-see", h("h3.col-title", "🗺️ 보기")) : null;
-    const colDo = doo ? h("section.col.col-do", h("h3.col-title", "🔧 만들기")) : null;
-    const wrap = h("div.pz." + cls + ".view-" + ctx.view, colSee, colDo);
+    // 칸 이름표 + 몸통(.col-body). 몸통 크기에 맞춰 격자·카드 크기가 정해져요(css 컨테이너 단위).
+    const col = (cls2, icon, title) => { const body = h("div.col-body"); return { el: h("section.col." + cls2, h("h3.col-title", { html: Icon(icon) }, title), body), body }; };
+    const s = see ? col("col-see", "map", "보기") : null;
+    const d = doo ? col("col-do", "wrench", "만들기") : null;
+    const colSee = s && s.body, colDo = d && d.body;
+    const wrap = h("div.pz." + cls + ".view-" + ctx.view, s && s.el, d && d.el);
     root.append(wrap);
     return { see, doo, colSee, colDo, wrap };
   }
 
-  function cardEl(value, label, sub, extra) {
-    return h("button.card" + (extra || ""), { type: "button", "data-card": value }, h("span.card-face", label), sub ? h("small", sub) : null);
+  function cardEl(value, faceHTML, sub, extra) {
+    return h("button.card" + (extra || ""), { type: "button", "data-card": value }, h("span.card-face", { html: faceHTML }), sub ? h("small", sub) : null);
   }
-  const dirCard = (d) => cardEl(d, DIRS[d].arrow, DIRS[d].name, ".dir-" + d);
+  const dirCard = (d) => cardEl(d, Icon("arrow" + d), DIRS[d].name, ".dir-" + d);
+  const slotsBox = (n, cls) => h("div.slots" + (cls || ""), { style: { "--n": n } });
+  const btnRun = (label, fn) => h("button.btn.run", { type: "button", onclick: fn, html: Icon("play") + "<span>" + label + "</span>" });
+  const btnSub = (icon, label, fn) => h("button.btn.ghost-btn", { type: "button", onclick: fn, html: Icon(icon) + "<span>" + label + "</span>" });
 
   // 코비가 움직이는 지도
   function MapView(m) {
@@ -48,8 +54,6 @@ const Puzzles = (() => {
     };
   }
 
-  function msgBox() { return h("div.pz-msg"); }
-
   // ═════════════ 1. 순서 자물쇠 ═════════════
   function order(root, ctx) {
     const lv = ctx.lv, m = Logic.parseMap(lv.map), dist = Logic.distances(m);
@@ -57,24 +61,24 @@ const Puzzles = (() => {
     let ps = ctx.ps || fresh();
     let runId = 0, busy = false;
     const f = frame(root, ctx, "pz-order");
-    let map, slotsEl, slotEls = [], palette;
+    let map, slotsEl, slotEls = [], palette, note = null;
 
     if (f.see) {
       map = MapView(m);
       f.colSee.append(map.el, h("p.see-note", "카드 " + lv.moves + "개로 열쇠까지 가요"));
     }
     if (f.doo) {
-      slotsEl = h("div.slots");
+      slotsEl = slotsBox(lv.moves);
       for (let i = 0; i < lv.moves; i++) { const s = h("div.slot", { "data-slot": i }, h("b.slot-no", i + 1), h("span.slot-in")); slotEls.push(s); slotsEl.append(s); }
       palette = h("div.palette", Object.keys(DIRS).map(dirCard));
       f.colDo.append(
-        h("p.do-note", "카드를 누르고 → 빈칸을 눌러요"), slotsEl, palette,
+        note = h("p.do-note", "카드를 누르고 → 빈칸을 눌러요"), slotsEl, palette,
         h("div.btns",
-          h("button.btn.run", { type: "button", onclick: () => !busy && ctx.act({ a: "run" }) }, "▶ 실행"),
-          h("button.btn.ghost-btn", { type: "button", onclick: () => !busy && ctx.act({ a: "reset" }) }, "↺ 처음부터"))
+          btnRun("실행", () => !busy && ctx.act({ a: "run" })),
+          btnSub("reset", "처음부터", () => !busy && ctx.act({ a: "reset" })))
       );
       Picker.attach(f.colDo, {
-        drop(i, v) { if (busy || i < ps.done || !DIRS[v]) return; ps.slots[i] = v; if (ps.err === i) ps.err = -1; Sound.tap(); changed(); },
+        drop(i, v) { if (busy || i < ps.done || !DIRS[v]) return; ps.slots[i] = v; if (ps.err === i) ps.err = -1; Sound.tap(); changed(); if (ps.slots.every(Boolean)) readyToRun(); },
         tapSlot(i) { if (busy || i < ps.done || !ps.slots[i]) return; ps.slots[i] = null; if (ps.err === i) ps.err = -1; Sound.tap(); changed(); },
         pick() { ctx.say("놓을 칸을 눌러요", true); }
       });
@@ -82,9 +86,10 @@ const Puzzles = (() => {
 
     function render() {
       if (map) map.kobi(ps.pos);
+      if (note) { const full = ps.slots.every(Boolean); note.textContent = full ? "실행을 눌러 봐요!" : "카드를 누르고 → 빈칸을 눌러요"; note.classList.toggle("go", full); }
       slotEls.forEach((s, i) => {
         const d = ps.slots[i];
-        s.querySelector(".slot-in").textContent = d ? DIRS[d].arrow : "";
+        s.querySelector(".slot-in").innerHTML = d ? Icon("arrow" + d) : "";
         s.classList.toggle("filled", !!d);
         s.classList.toggle("done", i < ps.done);
         s.classList.toggle("err", i === ps.err);
@@ -92,9 +97,12 @@ const Puzzles = (() => {
       });
     }
     function changed() { render(); ctx.setPS(ps); }
+    // 빈칸이 다 차면 실행 단추가 반짝이고 "실행을 눌러 봐요!"
+    function readyToRun() { ctx.say("실행을 눌러 봐요!"); const r = root.querySelector(".btn.run"); if (r) { r.classList.remove("ready"); void r.offsetWidth; r.classList.add("ready"); } }
 
     async function run() {
       const my = ++runId; busy = true;
+      root.querySelectorAll(".btn.run.ready").forEach((r) => r.classList.remove("ready"));
       try {
         if (ps.slots.slice(ps.done).every((s) => !s)) { Sound.soft(); ctx.say("먼저 카드를 빈칸에 놓아요."); return; }
         for (let i = ps.done; i < ps.slots.length; i++) {
@@ -139,7 +147,7 @@ const Puzzles = (() => {
         if (palette) palette.querySelectorAll(".card").forEach((c) => c.classList.toggle("hint", c.dataset.card === next));
         if (slotEls[at]) slotEls[at].classList.add("hint");
         if (map) map.glow(Logic.step(m, ps.pos, next).pos);
-        ctx.say("힌트! " + (at + 1) + "번째 카드는 " + DIRS[next].name + " " + DIRS[next].arrow + " 카드예요.");
+        ctx.say("힌트! " + (at + 1) + "번째 카드는 " + DIRS[next].name + " 카드예요.");
         setTimeout(() => { root.querySelectorAll(".hint").forEach((c) => c.classList.remove("hint")); if (map) map.glow(null); }, 6000);
       },
       destroy() { runId++; if (f.colDo) Picker.detach(f.colDo); }
@@ -178,11 +186,11 @@ const Puzzles = (() => {
     if (f.doo) {
       work = grid("work");
       palette = h("div.palette.colors", lv.palette.map((c) => {
-        const b = h("button.swatch", { type: "button", "data-color": c, style: { "--c": COLORS[c].hex } }, h("i"), h("small", COLORS[c].name), c === "." ? h("small.sub", "지우개") : null);
-        b.addEventListener("click", () => { color = c; Sound.pick(); paintPalette(); ctx.say(COLORS[c].name + (c === "." ? ". 칠하면 지워져요." : "을 골랐어요. 칸을 눌러 칠해요."), true); });
+        const b = h("button.swatch" + (c === "." ? ".eraser" : ""), { type: "button", "data-color": c, style: { "--c": COLORS[c].hex } }, c === "." ? h("i", { html: Icon("eraser") }) : h("i"), h("small", c === "." ? "지우개" : COLORS[c].name));
+        b.addEventListener("click", () => { color = c; Sound.pick(); paintPalette(); ctx.say(c === "." ? "지우개예요. 누른 칸이 하양으로 지워져요." : COLORS[c].name + "을 골랐어요. 칸을 눌러 칠해요.", true); });
         return b;
       }));
-      const clearBtn = h("button.btn.ghost-btn", { type: "button", onclick: () => { if (done) return; ps.cells = blank(); changed(true); ctx.say("모두 지웠어요."); } }, "🧽 모두 지우기");
+      const clearBtn = btnSub("clear", "모두 지우기", () => { if (done) return; ps.cells = blank(); changed(true); ctx.say("모두 지웠어요."); });
       f.colDo.append(h("p.do-note", "색을 고르고 → 칸을 눌러 칠해요"), h("div.pix-row", work.el, h("div.pix-side", palette, clearBtn)));
       // 누르고 문지르면 여러 칸이 한 번에 칠해져요
       let painting = false;
@@ -249,37 +257,37 @@ const Puzzles = (() => {
     let targetEl = null, slotEls = [], palette = null;
     const outEls = [];
 
-    const outRow = () => { const r = h("div.necklace.out"); outEls.push(r); return h("div.out-wrap", h("p.see-note", "🏭 기계가 만든 목걸이"), r); };
+    const outRow = () => { const r = h("div.necklace.out"); outEls.push(r); return h("div.out-wrap", h("p.see-note", "기계가 만든 목걸이"), r); };
     if (f.see) {
       targetEl = h("div.necklace.target", lv.target.map((b) => beadEl(b)));
       f.colSee.append(h("p.see-note", "보기 목걸이 (구슬 " + lv.target.length + "개)"), targetEl, outRow());
     }
     if (f.doo) {
-      const line = h("div.slots.bead-slots");
+      const line = slotsBox(lv.slots, ".bead-slots");
       for (let i = 0; i < lv.slots; i++) {
         const s = h("div.slot" + (i < lv.given.length ? ".given" : ""), { "data-slot": i }, h("b.slot-no", i + 1), h("span.slot-in"));
         slotEls.push(s); line.append(s);
       }
       palette = h("div.palette", lv.palette.map((b) => h("button.card.bead-card", { type: "button", "data-card": b }, h("span.card-face", { html: beadSVG(b, 50) }), h("small", BEADS[b].name))));
-      if (times) palette.append(cardEl("rep", "🔁", times + "번 반복", ".rep-card"));
+      if (times) palette.append(cardEl("rep", Icon("repeat"), times + "번 반복", ".rep-card"));
       f.colDo.append(
-        h("p.do-note", times ? "구슬을 놓고, 🔁 카드를 쓰면 앞의 구슬을 " + times + "번 만들어요" : "카드를 누르고 → 빈칸을 눌러요"),
+        h("p.do-note", times ? "반복 카드는 앞의 구슬을 " + times + "번 만들어요" : "카드를 누르고 → 빈칸을 눌러요"),
         line, palette,
         h("div.btns",
-          h("button.btn.run", { type: "button", onclick: () => !busy && ctx.act({ a: "make" }) }, "▶ 만들기"),
-          h("button.btn.ghost-btn", { type: "button", onclick: () => { if (busy) return; ps = fresh(); changed(); } }, "🧽 모두 빼기")),
+          btnRun("만들기", () => !busy && ctx.act({ a: "make" })),
+          btnSub("clear", "모두 빼기", () => { if (busy) return; ps = fresh(); changed(); })),
         ...(f.see ? [] : [outRow()])
       );
       Picker.attach(f.colDo, {
         drop(i, v) { if (busy || i < lv.given.length) return; ps.slots[i] = v; Sound.tap(); changed(); },
         tapSlot(i) { if (busy || i < lv.given.length || !ps.slots[i]) return; ps.slots[i] = null; Sound.tap(); changed(); },
-        pick(v) { ctx.say(v === "rep" ? "🔁 카드는 앞에 놓은 구슬을 " + times + "번 만들어요. 놓을 칸을 눌러요." : "놓을 칸을 눌러요", true); }
+        pick(v) { ctx.say(v === "rep" ? "반복 카드는 앞에 놓은 구슬을 " + times + "번 만들어요. 놓을 칸을 눌러요." : "놓을 칸을 눌러요", true); }
       });
     }
     function render() {
       slotEls.forEach((s, i) => {
         const v = ps.slots[i], inn = s.querySelector(".slot-in");
-        inn.innerHTML = !v ? "" : v === "rep" ? '<span class="rep">🔁<small>' + times + "번</small></span>" : beadSVG(v, 46);
+        inn.innerHTML = !v ? "" : v === "rep" ? '<span class="rep">' + Icon("repeat") + "<small>" + times + "번</small></span>" : beadSVG(v, 46);
         s.classList.toggle("filled", !!v);
         s.classList.toggle("is-rep", v === "rep");
       });
@@ -301,8 +309,7 @@ const Puzzles = (() => {
         }
         if (Logic.same(out, lv.target)) {
           const usedRep = times && ps.slots.includes("rep");
-          if (usedRep) ctx.say("🔁 반복 카드로 짧게 만들었어요! 별 하나 더!", true);
-          ctx.solved(usedRep ? 2 : 1, usedRep ? "🔁 반복 카드로 짧게 만들었어요! 별 하나 더!" : null);
+          ctx.solved(usedRep ? 2 : 1, usedRep ? "반복 카드로 짧게 만들었어요! 별 하나 더!" : null);
           return;
         }
         Sound.soft();
@@ -320,7 +327,7 @@ const Puzzles = (() => {
         const unit = lv.target.slice(0, lv.unit);
         if (targetEl) [...targetEl.children].forEach((b, i) => { if (i < lv.unit) { b.classList.add("hint"); setTimeout(() => b.classList.remove("hint"), 6000); } });
         const names = unit.map((b) => BEADS[b].name).join(", ");
-        ctx.say("힌트! " + names + "가 되풀이돼요." + (times ? " " + names + " 다음에 🔁 카드를 놓아 봐요." : ""));
+        ctx.say("힌트! " + names + "가 되풀이돼요." + (times ? " " + names + " 다음에 반복 카드를 놓아 봐요." : ""));
         if (times && palette) { const r = palette.querySelector(".rep-card"); r.classList.add("hint"); setTimeout(() => r.classList.remove("hint"), 6000); }
       },
       destroy() { runId++; if (f.colDo) Picker.detach(f.colDo); }
@@ -334,24 +341,24 @@ const Puzzles = (() => {
     let ps = ctx.ps || { prog: lv.prog.slice() };
     let runId = 0, busy = false;
     const f = frame(root, ctx, "pz-bug");
-    let map = null, slotEls = [], palette = null;
+    let map = null, slotEls = [], palette = null, note = null;
 
     if (f.see) {
       map = MapView(m);
-      f.colSee.append(map.el, h("p.see-note", "발자국 = 코비가 간 길"));
+      f.colSee.append(map.el, h("p.see-note", "초록 발자국이 코비가 간 길이에요"));
     }
     if (f.doo) {
-      const line = h("div.slots");
+      const line = slotsBox(lv.prog.length);
       lv.prog.forEach((_, i) => { const s = h("div.slot", { "data-slot": i }, h("b.slot-no", i + 1), h("span.slot-in")); slotEls.push(s); line.append(s); });
       palette = h("div.palette", Object.keys(DIRS).map(dirCard));
       f.colDo.append(
-        h("p.do-note", "고칠 카드: 새 카드를 누르고 → 바꿀 칸을 눌러요"), line, palette,
+        note = h("p.do-note", "새 카드를 누르고 → 바꿀 칸을 눌러요"), line, palette,
         h("div.btns",
-          h("button.btn.run", { type: "button", onclick: () => !busy && ctx.act({ a: "run" }) }, "▶ 실행"),
-          h("button.btn.ghost-btn", { type: "button", onclick: () => { if (busy) return; if (showing) stopShow(); ps.prog = lv.prog.slice(); changed(); ctx.say("처음 명령으로 되돌렸어요."); } }, "↺ 되돌리기"))
+          btnRun("실행", () => !busy && ctx.act({ a: "run" })),
+          btnSub("reset", "되돌리기", () => { if (busy) return; if (showing) stopShow(); ps.prog = lv.prog.slice(); changed(); ctx.say("처음 명령으로 되돌렸어요."); }))
       );
       Picker.attach(f.colDo, {
-        drop(i, v) { if (busy || !DIRS[v]) return; if (showing) stopShow(); ps.prog[i] = v; Sound.tap(); changed(); },
+        drop(i, v) { if (busy || !DIRS[v]) return; if (showing) stopShow(); ps.prog[i] = v; Sound.tap(); changed(); readyToRun(); },
         tapSlot() { ctx.say("아래에서 새 카드를 먼저 누르고, 바꿀 칸을 눌러요."); },
         pick() { ctx.say("바꿀 칸을 눌러요", true); }
       });
@@ -359,19 +366,27 @@ const Puzzles = (() => {
     function render() {
       slotEls.forEach((s, i) => {
         const d = ps.prog[i];
-        s.querySelector(".slot-in").textContent = DIRS[d].arrow;
+        s.querySelector(".slot-in").innerHTML = Icon("arrow" + d);
         s.classList.add("filled");
         s.classList.toggle("fixed", d !== lv.prog[i]);
         s.className = s.className.replace(/\bdir-\w\b/g, "").trim() + " dir-" + d;
       });
     }
     function changed() { render(); ctx.setPS(ps); }
+    // 버그 자물쇠는 칸이 늘 차 있어요. 카드를 바꾸면 바로 "실행을 눌러 봐요!"
+    function readyToRun() {
+      ctx.say("실행을 눌러 봐요!");
+      if (note) { note.textContent = "실행을 눌러 봐요!"; note.classList.add("go"); }
+      const r = root.querySelector(".btn.run"); if (r) { r.classList.remove("ready"); void r.offsetWidth; r.classList.add("ready"); }
+    }
 
     // 처음 보여 주기(show) 중에는 눌러서 멈출 수 있어요
     let showing = false;
     function stopShow() { runId++; showing = false; slotEls.forEach((s) => s.classList.remove("now")); }
     async function run(show) {
       const my = ++runId; busy = !show; showing = !!show;
+      root.querySelectorAll(".btn.run.ready").forEach((r) => r.classList.remove("ready"));
+      if (note && !show) { note.textContent = "새 카드를 누르고 → 바꿀 칸을 눌러요"; note.classList.remove("go"); }
       try {
         let pos = m.start;
         const path = [pos];

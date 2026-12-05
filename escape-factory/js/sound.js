@@ -13,14 +13,39 @@ const Sound = (() => {
   }
   if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
-  // 화면 안내를 읽어 줘요. 🔊 버튼을 누르면 마지막 안내를 다시 읽어요.
+  // ── 음성용 문장 바꾸기 ──
+  // 화면 글자는 그대로 두고, 읽어 줄 문장만 바꿔요. 읽는 기계가 "1단계"를 "한 단계"처럼 읽어서
+  // 한자어로 읽어야 하는 말(단계·팀·분·초)과 고유어로 읽어야 하는 말(번째·개·번·칸·줄)을 글자로 풀어 써요.
+  const SINO = ["영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구", "십"];
+  const NATIVE = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+  const ORDINAL = ["", "첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+  function sino(n) {
+    if (n <= 10) return SINO[n];
+    if (n < 100) { const t = Math.floor(n / 10), o = n % 10; return (t > 1 ? SINO[t] : "") + "십" + (o ? SINO[o] : ""); }
+    return String(n);
+  }
+  function native(n, table) {
+    if (n <= 10) return table[n];
+    if (n < 20) return "열" + (table === ORDINAL && n % 10 === 1 ? "한" : NATIVE[n % 10]);
+    return null;
+  }
+  function speakText(text) {
+    return String(text)
+      .replace(/(\d+)\s*(단계|팀|분|초)/g, (m, n, w) => sino(+n) + w)
+      .replace(/(\d+)\s*번째/g, (m, n) => (native(+n, ORDINAL) || n) + " 번째")
+      .replace(/(\d+)\s*(개|번|칸|줄|명|가지)/g, (m, n, w) => (native(+n, NATIVE) || n) + " " + w)
+      .replace(/(\d+)\s*\/\s*(\d+)/g, (m, a, b) => b + "개 중에 " + a + "개")
+      .replace(/🔁/g, "반복").replace(/[⬆⬇⬅➡⭐🔑🎉🐞🎨➡️❓✓]/g, " ");
+  }
+
+  // 화면 안내를 읽어 줘요. 소리 버튼을 누르면 마지막 안내를 다시 읽어요.
   function say(text, opt = {}) {
     if (!text) return;
     if (!opt.once) last = text;
     if (muted || !("speechSynthesis" in window)) return;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[⬆⬇⬅➡🔁⭐🔑🎉🐞🎨➡️❓]/g, " "));
+      const u = new SpeechSynthesisUtterance(speakText(text));
       u.lang = "ko-KR"; u.rate = 0.95; u.pitch = 1.15;
       if (voice) u.voice = voice;
       speechSynthesis.speak(u);
@@ -59,7 +84,7 @@ const Sound = (() => {
   const freeze = () => { tone(1200, 0, 0.15, "sine", 0.12); tone(900, 0.12, 0.25, "sine", 0.12); };
 
   return {
-    say, again, tap, pick, step, soft, ok, win, fanfare, bell, freeze, unlock: ctx,
+    say, again, speakText, tap, pick, step, soft, ok, win, fanfare, bell, freeze, unlock: ctx,
     get muted() { return muted; }, set muted(v) { muted = v; if (v && "speechSynthesis" in window) speechSynthesis.cancel(); }
   };
 })();
