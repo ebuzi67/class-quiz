@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>코비의 탈출 공장 · 선생님 화면</title>
+  <meta name="theme-color" content="#264653">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="teacher">
+  <section id="setup"></section>
+
+  <section id="board" hidden>
+    <header class="ctrl">
+      <button id="btn-code" class="code-chip" type="button" title="입장 코드·QR 보기">입장 코드 <b id="code-small">····</b></button>
+      <div class="timer-box"><span id="phase-label">준비 중</span><b id="timer">25:00</b></div>
+      <div class="ctrl-btns">
+        <button id="btn-start" class="cbtn go" type="button">▶ 시작</button>
+        <button id="btn-freeze" class="cbtn ice" type="button">❄️ 얼음</button>
+        <button id="btn-hint" class="cbtn" type="button">💡 힌트 보내기</button>
+        <button id="btn-time" class="cbtn" type="button">⏱ +5분</button>
+        <button id="btn-end" class="cbtn stop" type="button">🏁 모두 끝내기</button>
+        <button id="btn-results" class="cbtn" type="button">🖨 결과표</button>
+      </div>
+    </header>
+    <p id="net-msg" class="net-msg"></p>
+    <div id="hint-tip" class="hint-tip" hidden>💡 힌트를 보낼 팀 카드를 누르세요</div>
+    <div class="board-main">
+      <div id="factory-map" class="factory board-fac"></div>
+      <div id="teams" class="teams"></div>
+    </div>
+    <div id="freeze-banner" class="freeze-banner" hidden>❄️ 얼음! 모두 멈췄어요</div>
+
+    <div id="lobby-panel" class="lobby-panel">
+      <div class="lobby-card">
+        <h2>태블릿에서 <b>짝꿍과 함께</b> → 입장 코드</h2>
+        <div class="lobby-row">
+          <div>
+            <div id="code-big" class="code-big">····</div>
+            <p class="addr" id="addr"></p>
+            <p>QR을 찍어도 바로 들어와요.<br>팀 번호를 고르고, 동물을 골라요.</p>
+          </div>
+          <div id="qr" class="qr"></div>
+        </div>
+        <button id="lobby-close" class="big-btn plain" type="button">닫기 (팀 보기)</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="celebrate" class="celebrate" hidden></div>
+
+  <div id="results" class="results" hidden>
+    <div class="results-card">
+      <h2>🏭 코비의 탈출 공장 · 팀별 결과표</h2>
+      <div id="results-table"></div>
+      <div class="res-btns">
+        <button id="res-print" class="cbtn go" type="button">🖨 인쇄</button>
+        <button id="res-close" class="cbtn" type="button">닫기</button>
+        <button id="res-new" class="cbtn stop" type="button">새로 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/peerjs.min.js"></script>
+  <script src="lib/qrcode.min.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/teacher.js"></script>
+</body>
+</html>
