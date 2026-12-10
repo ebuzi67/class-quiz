@@ -7,17 +7,18 @@ const Logic = (() => {
   // 지도 글자를 읽어요
   function parseMap(rows) {
     const h = rows.length, w = rows[0].length;
-    let start = null, key = null;
+    let start = null;
+    const keys = [];        // 열쇠가 여러 개일 수도 있어요(도전 문제)
     const wall = [];
     rows.forEach((row, y) => {
       wall.push([]);
       [...row].forEach((c, x) => {
         wall[y].push(c === "#");
         if (c === "S") start = [x, y];
-        if (c === "K") key = [x, y];
+        if (c === "K") keys.push([x, y]);
       });
     });
-    return { w, h, start, key, wall };
+    return { w, h, start, key: keys[0] || null, keys, wall };
   }
   const inside = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h;
   const open = (m, x, y) => inside(m, x, y) && !m.wall[y][x];
@@ -35,6 +36,30 @@ const Logic = (() => {
       }
     }
     return dist;
+  }
+
+  // 열쇠가 여러 개일 때: 지금 자리(pos)와 이미 주운 열쇠(got: 비트)에서 남은 열쇠를 모두 줍기까지 가장 짧은 칸 수
+  const keyBit = (m, [x, y]) => { const i = m.keys.findIndex((k) => k[0] === x && k[1] === y); return i < 0 ? 0 : 1 << i; };
+  function remain(m, pos, got) {
+    const all = (1 << m.keys.length) - 1;
+    got |= keyBit(m, pos);
+    if (got === all) return 0;
+    const seen = new Set([pos[0] + "," + pos[1] + "," + got]);
+    let q = [[pos, got]], d = 0;
+    while (q.length) {
+      d++;
+      const nq = [];
+      for (const [[x, y], g] of q) for (const k in D) {
+        const nx = x + D[k].dx, ny = y + D[k].dy;
+        if (!open(m, nx, ny)) continue;
+        const ng = g | keyBit(m, [nx, ny]);
+        if (ng === all) return d;
+        const id = nx + "," + ny + "," + ng;
+        if (!seen.has(id)) { seen.add(id); nq.push([[nx, ny], ng]); }
+      }
+      q = nq;
+    }
+    return Infinity;
   }
 
   // 한 칸 가기: {pos, ok}  (ok=false면 상자나 벽에 막혔어요)
@@ -69,7 +94,7 @@ const Logic = (() => {
   }
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-  return { parseMap, distances, step, run, weave, same, open };
+  return { parseMap, distances, remain, keyBit, step, run, weave, same, open };
 })();
 
 if (typeof module !== "undefined") module.exports = Logic;

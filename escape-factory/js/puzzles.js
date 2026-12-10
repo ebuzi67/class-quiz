@@ -31,7 +31,8 @@ const Puzzles = (() => {
   const btnSub = (icon, label, fn) => h("button.btn.ghost-btn", { type: "button", onclick: fn, html: Icon(icon) + "<span>" + label + "</span>" });
 
   // 코비가 움직이는 지도
-  function MapView(m) {
+  // keyImg: 도전 문제는 수정 열쇠(key2)를 보여 줘요
+  function MapView(m, keyImg) {
     const el = h("div.map", { style: { "--w": m.w, "--h": m.h } });
     const cells = [];
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
@@ -39,16 +40,18 @@ const Puzzles = (() => {
       cells.push(c); el.append(c);
     }
     const put = (node, [x, y]) => { node.style.left = (x / m.w) * 100 + "%"; node.style.top = (y / m.h) * 100 + "%"; };
-    const key = h("div.token.key-token", Art.img("key"));
+    const keys = m.keys.map((k) => { const t = h("div.token.key-token", Art.img(keyImg || "key")); put(t, k); return t; });
     const kobi = h("div.token.kobi-token", Art.img("kobi"));
-    put(key, m.key); put(kobi, m.start);
-    el.append(key, kobi);
+    put(kobi, m.start);
+    el.append(...keys, kobi);
     const cell = ([x, y]) => cells[y * m.w + x];
     return {
       el,
       kobi(pos) { put(kobi, pos); },
       bump(dir) { kobi.style.setProperty("--bx", DIRS[dir].dx * 22 + "%"); kobi.style.setProperty("--by", DIRS[dir].dy * 22 + "%"); kobi.classList.remove("bump"); void kobi.offsetWidth; kobi.classList.add("bump"); },
-      happy() { kobi.classList.add("happy"); key.classList.add("got"); },
+      happy() { kobi.classList.add("happy"); keys.forEach((k) => k.classList.add("got")); },
+      // 주운 열쇠(got 비트)는 빛나며 사라져요
+      got(bits) { keys.forEach((k, i) => k.classList.toggle("got", !!(bits & (1 << i)))); },
       trail(path) { cells.forEach((c) => c.classList.remove("trail")); path.forEach((p) => cell(p).classList.add("trail")); },
       glow(pos) { cells.forEach((c) => c.classList.remove("glow")); if (pos) cell(pos).classList.add("glow"); }
     };
@@ -56,16 +59,18 @@ const Puzzles = (() => {
 
   // ═════════════ 1. 순서 자물쇠 ═════════════
   function order(root, ctx) {
-    const lv = ctx.lv, m = Logic.parseMap(lv.map), dist = Logic.distances(m);
-    const fresh = () => ({ slots: Array(lv.moves).fill(null), done: 0, pos: m.start.slice(), err: -1 });
+    const lv = ctx.lv, m = Logic.parseMap(lv.map);
+    // 남은 칸 수: 열쇠가 여러 개면 모두 줍기까지예요
+    const left = (pos, got) => Logic.remain(m, pos, got);
+    const fresh = () => ({ slots: Array(lv.moves).fill(null), done: 0, pos: m.start.slice(), got: 0, err: -1 });
     let ps = ctx.ps || fresh();
     let runId = 0, busy = false;
     const f = frame(root, ctx, "pz-order");
     let map, slotsEl, slotEls = [], palette, note = null;
 
     if (f.see) {
-      map = MapView(m);
-      f.colSee.append(map.el, h("p.see-note", "카드 " + lv.moves + "개로 열쇠까지 가요"));
+      map = MapView(m, ctx.ch ? "key2" : "key");
+      f.colSee.append(map.el, h("p.see-note", m.keys.length > 1 ? "카드 " + lv.moves + "개로 열쇠 " + m.keys.length + "개를 모두 주워요" : "카드 " + lv.moves + "개로 열쇠까지 가요"));
     }
     if (f.doo) {
       slotsEl = slotsBox(lv.moves);
@@ -85,7 +90,7 @@ const Puzzles = (() => {
     }
 
     function render() {
-      if (map) map.kobi(ps.pos);
+      if (map) { map.kobi(ps.pos); map.got(ps.got || 0); }
       if (note) { const full = ps.slots.every(Boolean); note.textContent = full ? "실행을 눌러 봐요!" : "카드를 누르고 → 빈칸을 눌러요"; note.classList.toggle("go", full); }
       slotEls.forEach((s, i) => {
         const d = ps.slots[i];
@@ -110,18 +115,20 @@ const Puzzles = (() => {
           if (!d) { Sound.soft(); ctx.say((i + 1) + "번째 칸에 카드를 놓아요."); return; }
           slotEls.forEach((s, j) => s.classList.toggle("now", j === i));
           const s = Logic.step(m, ps.pos, d);
-          if (!s.ok || dist[s.pos[1]][s.pos[0]] !== dist[ps.pos[1]][ps.pos[0]] - 1) {
+          const got = (ps.got || 0) | (s.ok ? Logic.keyBit(m, s.pos) : 0);
+          if (!s.ok || left(s.pos, got) !== left(ps.pos, ps.got || 0) - 1) {
             ps.err = i; render();
             if (map) map.bump(d);
             Sound.soft();
-            ctx.say(!s.ok ? "앗, " + (i + 1) + "번째 카드에서 막혔어요. 그 카드를 바꿔 봐요." : "앗, " + (i + 1) + "번째 카드는 열쇠에서 멀어져요. 그 카드를 바꿔 봐요.");
+            ctx.say(!s.ok ? "앗, " + (i + 1) + "번째 카드에서 막혔어요. 그 카드를 바꿔 봐요." : "앗, " + (i + 1) + "번째 카드는 " + (m.keys.length > 1 ? "가장 짧은 길이 아니에요" : "열쇠에서 멀어져요") + ". 그 카드를 바꿔 봐요.");
             return;
           }
           Sound.step();
-          ps.pos = s.pos; ps.done = i + 1; render();
+          if (got !== (ps.got || 0) && left(s.pos, got) > 0) Sound.ok();
+          ps.pos = s.pos; ps.got = got; ps.done = i + 1; render();
           await sleep(STEP_MS);
           if (my !== runId) return;
-          if (dist[ps.pos[1]][ps.pos[0]] === 0) {
+          if (left(ps.pos, ps.got) === 0) {
             if (map) map.happy();
             ctx.solved(1);
             return;
@@ -137,11 +144,12 @@ const Puzzles = (() => {
       recv(p) { if (busy) return; ps = p; render(); },
       onAct(a) {
         if (a.a === "run") run();
-        else if (a.a === "reset") { runId++; busy = false; ps.done = 0; ps.pos = m.start.slice(); ps.err = -1; render(); ctx.say("코비가 처음 자리로 돌아왔어요."); }
+        else if (a.a === "reset") { runId++; busy = false; ps.done = 0; ps.pos = m.start.slice(); ps.got = 0; ps.err = -1; render(); ctx.say("코비가 처음 자리로 돌아왔어요."); }
       },
       hint() {
         let next = null;
-        for (const k in DIRS) { const s = Logic.step(m, ps.pos, k); if (s.ok && dist[s.pos[1]][s.pos[0]] === dist[ps.pos[1]][ps.pos[0]] - 1) { next = k; break; } }
+        const g0 = ps.got || 0;
+        for (const k in DIRS) { const s = Logic.step(m, ps.pos, k); if (s.ok && left(s.pos, g0 | Logic.keyBit(m, s.pos)) === left(ps.pos, g0) - 1) { next = k; break; } }
         if (!next) return;
         const at = ps.err >= 0 ? ps.err : ps.done;
         if (palette) palette.querySelectorAll(".card").forEach((c) => c.classList.toggle("hint", c.dataset.card === next));
@@ -164,24 +172,26 @@ const Puzzles = (() => {
     const f = frame(root, ctx, "pz-pixel");
 
     // 줄·칸 번호가 붙은 격자
-    function grid(cls) {
-      const g = h("div.pgrid." + cls, { style: { "--n": N } });
+    // mirror: 보기 그림의 오른쪽 반은 가려요(가운데 줄은 보여 줘요)
+    const half = Math.ceil(N / 2);
+    function grid(cls, hideRight) {
+      const g = h("div.pgrid." + cls + (hideRight ? ".mirror" : ""), { style: { "--n": N, "--half": half } });
       g.append(h("div.lab.corner"));
       for (let x = 0; x < N; x++) g.append(h("div.lab.top", x + 1));
       const cells = [];
       for (let y = 0; y < N; y++) {
         g.append(h("div.lab.side", y + 1));
-        for (let x = 0; x < N; x++) { const c = h("div.px", { "data-x": x, "data-y": y }); cells.push(c); g.append(c); }
+        for (let x = 0; x < N; x++) { const c = h("div.px" + (hideRight && x >= half ? ".hide" : ""), { "data-x": x, "data-y": y }); cells.push(c); g.append(c); }
       }
-      return { el: g, cells, paint(rows) { cells.forEach((c, i) => { const ch = rows[Math.floor(i / N)][i % N]; c.style.background = COLORS[ch].hex; c.dataset.c = ch; }); } };
+      return { el: g, cells, paint(rows) { cells.forEach((c, i) => { const ch = rows[Math.floor(i / N)][i % N]; if (c.classList.contains("hide")) { c.style.background = ""; c.dataset.c = "?"; return; } c.style.background = COLORS[ch].hex; c.dataset.c = ch; }); } };
     }
     const legend = (ids) => h("div.legend", ids.map((c) => h("span.leg", h("i", { style: { background: COLORS[c].hex } }), COLORS[c].name)));
     let target = null, work = null, palette = null;
 
     if (f.see) {
-      target = grid("target");
+      target = grid("target", lv.mirror);
       target.paint(lv.grid);
-      f.colSee.append(h("p.see-note", "보기 그림: " + lv.name), target.el, legend(lv.palette));
+      f.colSee.append(h("p.see-note", lv.mirror ? "보기 그림: " + lv.name + " (반쪽은 거울처럼!)" : "보기 그림: " + lv.name), target.el, legend(lv.palette));
     }
     if (f.doo) {
       work = grid("work");
@@ -238,7 +248,8 @@ const Puzzles = (() => {
       hint() {
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (ps.cells[y][x] !== lv.grid[y][x]) {
           [target, work].forEach((g) => { if (!g) return; const c = g.cells[y * N + x]; c.classList.add("hint"); setTimeout(() => c.classList.remove("hint"), 6000); });
-          ctx.say("힌트! " + (y + 1) + "번째 줄, " + (x + 1) + "번째 칸은 " + COLORS[lv.grid[y][x]].name + "이에요.");
+          const mx = N - 1 - x;
+          ctx.say("힌트! " + (y + 1) + "번째 줄, " + (x + 1) + "번째 칸은 " + COLORS[lv.grid[y][x]].name + "이에요." + (lv.mirror && x >= half ? " 거울처럼 " + (mx + 1) + "번째 칸과 같은 색이에요." : ""));
           return;
         }
       },
@@ -249,6 +260,7 @@ const Puzzles = (() => {
   // ═════════════ 3. 반복 자물쇠 ═════════════
   function loop(root, ctx) {
     const lv = ctx.lv, times = lv.repeat || 0;
+    const usable = lv.slots - (lv.broken || 0);   // 오른쪽 끝 칸들은 고장 났어요(도전)
     const fresh = () => ({ slots: lv.given.concat(Array(lv.slots - lv.given.length).fill(null)) });
     let ps = ctx.ps || fresh();
     let runId = 0, busy = false;
@@ -260,18 +272,21 @@ const Puzzles = (() => {
     const outRow = () => { const r = h("div.necklace.out"); outEls.push(r); return h("div.out-wrap", h("p.see-note", "기계가 만든 목걸이"), r); };
     if (f.see) {
       targetEl = h("div.necklace.target", lv.target.map((b) => beadEl(b)));
+      root.style.setProperty("--nb", Math.max(8, lv.target.length));   // 구슬이 많으면 작게
       f.colSee.append(h("p.see-note", "보기 목걸이 (구슬 " + lv.target.length + "개)"), targetEl, outRow());
     }
     if (f.doo) {
       const line = slotsBox(lv.slots, ".bead-slots");
       for (let i = 0; i < lv.slots; i++) {
-        const s = h("div.slot" + (i < lv.given.length ? ".given" : ""), { "data-slot": i }, h("b.slot-no", i + 1), h("span.slot-in"));
+        const s = i >= usable
+          ? h("div.slot.broken", { title: "고장 난 칸", html: Icon("close") })
+          : h("div.slot" + (i < lv.given.length ? ".given" : ""), { "data-slot": i }, h("b.slot-no", i + 1), h("span.slot-in"));
         slotEls.push(s); line.append(s);
       }
       palette = h("div.palette", lv.palette.map((b) => h("button.card.bead-card", { type: "button", "data-card": b }, h("span.card-face", { html: beadSVG(b, 50) }), h("small", BEADS[b].name))));
       if (times) palette.append(cardEl("rep", Icon("repeat"), times + "번 반복", ".rep-card"));
       f.colDo.append(
-        h("p.do-note", times ? "반복 카드는 앞의 구슬을 " + times + "번 만들어요" : "카드를 누르고 → 빈칸을 눌러요"),
+        h("p.do-note", lv.broken ? "고장 난 칸이 있어요. " + usable + "칸으로 만들어요" : times ? "반복 카드는 앞의 구슬을 " + times + "번 만들어요" : "카드를 누르고 → 빈칸을 눌러요"),
         line, palette,
         h("div.btns",
           btnRun("만들기", () => !busy && ctx.act({ a: "make" })),
@@ -279,7 +294,7 @@ const Puzzles = (() => {
         ...(f.see ? [] : [outRow()])
       );
       Picker.attach(f.colDo, {
-        drop(i, v) { if (busy || i < lv.given.length) return; ps.slots[i] = v; Sound.tap(); changed(); },
+        drop(i, v) { if (busy || i < lv.given.length || i >= usable) return; ps.slots[i] = v; Sound.tap(); changed(); },
         tapSlot(i) { if (busy || i < lv.given.length || !ps.slots[i]) return; ps.slots[i] = null; Sound.tap(); changed(); },
         pick(v) { ctx.say(v === "rep" ? "반복 카드는 앞에 놓은 구슬을 " + times + "번 만들어요. 놓을 칸을 눌러요." : "놓을 칸을 눌러요", true); }
       });
@@ -287,6 +302,7 @@ const Puzzles = (() => {
     function render() {
       slotEls.forEach((s, i) => {
         const v = ps.slots[i], inn = s.querySelector(".slot-in");
+        if (!inn) return;
         inn.innerHTML = !v ? "" : v === "rep" ? '<span class="rep">' + Icon("repeat") + "<small>" + times + "번</small></span>" : beadSVG(v, 46);
         s.classList.toggle("filled", !!v);
         s.classList.toggle("is-rep", v === "rep");
@@ -337,14 +353,15 @@ const Puzzles = (() => {
   // ═════════════ 4. 버그 자물쇠 ═════════════
   function bug(root, ctx) {
     const lv = ctx.lv, m = Logic.parseMap(lv.map);
-    const bugAt = lv.prog.findIndex((d, i) => d !== lv.fix[i]);
+    // 아직 안 고친 첫 버그 자리(힌트에 써요). 도전은 버그가 2개예요.
+    const bugAt = () => { const i = ps.prog.findIndex((d, j) => d !== lv.fix[j]); return i < 0 ? 0 : i; };
     let ps = ctx.ps || { prog: lv.prog.slice() };
     let runId = 0, busy = false;
     const f = frame(root, ctx, "pz-bug");
     let map = null, slotEls = [], palette = null, note = null;
 
     if (f.see) {
-      map = MapView(m);
+      map = MapView(m, ctx.ch ? "key2" : "key");
       f.colSee.append(map.el, h("p.see-note", "초록 발자국이 코비가 간 길이에요"));
     }
     if (f.doo) {
@@ -416,7 +433,9 @@ const Puzzles = (() => {
           return;
         }
         Sound.soft();
-        ctx.say(show ? "코비가 열쇠에 못 갔어요. 틀린 카드 하나를 찾아 고쳐요." : "아직 열쇠에 못 갔어요. 다른 카드를 살펴봐요.");
+        const nb = lv.bugs || 1, left = ps.prog.filter((d, i) => d !== lv.fix[i]).length;
+        ctx.say(show ? "코비가 열쇠에 못 갔어요. 틀린 카드 " + (nb > 1 ? "두 개" : "하나") + "를 찾아 고쳐요."
+          : nb > 1 && left === 1 ? "하나 고쳤어요! 틀린 카드가 하나 더 있어요." : "아직 열쇠에 못 갔어요. 다른 카드를 살펴봐요.");
       } finally {
         if (my === runId) { busy = false; showing = false; slotEls.forEach((s) => s.classList.remove("now")); setTimeout(() => slotEls.forEach((s) => s.classList.remove("err")), 1500); }
       }
@@ -428,9 +447,10 @@ const Puzzles = (() => {
       recv(p) { if (busy) return; ps = p; render(); },
       onAct(a) { if (a.a === "run") run(false); },
       hint() {
-        if (slotEls[bugAt]) { slotEls[bugAt].classList.add("hint"); setTimeout(() => slotEls[bugAt].classList.remove("hint"), 6000); }
-        if (palette) palette.querySelectorAll(".card").forEach((c) => { if (c.dataset.card === lv.fix[bugAt]) { c.classList.add("hint"); setTimeout(() => c.classList.remove("hint"), 6000); } });
-        ctx.say("힌트! " + (bugAt + 1) + "번째 카드가 이상해요. " + DIRS[lv.fix[bugAt]].name + " 카드로 바꿔 봐요.");
+        const at = bugAt();
+        if (slotEls[at]) { slotEls[at].classList.add("hint"); setTimeout(() => slotEls[at].classList.remove("hint"), 6000); }
+        if (palette) palette.querySelectorAll(".card").forEach((c) => { if (c.dataset.card === lv.fix[at]) { c.classList.add("hint"); setTimeout(() => c.classList.remove("hint"), 6000); } });
+        ctx.say("힌트! " + (at + 1) + "번째 카드가 이상해요. " + DIRS[lv.fix[at]].name + " 카드로 바꿔 봐요.");
       },
       destroy() { runId = -1; if (f.colDo) Picker.detach(f.colDo); }
     };

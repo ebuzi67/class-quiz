@@ -1,7 +1,7 @@
 // 로봇 코비의 탈출 공장 오프라인 지원
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 혼자 모드는 인터넷 없이도 돼요. 함께 모드(선생님 기기와 연결)는 인터넷이 있어야 해요.
-const CACHE = "escape-factory-v3";
+const CACHE = "escape-factory-v4";
 const FILES = [
   "./",
   "./index.html",
@@ -34,7 +34,9 @@ const ASSETS = [
   "./assets/room-loop.webp",
   "./assets/room-bug.webp",
   "./assets/kobi.webp",
-  "./assets/key.webp"
+  "./assets/key.webp",
+  "./assets/key2.webp",
+  "./assets/vault.webp"
 ];
 const SCOPE = self.registration.scope;
 

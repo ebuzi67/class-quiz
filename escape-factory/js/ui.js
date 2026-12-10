@@ -20,8 +20,10 @@ function h(sel, attrs, ...kids) {
   return el;
 }
 // 열쇠 조각 4개: 조각 그림 하나를 돌려 붙이면 고리가 돼요 (왼쪽 위 → 오른쪽 위 → 왼쪽 아래 → 오른쪽 아래)
-function keyRing(n, cls) {
-  return h("div.keyring" + (cls || ""), { title: "열쇠 조각 " + n + "/4" }, [0, 1, 2, 3].map((i) => h("span.kq.q" + i + (i < n ? ".on" : ""), Art.img("key"))));
+// img: "key"(기본 열쇠) 또는 "key2"(도전 열쇠)
+function keyRing(n, cls, img) {
+  img = img || "key";
+  return h("div.keyring" + (img === "key2" ? ".k2" : "") + (cls || ""), { title: (img === "key2" ? "도전 열쇠 조각 " : "열쇠 조각 ") + n + "/4" }, [0, 1, 2, 3].map((i) => h("span.kq.q" + i + (i < n ? ".on" : ""), Art.img(img))));
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
