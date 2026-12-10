@@ -23,8 +23,18 @@ const App = (() => {
   let praiseBox = null;       // 칭찬 화면 {el, btn, prev, ready}
   // 함께 모드
   let team = null, phase = "lobby", frozen = false, endsAt = 0, lobby = null, joinInfo = null, timerEl = null;
+  let teamCh = false;         // 함께 모드: 선생님이 "도전까지"를 골랐는지
 
-  const freshGame = () => ({ cur: { lock: 0, stage: 0 }, results: LOCKS.map(() => ({ stage: 0, time: 0, hints: 0, stars: 0 })), keys: 0, stars: 0 });
+  // 기본 4개 방(lock 0~3) → 도전 4개 방(lock 4~7). 혼자 모드는 늘 도전까지 해요.
+  const chOn = () => mode === "solo" || teamCh;
+  const total = () => (chOn() ? 8 : 4);
+  const blank = () => ({ stage: 0, time: 0, hints: 0, stars: 0 });
+  const freshGame = () => ({ cur: { lock: 0, stage: 0 }, results: Array.from({ length: 8 }, blank), keys: 0, stars: 0 });
+  // 예전(방 4개) 기록도 이어서 할 수 있게 8칸으로 늘려요
+  const fixGame = (g) => { if (g && g.results) while (g.results.length < 8) g.results.push(blank()); return g; };
+  // 위 막대·카드에 보이는 열쇠 고리: 기본 열쇠 4칸 + (도전까지면) 도전 열쇠 4칸
+  const rings = (keys, cls) => h("div.rings", keyRing(Math.min(keys, 4), cls), chOn() ? keyRing(Math.max(0, keys - 4), cls, "key2") : null);
+  const lockTitle = (lk) => lockOf(lk).name + (tierOf(lk) ? " 도전" : "");
   const keyOf = (cur) => cur.lock + "-" + cur.stage;
   const who = (m) => m ? (m.name || ANIMALS.name(m.animal)) : "친구";
   // 이름 뒤 조사: 받침이 있으면 "이/은", 없으면 "가/는"
@@ -36,7 +46,7 @@ const App = (() => {
   // ───────────── 화면 틀 ─────────────
   function clear(name) {
     if (puzzle) { puzzle.destroy(); puzzle = null; }
-    if (playT0 && mode === "solo" && G && G.cur.lock < 4) { G.results[G.cur.lock].time += Date.now() - playT0; saveSolo(); }
+    if (playT0 && mode === "solo" && G && G.cur.lock < 8) { G.results[G.cur.lock].time += Date.now() - playT0; saveSolo(); }
     playT0 = 0;
     puzzleKey = null; bubble = null; timerEl = null;
     closePraise();
@@ -65,7 +75,7 @@ const App = (() => {
       right.push(iconBtn("help", "선생님 부르기", () => { Sound.tap(); Net.send({ t: "help" }); }, ".help-btn" + (team.help ? ".on" : "")));
     }
     right.push(soundBtn());
-    const bar = h("header.topbar", left, extra || h("div.grow"), h("div.stars", ic("star"), h("b", G.stars)), keyRing(G.keys), right);
+    const bar = h("header.topbar", left, extra || h("div.grow"), h("div.stars", ic("star"), h("b", G.stars)), rings(G.keys), right);
     tickTimer();
     return bar;
   }
@@ -113,14 +123,16 @@ const App = (() => {
   function saveSolo() { if (mode !== "solo") return; try { localStorage.setItem(SOLO_KEY, JSON.stringify({ G, ps: lastPS })); } catch (e) {} }
 
   function soloMenu() {
+    mode = "solo";
     const saved = loadSolo();
     const startNew = () => { mode = "solo"; stages = 3; G = freshGame(); lastPS = { key: null, ps: null }; solvedKeys = new Set(); saveSolo(); factory(); };
-    if (!saved || !saved.G || saved.G.keys >= 4 || (saved.G.cur.lock === 0 && saved.G.cur.stage === 0)) return startNew();
+    if (saved && saved.G) fixGame(saved.G);
+    if (!saved || !saved.G || saved.G.keys >= 8 || (saved.G.cur.lock === 0 && saved.G.cur.stage === 0)) return startNew();
     clear("menu");
     main.append(h("div.center-card.panel",
       Art.img("kobi", "mini-kobi"),
       h("h2", "지난번에 하던 게 있어요"),
-      keyRing(saved.G.keys, ".big"),
+      rings(saved.G.keys, ".big"),
       h("div.row-btns",
         bigBtn("이어서 하기", () => { mode = "solo"; stages = 3; G = saved.G; lastPS = saved.ps || { key: null, ps: null }; solvedKeys = new Set(); factory(); }, ".go", "play"),
         bigBtn("처음부터", startNew, ".plain", "reset")),
@@ -138,71 +150,77 @@ const App = (() => {
 
   // ───────────── 공장 지도 ─────────────
   function factory() {
-    if (G.keys >= 4) return escape();
+    if (G.keys >= total()) return escape();
     clear("factory");
-    const next = G.cur.lock;
-    const fac = h("div.factory");
-    Art.bg(fac, "factory");
+    const tier = tierOf(G.cur.lock), T = TIERS[tier], base = tier * 4;
+    const next = G.cur.lock - base;   // 이 층에서 몇 번째 방인지(0~3)
+    const fac = h("div.factory" + (tier ? ".vault" : ""));
+    Art.bg(fac, T.map);
     let tip = null;
     const showTip = (L, text) => {
       if (tip) tip.remove();
-      tip = h("div.door-tip", { style: { left: L.spot.x + "%", top: L.spot.y + "%" } }, text);
+      tip = h("div.door-tip", { style: { left: L.at.x + "%", top: L.at.y + "%" } }, text);
       fac.append(tip);
       const mine = tip;
       setTimeout(() => mine.remove(), 2600);
       say(text);
     };
-    LOCKS.forEach((L, i) => {
+    LOCKS.forEach((L0, i) => {
+      const L = { name: lockTitle(base + i), short: L0.short, icon: L0.icon, color: L0.color, at: spotOf(base + i) };
       const state = i < next ? "open" : i === next ? "next" : "locked";
-      const door = h("button.door." + state, { type: "button", style: { left: L.spot.x + "%", top: L.spot.y + "%", "--c": L.color }, "aria-label": L.name, onclick: () => {
+      const door = h("button.door." + state + (tier ? ".ch" : ""), { type: "button", style: { left: L.at.x + "%", top: L.at.y + "%", "--c": L.color }, "aria-label": L.name, onclick: () => {
         Sound.unlock();
         if (state === "next") { Sound.pick(); intro(); }
         else if (state === "open") { Sound.tap(); showTip(L, L.name + "는 벌써 열었어요!"); }
-        else { Sound.soft(); door.classList.remove("nope"); void door.offsetWidth; door.classList.add("nope"); showTip(L, LOCKS[next].name + "부터 열어요!"); }
+        else { Sound.soft(); door.classList.remove("nope"); void door.offsetWidth; door.classList.add("nope"); showTip(L, lockTitle(G.cur.lock) + "부터 열어요!"); }
       } }, ic(state === "open" ? "check" : state === "next" ? L.icon : "lock"), h("span.door-name", L.short));
       fac.append(door);
     });
-    fac.append(h("div.exit-tag", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, ic("door"), h("span", "탈출문 " + G.keys + "/4")));
+    const doorName = tier ? T.door : chOn() ? T.door : "탈출문";
+    fac.append(h("div.exit-tag" + (tier ? ".ch" : ""), { style: { left: T.exit.x + "%", top: T.exit.y + "%" } }, ic("door"), h("span", doorName + " " + (G.keys - base) + "/4")));
     const kobi = Art.img("kobi", "fac-kobi");
-    const pos = LOCKS[Math.min(next, 3)].spot;
+    const pos = spotOf(G.cur.lock);
     kobi.style.left = pos.x + "%"; kobi.style.top = (pos.y - 15) + "%";
     fac.append(kobi);
-    main.append(topbar(barTitle("factory", "장난감 공장")), h("div.fac-wrap", fac));
-    say(G.keys === 0 && G.cur.stage === 0
-      ? "자물쇠 4개를 열면 공장 문이 열려요. 반짝이는 " + LOCKS[next].name + " 문을 눌러요."
-      : "열쇠 조각 " + G.keys + "개를 모았어요. 반짝이는 " + LOCKS[next].name + " 문을 눌러요.");
+    main.append(topbar(barTitle(tier ? "key" : "factory", chOn() ? T.floor : "장난감 공장")), h("div.fac-wrap", fac));
+    const nextName = lockTitle(G.cur.lock);
+    say(tier
+      ? (next === 0 && G.cur.stage === 0 ? "여기는 2층 비밀 금고예요. 도전 자물쇠 4개를 열면 진짜 출구가 열려요. 반짝이는 " + nextName + " 문을 눌러요." : "도전 열쇠 조각 " + next + "개를 모았어요. 반짝이는 " + nextName + " 문을 눌러요.")
+      : G.keys === 0 && G.cur.stage === 0
+        ? "자물쇠 4개를 열면 " + (chOn() ? "1층 문" : "공장 문") + "이 열려요. 반짝이는 " + nextName + " 문을 눌러요."
+        : "열쇠 조각 " + G.keys + "개를 모았어요. 반짝이는 " + nextName + " 문을 눌러요.");
   }
 
   // ───────────── 자물쇠 시작 (역할 알려 주기) ─────────────
   function intro() {
     clear("intro");
-    const lk = G.cur.lock, L = LOCKS[lk];
+    const lk = G.cur.lock, L = lockOf(lk), ch = tierOf(lk) === 1, name = lockTitle(lk), text = ch ? L.introCh : L.intro;
     const room = h("div.room-bg"); Art.bg(room, L.room);
     const info = h("div.intro-info",
-      h("div.lock-plate", { style: { "--c": L.color }, html: Icon(L.icon) }),
-      h("h2", L.name),
+      h("div.lock-plate" + (ch ? ".ch" : ""), { style: { "--c": L.color }, html: Icon(L.icon) }),
+      h("h2", name, ch ? h("span.ch-badge", "도전") : null),
       h("div.concept", "코딩 생각: " + L.concept),
-      h("p.intro-text", L.intro),
+      h("p.intro-text", text),
       stages > 1 ? h("p.stage-info", stages + "단계까지 있어요" + (G.cur.stage ? " · 지금 " + (G.cur.stage + 1) + "단계" : "")) : null);
     const act = h("div.intro-act");
-    let speech = L.name + "예요. " + L.intro;
+    let speech = name + "예요. " + text;
     if (mode === "team") {
       const v = currentView();
       if (v === "both") {
         act.append(h("div.role-big.both", "이번엔 혼자서 보고 만들어요"));
       } else {
-        const d = team.members[lk % 2], b = team.members[(lk + 1) % 2];
+        const d = team.members[lk % 2] || team.members[0], b = team.members[(lk + 1) % 2] || team.members[1];
         act.append(
           h("div.role-big", "이번엔 ", h("b", who(d)), josa(who(d), "이", "가").slice(who(d).length) + " 설계자!"),
           h("div.roles",
             h("div.role" + (v === "designer" ? ".me" : ""), h("div.role-h", ic("map"), h("b", "설계자")), whoEl(d), h("small", "그림을 보고 말로 알려 줘요")),
             h("div.role" + (v === "builder" ? ".me" : ""), h("div.role-h", ic("wrench"), h("b", "조립자")), whoEl(b), h("small", "듣고 카드를 놓아요"))),
           h("p.you-are", "너는 " + (v === "designer" ? "설계자" : "조립자") + "야!"));
-        speech = "이번엔 " + josa(who(d), "이", "가") + " 설계자! " + josa(who(b), "은", "는") + " 조립자! " + L.intro;
+        speech = "이번엔 " + josa(who(d), "이", "가") + " 설계자! " + josa(who(b), "은", "는") + " 조립자! " + text;
       }
     }
     act.append(bigBtn("시작!", play, ".go", "play"));
-    main.append(topbar(barTitle(L.icon, L.name)), h("div.intro-wrap", room, h("div.intro-card.panel", { style: { "--c": L.color } }, info, act)));
+    main.append(topbar(barTitle(L.icon, name)), h("div.intro-wrap", room, h("div.intro-card.panel" + (ch ? ".ch" : ""), { style: { "--c": L.color } }, info, act)));
     say(speech);
   }
 
@@ -216,13 +234,13 @@ const App = (() => {
 
   // ───────────── 퍼즐 화면 ─────────────
   function play() {
-    if (G.keys >= 4 || G.cur.lock >= 4) return factory();
+    if (G.keys >= total() || G.cur.lock >= total()) return factory();
     clear("play");
-    const lk = G.cur.lock, st = G.cur.stage, L = LOCKS[lk], lv = LEVELS[L.id][st];
+    const lk = G.cur.lock, st = G.cur.stage, L = lockOf(lk), lv = levelOf(lk, st);
     const key = keyOf(G.cur), view = currentView();
     const dots = stages > 1 ? h("div.stage-dots", { title: (st + 1) + "단계" }, Array.from({ length: stages }, (_, i) => h("i" + (i < st ? ".done" : i === st ? ".now" : "")))) : null;
     const hint = mode === "solo" ? () => { Sound.tap(); if (puzzle) { G.results[lk].hints++; saveSolo(); puzzle.hint(); } } : null;
-    const bar = topbar(barTitle(L.icon, L.short, dots), { hint });
+    const bar = topbar(barTitle(L.icon, L.short + (tierOf(lk) ? " 도전" : ""), dots), { hint });
     bubble = h("div.bubble-text");
     const role = view === "designer" ? h("div.role-tag.designer", ic("map"), "설계자") : view === "builder" ? h("div.role-tag.builder", ic("wrench"), "조립자") : null;
     const room = h("div.play-wrap"); Art.bg(room, L.room);
@@ -233,7 +251,7 @@ const App = (() => {
     playT0 = Date.now();
     const ps = lastPS.key === key ? clone(lastPS.ps) : null;
     const ctx = {
-      lv, view, ps,
+      lv, view, ps, ch: tierOf(lk) === 1,
       setPS(p) {
         lastPS = { key, ps: clone(p) };
         if (mode === "team") Net.send({ t: "ps", key, ps: p }); else saveSolo();
@@ -304,27 +322,56 @@ const App = (() => {
   // ───────────── 열쇠 조각 ─────────────
   function keyScreen(lock) {
     clear("key");
-    const L = LOCKS[lock];
-    main.append(topbar(barTitle("key", "열쇠 조각")), h("div.center-card.panel.key-card",
-      h("h2", L.name + "를 열었어요!"),
-      keyRing(G.keys, ".huge.fresh-" + (G.keys - 1)),
-      h("p.big-count", "열쇠 조각 " + G.keys + " / 4"),
-      G.keys >= 4 ? bigBtn("공장 문 열기!", escape, ".go", "door") : bigBtn("공장으로", factory, ".go", "factory")));
+    const tier = tierOf(lock), n = G.keys - tier * 4, kind = tier ? "도전 열쇠 조각" : "열쇠 조각";
+    let btn, speech;
+    if (G.keys >= total()) {
+      btn = bigBtn(tier ? "금고 문 열기!" : "공장 문 열기!", escape, ".go", "door");
+      speech = kind + " 4개를 다 모았어요! " + (tier ? "금고 문" : "공장 문") + "을 열어요!";
+    } else if (!tier && n >= 4) {
+      btn = bigBtn("1층 문 열기!", midScreen, ".go", "door");
+      speech = "열쇠 조각 4개를 다 모았어요! 1층 문을 열어요!";
+    } else {
+      btn = bigBtn(tier ? "금고로" : "공장으로", factory, ".go", tier ? "key" : "factory");
+      speech = kind + "을 얻었어요! 지금까지 " + n + "개예요.";
+    }
+    main.append(topbar(barTitle("key", kind)), h("div.center-card.panel.key-card" + (tier ? ".ch" : ""),
+      h("h2", josa(lockTitle(lock), "을", "를") + " 열었어요!"),
+      keyRing(n, ".huge.fresh-" + (n - 1), TIERS[tier].key),
+      h("p.big-count", kind + " " + n + " / 4"),
+      btn));
     Sound.fanfare();
     confetti(50);
-    say(G.keys >= 4 ? "열쇠 조각 4개를 다 모았어요! 공장 문을 열어요!" : "열쇠 조각을 얻었어요! 지금까지 " + G.keys + "개예요.");
+    say(speech);
+  }
+
+  // ───────────── 중간 축하: 1층 문이 열리고 2층 비밀 금고로 ─────────────
+  function midScreen() {
+    clear("mid");
+    const fac = h("div.factory.escape-fac");
+    Art.bg(fac, "factory");
+    fac.append(h("div.exit-tag.opened", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, ic("unlock"), h("span", "열렸다!")), Art.img("kobi", "escape-kobi"));
+    main.append(h("div.escape-wrap", fac, h("div.escape-card.mid-card",
+      h("h1", "1층 문이 열렸어요!"),
+      h("p.lead", "앗! 진짜 출구 열쇠는 2층 비밀 금고에 있대요."),
+      h("div.mid-keys", Art.img("key2", "mid-key")),
+      h("p.mid-note", "도전 자물쇠 4개를 열고 수정 열쇠를 모아요!"),
+      bigBtn("2층 금고로!", factory, ".go", "key"))));
+    Sound.fanfare();
+    confetti(110);
+    say("1층 문이 열렸어요! 그런데 앗! 진짜 출구 열쇠는 2층 비밀 금고에 있대요. 도전 자물쇠 4개를 열고 수정 열쇠를 모아요!");
   }
 
   // ───────────── 탈출! ─────────────
   function escape() {
     clear("escape");
-    const fac = h("div.factory.escape-fac");
-    Art.bg(fac, "factory");
-    fac.append(h("div.exit-tag.opened", { style: { left: EXIT_SPOT.x + "%", top: EXIT_SPOT.y + "%" } }, ic("unlock"), h("span", "열렸다!")), Art.img("kobi", "escape-kobi"));
+    const T = TIERS[chOn() ? 1 : 0];
+    const fac = h("div.factory.escape-fac" + (chOn() ? ".vault" : ""));
+    Art.bg(fac, T.map);
+    fac.append(h("div.exit-tag.opened", { style: { left: T.exit.x + "%", top: T.exit.y + "%" } }, ic("unlock"), h("span", "열렸다!")), Art.img("kobi", "escape-kobi"));
     const btns = mode === "solo"
       ? [bigBtn("처음부터 다시", () => { localStorage.removeItem(SOLO_KEY); soloMenu(); }, ".go", "reset"), h("button.link-btn", { type: "button", onclick: home }, "처음 화면")]
       : [h("p.lead", "선생님 화면을 봐요!")];
-    main.append(h("div.escape-wrap", fac, h("div.escape-card", h("h1", "탈출 성공!"), h("p.lead", "코비가 공장 밖으로 나왔어요. 고마워요!"), h("div.stars.big", ic("star"), h("b", G.stars)), btns)));
+    main.append(h("div.escape-wrap", fac, h("div.escape-card", h("h1", "탈출 성공!"), h("p.lead", "코비가 공장 밖으로 나왔어요. 고마워요!"), rings(G.keys, ".big"), h("div.stars.big", ic("star"), h("b", G.stars)), btns)));
     Sound.fanfare();
     confetti(160); setTimeout(() => confetti(120), 1500);
     say("탈출 성공! 코비가 공장 밖으로 나왔어요. 정말 고마워요!");
@@ -385,7 +432,7 @@ const App = (() => {
       if (team) return;
       if (screen === "who") whoScreen(whoTeam, true);
       else if (!joinInfo) teamPick();
-    } else if (m.t === "team") onTeam(m.team, m.stages);
+    } else if (m.t === "team") { teamCh = !!m.ch; onTeam(m.team, m.stages); }
     else if (m.t === "full") { joinInfo = null; teamPick("그 팀은 벌써 두 명이에요. 다른 팀을 골라요."); }
     else if (m.t === "phase") onPhase(m);
     else if (m.t === "ps") { if (G && m.key === keyOf(G.cur)) { lastPS = { key: m.key, ps: m.ps }; if (puzzle && puzzleKey === m.key) puzzle.recv(clone(m.ps)); } }
@@ -449,7 +496,7 @@ const App = (() => {
   function onTeam(t, st) {
     const prevTeam = team, prevCur = G ? clone(G.cur) : null, prevView = team ? currentView() : null;
     team = t; stages = st || stages;
-    G = { cur: t.cur, results: t.results, keys: t.keys, stars: t.stars };
+    G = fixGame({ cur: t.cur, results: t.results, keys: t.keys, stars: t.stars });
     if (!prevTeam) {
       const me = t.members.find((m) => m.cid === Net.clientId()) || {};
       joinInfo = { team: t.n, name: me.name, animal: me.animal };
@@ -466,6 +513,7 @@ const App = (() => {
         if (praiseBox) { praiseBox.prev = prevCur; setPraiseReady(true); Sound.say(nextWord(prevCur) + " 단추를 눌러요.", { once: true }); }
         else { solvedKeys.add(keyOf(prevCur)); showPraise(1, null, prevCur, true); }
       } else if (screen === "intro" || screen === "factory") factory();
+      else if (screen === "key" && G.keys >= total()) escape();
       return;
     }
     // 짝꿍이 들어오거나 나가서 역할이 바뀌면 다시 그려요
@@ -477,13 +525,13 @@ const App = (() => {
 
   function onPhase(m) {
     const was = phase;
-    phase = m.phase; endsAt = Date.now() + (m.remain || 0); stages = m.stages || stages;
+    phase = m.phase; endsAt = Date.now() + (m.remain || 0); stages = m.stages || stages; teamCh = !!m.ch;
     setFrozen(!!m.frozen);
     if (team && was !== phase) enterPhase();
   }
   function enterPhase() {
     if (phase === "lobby") waitScreen();
-    else if (phase === "play") { if (G.keys >= 4) escape(); else factory(); }
+    else if (phase === "play") { if (G.keys >= total()) escape(); else factory(); }
     else endScreen();
   }
 
@@ -501,11 +549,11 @@ const App = (() => {
 
   function endScreen() {
     clear("end");
-    const esc = G.keys >= 4;
+    const esc = G.keys >= total();
     main.append(h("div.center-card.panel",
       h("h2", esc ? "탈출 성공!" : "오늘은 여기까지!"),
       Art.img("kobi", "mini-kobi"),
-      keyRing(G.keys, ".big"),
+      rings(G.keys, ".big"),
       h("p.lead", esc ? "코비를 구해 줘서 고마워요!" : "다음 시간에 이어서 해요. 열쇠 조각은 잘 저장했어요."),
       h("div.stars.big", ic("star"), h("b", G.stars))));
     say(esc ? "탈출 성공! 코비를 구해 줘서 고마워요." : "오늘은 여기까지! 다음 시간에 이어서 해요.");

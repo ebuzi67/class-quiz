@@ -362,6 +362,7 @@ p { margin: 0; }
 .necklace.out { background: #f1edfc; min-width: 60%; }
 .bead { display: grid; place-items: center; }
 .bead svg { width: var(--bead); height: var(--bead); }
+.necklace .bead svg { width: min(var(--bead), calc((100cqw - 48px) / var(--nb, 8) - 4px)); height: auto; aspect-ratio: 1; }
 .bead.pop { animation: pop .3s ease; }
 .bead.wrong { opacity: .55; outline: 4px dashed var(--cherry); border-radius: 50%; }
 .out-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -396,6 +397,32 @@ p { margin: 0; }
 .escape-kobi { position: absolute; width: 16%; left: 50%; top: 58%; transform: translate(-50%, -50%); animation: escapeRun 3s ease-in-out infinite; }
 .escape-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .escape-card h1 { font-size: clamp(48px, 10vh, 76px); }
+
+/* ───── 도전(2층 비밀 금고) ─────
+   기본은 버터 노랑, 도전은 하늘색 수정이에요. */
+.rings { display: flex; gap: 6px; flex: none; }
+.keyring.k2 .kq.on { background: var(--sky); }
+.keyring.k2.huge .kq.on { background: #dff0ff; }
+.door.ch { border-color: var(--navy); box-shadow: 0 6px 0 var(--navy), 0 0 0 5px #fff inset; }
+.door.ch.next { background: var(--sky); }
+.door.ch.open { background: #e6f3ff; }
+.exit-tag.ch { background: #e6f3ff; }
+.lock-plate.ch { box-shadow: inset 0 4px 0 rgba(255,255,255,.5), 0 6px 0 var(--navy), 0 0 0 6px var(--sky); }
+.ch-badge { display: inline-block; margin-left: 12px; padding: 2px 14px; border-radius: 12px; border: 3px solid var(--navy); background: var(--sky); font-size: .6em; vertical-align: middle; }
+.intro-card.ch::before { background: repeating-linear-gradient(-45deg, var(--sky) 0 12px, var(--navy) 12px 24px); }
+.key-card.ch h2 { color: var(--navy); }
+.mid-card .lead { font-size: clamp(24px, 4.4vh, 32px); }
+.mid-keys { width: clamp(90px, 20vh, 150px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 26px; border: var(--line); background: #dff0ff; box-shadow: 0 6px 0 var(--navy); animation: pulse 1.4s ease-in-out infinite; }
+.mid-key { width: 80%; height: 80%; object-fit: contain; }
+.mid-note { font-size: clamp(20px, 3.4vh, 26px); }
+/* 반복 자물쇠 고장 난 칸 */
+.slot.broken { border: 3px solid var(--steel-deep); background: repeating-linear-gradient(-45deg, #e3e0ec 0 10px, #cfcae0 10px 20px); color: var(--steel-deep); display: grid; place-items: center; cursor: not-allowed; }
+.slot.broken svg { width: 50%; height: 50%; }
+/* 픽셀 거울 그림: 가린 반쪽은 물음표 칸 */
+.pgrid.mirror { position: relative; }
+.pgrid.mirror::after { content: ""; position: absolute; top: calc(var(--cell) * .7); bottom: -4px; left: calc(var(--cell) * .7 + 3px + var(--half) * (var(--cell) + 3px) - 3.5px); border-left: 4px dashed var(--sky-deep); pointer-events: none; }
+.px.hide { background: repeating-linear-gradient(-45deg, #f1eef9 0 6px, #e2dcf2 6px 12px) !important; border-style: dashed; border-color: var(--steel-deep); position: relative; }
+.px.hide::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-head); color: var(--steel-deep); font-size: calc(var(--cell, 40px) * .5); }
 
 /* ───── 입장 코드 ───── */
 .code-card { flex-direction: row; width: min(900px, 96vw); gap: 40px; justify-content: center; }
@@ -548,6 +575,9 @@ body.teacher { font-size: 20px; }
 .room-tag .i { width: 1.4em; height: 1.4em; }
 .tok { position: absolute; transform: translate(-50%, -50%); width: clamp(42px, 4.4vw, 70px); aspect-ratio: 1; border-radius: 50%; border: 4px solid #fff; outline: 3px solid var(--navy); color: #fff; font-family: var(--f-head); font-size: clamp(20px, 2.3vw, 36px); display: grid; place-items: center; transition: left .8s, top .8s; box-shadow: 0 4px 0 var(--navy); text-shadow: 0 2px 0 rgba(45,58,110,.4); }
 .tok.escaped { animation: hop .6s infinite alternate; }
+.tok.ch { border-color: var(--sky); outline-width: 4px; }
+.here.ch { color: var(--sky-deep); }
+th.ch { background: #e6f3ff; }
 .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .tcard { position: relative; background: var(--plate-hi); border: var(--line); border-radius: 18px; padding: 10px 14px 12px 22px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 5px 0 var(--navy); overflow: hidden; min-width: 0; }
 .tcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--c); border-right: 3px solid var(--navy); }
@@ -598,6 +628,12 @@ body.hint-mode .tcard:not(.empty) { cursor: pointer; box-shadow: 0 0 0 5px var(-
 .res td small { display: block; opacity: .8; font-size: 15px; white-space: nowrap; }
 .res-mem { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .res tr.esc { background: #fff6cf; }
+/* 도전까지(방 8개)면 칸이 많아서 글자를 줄이고 줄바꿈해요 */
+.res8 { font-size: 15px; }
+.res8 th, .res8 td { padding: 5px 4px; }
+.res8 td small { white-space: normal; font-size: 13px; }
+.res8 .th-lock { white-space: normal; flex-direction: column; }
+.res8 .th-lock .i { width: 22px; height: 22px; }
 .res-date { margin: 0 0 10px; opacity: .85; }
 .res-note { font-size: 15px; opacity: .8; margin-top: 10px; }
 .res-btns { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }

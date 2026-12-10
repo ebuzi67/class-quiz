@@ -37,6 +37,22 @@ const Art = (() => {
     <path d="M140 144 l18 -18 M156 160 l14 -14" stroke="#7a4b00" stroke-width="12" stroke-linecap="round"/>
     <circle cx="48" cy="50" r="8" fill="#fff" opacity=".8"/>`);
 
+  // ── 도전 열쇠 조각(하늘색 수정) ──
+  const key2 = key.replace(/#ffd23f/g, "#a7d6fa").replace(/#7a4b00/g, "#2d3a6e").replace(/#fff7d6/g, "#e9e3ff");
+
+  // ── 2층 비밀 금고 (가운데 아래 둥근 금고 문, 네 귀퉁이에 기계) ──
+  function vault() {
+    const corner = (x, y, c) => `<rect x="${x}" y="${y}" width="300" height="190" rx="30" fill="${c}" stroke="#2d3a6e" stroke-width="10"/>`;
+    return svg(`0 0 ${W} ${H}`, `
+      <rect width="${W}" height="${H}" fill="#d9cff5"/>
+      <g stroke="#c4b8ec" stroke-width="6">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<line x1="${i * 192}" y1="0" x2="${i * 192}" y2="${H}"/>`).join("")}${[1, 2, 3, 4].map((i) => `<line x1="0" y1="${i * 205}" x2="${W}" y2="${i * 205}"/>`).join("")}</g>
+      <rect x="430" y="40" width="680" height="150" rx="20" fill="#ffd95a" stroke="#2d3a6e" stroke-width="10"/>
+      ${corner(60, 160, "#a7d6fa")}${corner(1170, 130, "#a7d6fa")}${corner(40, 560, "#ffd95a")}${corner(1190, 540, "#ffb3cf")}
+      <circle cx="${W * 0.52}" cy="${H * 0.8}" r="200" fill="#b3bce2" stroke="#2d3a6e" stroke-width="14"/>
+      <circle cx="${W * 0.52}" cy="${H * 0.8}" r="150" fill="#a7d6fa" stroke="#2d3a6e" stroke-width="10"/>
+      ${[0, 1, 2, 3].map((i) => `<circle cx="${W * 0.52 - 105 + i * 70}" cy="${H * 0.82}" r="24" fill="#2d3a6e"/>`).join("")}`);
+  }
+
   // 톱니바퀴
   function gear(cx, cy, r, fill, teeth = 8) {
     let d = "";
@@ -106,7 +122,7 @@ const Art = (() => {
   }
 
   const MAKERS = {
-    kobi: () => kobi, key: () => key, factory,
+    kobi: () => kobi, key: () => key, key2: () => key2, factory, vault,
     "room-order": () => room("room-order"), "room-pixel": () => room("room-pixel"),
     "room-loop": () => room("room-loop"), "room-bug": () => room("room-bug")
   };

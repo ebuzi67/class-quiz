@@ -1,15 +1,16 @@
 # 로봇 코비의 탈출 공장 그림 넣기: PNG → WebP
 # 사용법: python3 tools/escape-factory/convert_assets.py <png가 있는 폴더>
-#   폴더 안에 factory.png, kobi.png, room-order.png, room-pixel.png, room-loop.png, room-bug.png, key.png 를 두고 돌려요.
-#   배경 그림(factory, room-*)은 1536×1024로 맞추고, kobi·key는 테두리와 이어진 흰 배경을 투명하게 바꿔요.
+#   폴더 안에 factory.png, kobi.png, room-order.png, room-pixel.png, room-loop.png, room-bug.png, key.png, (도전) vault.png, key2.png 를 두고 돌려요.
+#   없는 그림은 건너뛰어요.
+#   배경 그림(factory, room-*, vault)은 1536×1024로 맞추고, kobi·key·key2는 테두리와 이어진 흰 배경을 투명하게 바꿔요.
 import sys, os
 from collections import deque
 from PIL import Image
 
 src = sys.argv[1]
 out = os.path.join(os.path.dirname(__file__), "../../escape-factory/assets")
-BACKS = ["factory", "room-order", "room-pixel", "room-loop", "room-bug"]
-CUTOUTS = ["kobi", "key"]
+BACKS = ["factory", "room-order", "room-pixel", "room-loop", "room-bug", "vault"]
+CUTOUTS = ["kobi", "key", "key2"]
 
 def cover(im, w=1536, h=1024):
     s = max(w / im.width, h / im.height)
