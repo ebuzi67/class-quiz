@@ -1,7 +1,7 @@
 // 별사탕 점프랜드 오프라인 지원
 // 이 앱(jumpland/) 파일만 맡아요. 인터넷이 되면 늘 새 버전을 받아 저장하고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 파일을 새로 넣거나 빼면 FILES를 고치고 CACHE 숫자를 하나 올려요.
-const CACHE = "jumpland-v1";
+const CACHE = "jumpland-v2";
 const FILES = [
   "./",
   "./index.html",

@@ -81,8 +81,11 @@ var Enemies = {
         e.timer--;
         if (e.timer <= 0) e.state = 'gone';
       } else if (e.state === 'shell') {
+        if (e.timer > 0) e.timer--;   // 밟힌 직후 달달 떨기
+        e.walk++;                     // 쿨쿨 Z 움직이기
         e.vy = Math.min(e.vy + P.gravity, P.maxFall);
-        e.vx = 0;
+        e.vx *= 0.92;                 // 밀려난 껍데기가 천천히 멈춰요
+        if (Math.abs(e.vx) < 0.05) e.vx = 0;
         Physics.move(e, level);
         if (e.y > level.pixelHeight + 32) e.state = 'gone';
       }
@@ -137,6 +140,10 @@ var Enemies = {
       if (player.vy > 0 && wasAbove) {
         if (e.type === 'snail') {
           e.state = 'shell';              // 껍데기 속으로 쏙
+          e.timer = 30;
+          e.walk = 0;
+          // 콩이 반대쪽으로 살짝 미끄러져서, 콩이 몸에 가려지지 않아요.
+          e.vx = (e.x + e.width / 2 >= player.x + player.width / 2 ? 1 : -1) * 1.6;
         } else {
           e.state = 'pop';                // 퐁
           e.vy = -2.2;
@@ -200,7 +207,13 @@ var Enemies = {
         }
       } else if (e.type === 'snail') {
         if (e.state === 'shell') {
-          Sprites.draw(ctx, 'shell', e.x - camX, e.y + e.height - 8 - camY, flip);
+          // 밟힌 직후에는 좌우로 달달, 그 뒤에는 껍데기 위로 Z가 쿨쿨 올라가요.
+          var wob = e.timer > 0 ? (Math.floor(e.timer / 3) % 2 ? 1 : -1) : 0;
+          Sprites.draw(ctx, 'shell', e.x + wob - camX, e.y + e.height - 8 - camY, false);
+          var zt = e.walk % 80;
+          if (e.timer <= 0 && zt < 56) {
+            Sprites.draw(ctx, 'sleepZ', e.x + 8 + Math.round(zt / 14) - camX, e.y - 6 - Math.round(zt / 5) - camY, false);
+          }
         } else {
           var bob = Math.floor(e.walk / 20) % 2;
           Sprites.draw(ctx, 'snail', e.x - 2 - camX, e.y + e.height - 11 - bob - camY, flip);
