@@ -22,8 +22,8 @@ export function createPlayerData(id, options = {}) {
   };
 }
 
-// 1/60초마다 한 번 불러요.
-export function stepPlayer(p, input, dt) {
+// 1/60초마다 한 번 불러요. speedMul: 눈덩이를 밀 때 느려지는 배수(0~1)
+export function stepPlayer(p, input, dt, speedMul = 1) {
   p.prevX = p.x;
   p.prevZ = p.z;
 
@@ -32,8 +32,8 @@ export function stepPlayer(p, input, dt) {
   p.moving = amount > 0.01;
 
   if (p.moving) {
-    p.x += mx * PLAYER.speed * dt;
-    p.z += mz * PLAYER.speed * dt;
+    p.x += mx * PLAYER.speed * speedMul * dt;
+    p.z += mz * PLAYER.speed * speedMul * dt;
     // 가는 방향을 부드럽게 바라봐요.
     const target = Math.atan2(mx, mz);
     let diff = target - p.facing;
@@ -47,8 +47,19 @@ export function stepPlayer(p, input, dt) {
   keepInside(p);
 }
 
+// 둥근 물건(눈덩이·받침)을 뚫고 지나가지 못하게 밖으로 밀어내요.
+export function pushOutOf(p, cx, cz, radius) {
+  const dx = p.x - cx, dz = p.z - cz;
+  const d = Math.hypot(dx, dz);
+  const min = radius + PLAYER.radius;
+  if (d >= min) return;
+  if (d < 0.0001) { p.z = cz + min; return; }
+  p.x = cx + dx / d * min;
+  p.z = cz + dz / d * min;
+}
+
 // 광장 밖으로 못 나가고, 시계탑을 뚫고 지나가지 못하게 해요.
-function keepInside(p) {
+export function keepInside(p) {
   const d = Math.hypot(p.x, p.z);
   const maxR = WORLD.walkRadius - PLAYER.radius;
   if (d > maxR) {

@@ -18,23 +18,19 @@
 <body>
   <div id="game"></div>
 
-  <div id="status" class="status">혼자 놀기</div>
+  <div class="top-right">
+    <div id="status" class="status">혼자 놀기</div>
+    <div id="team-height" class="team-height">딸기 눈사람 0cm</div>
+  </div>
   <div id="zone-banner" class="zone-banner"></div>
-  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = 행동</p>
+  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = <b id="key-action">둘러보기</b></p>
 
   <!-- 화면 왼쪽 절반에 손가락을 대면 그 자리에 나타나는 조이스틱 -->
   <div id="joystick" class="joystick" hidden><div class="knob"></div></div>
 
   <!-- 행동 버튼(터치 기기에서만 보여요) -->
   <button id="action" class="action-btn" type="button" aria-label="행동">
-    <span class="action-icon" aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="48" height="48">
-        <g stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none">
-          <path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/>
-          <path d="M18 7l6 5 6-5M18 41l6-5 6 5M5 21l8 2-3 7M43 27l-8-2 3-7M5 27l8-2-3-7M43 21l-8 2 3 7"/>
-        </g>
-      </svg>
-    </span>
+    <span id="action-icon" class="action-icon" aria-hidden="true"></span>
     <span class="action-text">
       <strong id="action-name">둘러보기</strong>
       <small id="action-help">눈 놀이 구역으로 가 봐요</small>

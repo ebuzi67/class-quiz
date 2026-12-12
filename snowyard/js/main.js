@@ -3,11 +3,13 @@
 // 그림은 매 화면마다 state를 보고 그리기만 해요.
 // 나중에 친구들과 함께 놀 때는 state.players를 주고받으면 돼요.
 import * as THREE from 'three';
-import { GAME, MODE_LABEL, ACTIONS } from './config.js';
+import { GAME } from './config.js';
 import { createWorld, zoneAt } from './world.js';
 import { createPlayerData, stepPlayer, createPlayerView, drawPlayer } from './player.js';
+import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed } from './snowball.js';
 import { createInput } from './input.js';
 import { createCamera } from './camera.js';
+import { createUI, actionHint } from './ui.js';
 
 // ---------- 놀이 데이터 ----------
 const state = {
@@ -16,7 +18,8 @@ const state = {
   tick: 0,           // 계산한 횟수
   players: {},       // id → 동글이 데이터
   zone: null,        // 내가 서 있는 구역 id
-  action: { pressed: false, kind: 'explore' },
+  action: { pressed: false, kind: 'explore' }, // 행동 버튼과 지금 할 일
+  snow: createSnowData(), // 눈덩이·모둠 눈사람·새 눈 자리
 };
 state.players[state.me] = createPlayerData(state.me);
 
@@ -46,42 +49,26 @@ function syncViews() {
 }
 
 // ---------- 화면 글자(HTML) ----------
-const ui = {
-  status: document.getElementById('status'),
-  zone: document.getElementById('zone-banner'),
-  actionName: document.getElementById('action-name'),
-  actionHelp: document.getElementById('action-help'),
-};
+const ui = createUI();
 const input = createInput({
   joystickEl: document.getElementById('joystick'),
   actionEl: document.getElementById('action'),
 });
-let shown = {};
-function drawUI() {
-  const label = MODE_LABEL[state.mode];
-  if (shown.mode !== label) { ui.status.textContent = label; shown.mode = label; }
-  if (shown.zone !== state.zone) {
-    shown.zone = state.zone;
-    const z = state.zone && zoneAt(state.players[state.me].x, state.players[state.me].z);
-    ui.zone.textContent = z ? `${z.name}에 왔어요!` : '';
-    ui.zone.classList.toggle('show', !!z);
-  }
-  if (shown.action !== state.action.kind) {
-    shown.action = state.action.kind;
-    ui.actionName.textContent = ACTIONS[state.action.kind].name;
-    ui.actionHelp.textContent = ACTIONS[state.action.kind].help;
-  }
-}
+const snowView = createSnowView(scene, state.snow);
 
 // ---------- 놀이 계산(초당 60번 고정) ----------
 const STEP = 1 / GAME.tickRate;
 function step(dt) {
   const inp = input.getState();
   const me = state.players[state.me];
-  stepPlayer(me, inp, dt);
+  const pushing = ballPushedBy(state.snow, me.id);
+  const before = { x: me.x, z: me.z };
+  stepPlayer(me, inp, dt, pushing ? pushSpeed(pushing.r) : 1);
+  stepSnow(state.snow, me, inp, before, dt);
   const z = zoneAt(me.x, me.z);
   state.zone = z ? z.id : null;
-  state.action.pressed = inp.action; // 다음 단계에서 구역마다 하는 일이 생겨요.
+  state.action.pressed = inp.action;
+  state.action.kind = actionHint(state);
   state.tick++;
 }
 
@@ -102,8 +89,9 @@ function frame(now) {
   for (const id in views) drawPlayer(views[id], state.players[id], alpha);
   const me = views[state.me].root.position;
   cam.follow(me.x, me.z, dt);
+  snowView.draw(alpha, elapsed);
   world.update(dt, elapsed);
-  drawUI();
+  ui.update(state);
   renderer.render(scene, cam.camera);
   requestAnimationFrame(frame);
 }

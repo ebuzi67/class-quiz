@@ -33,11 +33,37 @@ html, body {
   touch-action: none;
 }
 
-/* 오른쪽 위 상태 표시 */
-.status {
+/* 오른쪽 위: 상태 표시와 내 모둠 눈사람 키 */
+.top-right {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.team-height {
+  padding: 4px 12px 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--snow);
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.team-height::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--team, #F2545B);
+}
+.status {
   padding: 6px 14px;
   border: 2px solid var(--ink);
   border-radius: 999px;
@@ -69,6 +95,7 @@ html, body {
 .zone-banner.show { opacity: 1; transform: translateY(0); }
 
 /* 노트북용 키 도움말(터치 기기에서는 숨김) */
+.key-help b { color: #D9711A; }
 .key-help {
   position: fixed;
   left: 50%;
@@ -83,7 +110,8 @@ html, body {
   pointer-events: none;
   white-space: nowrap;
 }
-body.touch .key-help { display: none; }
+body.touch .key-help b { color: #D9711A; }
+.key-help { display: none; }
 
 /* 가상 조이스틱 */
 .joystick {
@@ -149,8 +177,17 @@ body.touch .action-btn { display: flex; }
   color: var(--ink);
 }
 .action-icon svg { width: 36px; height: 36px; }
+/* 할 일이 바뀌면 살짝 통! */
+.action-btn.pop .action-icon,
+.action-btn.pop .action-text { animation: pop 0.32s ease-out; }
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
 .action-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.action-text strong { font-size: 28px; font-weight: 800; }
+.action-text strong { font-size: 28px; font-weight: 800; white-space: nowrap; }
+.action-text strong.long { font-size: 22px; }
 .action-text small { font-size: 13px; font-weight: 600; opacity: 0.85; white-space: nowrap; }
 
 /* 세로로 든 태블릿 안내 */
