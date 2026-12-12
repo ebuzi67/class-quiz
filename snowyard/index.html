@@ -41,6 +41,7 @@
     </div>
   </div>
   <div id="zone-banner" class="zone-banner"></div>
+  <div id="room-banner" class="room-banner" hidden></div>
   <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = <b id="key-action">둘러보기</b><span id="key-extra"></span></p>
 
   <!-- 벽돌 만드는 중: 머리 위에 차오르는 원 -->
@@ -72,7 +73,7 @@
     <p class="subtitle">눈사람 · 이글루 · 눈뭉치 · 눈 그림</p>
     <div class="big-buttons">
       <button id="btn-solo" class="big-btn" type="button"><span data-icon="play"></span>혼자 놀기</button>
-      <button id="btn-online" class="big-btn soon" type="button" disabled><span data-icon="friends"></span>친구들과 놀기<em>곧 열려요</em></button>
+      <button id="btn-online" class="big-btn" type="button"><span data-icon="friends"></span>친구들과 놀기<em>방 번호로 들어가요</em></button>
     </div>
   </section>
 
@@ -107,6 +108,46 @@
         <button id="btn-challenge" class="big-btn" type="button"><span data-icon="timer"></span>5분 도전<em>5분 동안 해 봐요</em></button>
       </div>
       <button id="btn-mode-back" class="text-btn" type="button">← 첫 화면</button>
+    </div>
+  </section>
+
+  <!-- 친구들과: 방 번호 -->
+  <section id="screen-room" class="screen" hidden>
+    <div class="card room-card">
+      <h2>방 번호를 눌러요</h2>
+      <p class="hint">선생님 화면에 있는 숫자 4개</p>
+      <div id="room-digits" class="room-digits"><b></b><b></b><b></b><b></b></div>
+      <p id="room-msg" class="room-msg" role="status"></p>
+      <div id="numpad" class="numpad">
+        <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button><button type="button" data-n="5">5</button><button type="button" data-n="6">6</button>
+        <button type="button" data-n="7">7</button><button type="button" data-n="8">8</button><button type="button" data-n="9">9</button>
+        <button type="button" data-n="del" class="del" aria-label="지우기">←</button><button type="button" data-n="0">0</button><button type="button" data-n="ok" class="ok">들어가기</button>
+      </div>
+      <button id="btn-room-back" class="text-btn" type="button">← 첫 화면</button>
+    </div>
+  </section>
+
+  <!-- 친구들과: 모둠 고르기 -->
+  <section id="screen-team" class="screen" hidden>
+    <div class="card">
+      <h2>내 모둠을 골라요</h2>
+      <div id="team-buttons" class="team-buttons"></div>
+      <button id="btn-team-back" class="text-btn" type="button">← 방 번호 다시 누르기</button>
+    </div>
+  </section>
+
+  <!-- 친구들과: 연결 중 · 안내 -->
+  <section id="screen-notice" class="screen" hidden>
+    <div class="card notice-card">
+      <div id="notice-spin" class="spin" aria-hidden="true"></div>
+      <h2 id="notice-title">연결하고 있어요…</h2>
+      <p id="notice-text" class="hint"></p>
+      <div class="big-buttons row">
+        <button id="notice-solo" class="big-btn small" type="button" hidden><span data-icon="play"></span>혼자 놀기</button>
+        <button id="notice-retry" class="big-btn small light" type="button" hidden><span data-icon="friends"></span>다시 해 보기</button>
+        <button id="notice-home" class="big-btn small light" type="button" hidden><span data-icon="home"></span>첫 화면</button>
+      </div>
     </div>
   </section>
 

@@ -56,6 +56,7 @@ export function createUI() {
     charge: document.getElementById('charge'),
     timer: document.getElementById('timer'),
     timerText: document.getElementById('timer-text'),
+    roomBanner: document.getElementById('room-banner'),
   };
   const shown = {};
   const set = (key, value, fn) => { if (shown[key] !== value) { shown[key] = value; fn(value); } };
@@ -64,7 +65,20 @@ export function createUI() {
   function update(state, toScreen) {
     const me = state.players[state.me];
 
-    set('mode', MODE_LABEL[state.mode], (v) => { el.status.textContent = v; });
+    // 오른쪽 위: '혼자 놀기' 또는 '우리 반 1234 · 12명' / '다시 연결 중'
+    const on = state.online;
+    const label = state.mode !== 'online' ? MODE_LABEL[state.mode]
+      : on.conn === 'reconnecting' ? '다시 연결 중…' : `우리 반 ${on.code} · ${on.count}명`;
+    set('mode', label, (v) => {
+      el.status.textContent = v;
+      el.status.classList.toggle('warn', v.startsWith('다시'));
+    });
+
+    // 친구들과: 선생님이 시작하기 전 · 잠깐 멈춤
+    const wait = state.mode !== 'online' ? ''
+      : state.room?.status === 'lobby' ? '선생님이 시작하면 놀 수 있어요'
+        : state.room?.status === 'paused' ? '선생님이 잠깐 멈췄어요' : '';
+    set('wait', wait, (v) => { el.roomBanner.textContent = v; el.roomBanner.hidden = !v; });
 
     // 5분 도전: 남은 시간
     const endAt = state.room?.endAt;
@@ -172,7 +186,8 @@ export function makeResult(values, best = {}) {
 
 const $ = (id) => document.getElementById(id);
 
-// app: main.js가 주는 기능 { startSolo(mode), stopGame(), leaveGame(), pause(), resume(), setLook(look), emote(id), getResult() }
+// app: main.js가 주는 기능 { startSolo(mode), checkRoom(code), startOnline(code, team), stopGame(), leaveGame(),
+//        pause(), resume(), setLook(look), emote(id) }
 export function createScreens(app) {
   fillIcons();
   const save = loadSave();
@@ -190,7 +205,7 @@ export function createScreens(app) {
   function show(name) {
     screen = name;
     document.body.dataset.screen = name;
-    for (const id of ['title', 'look', 'mode', 'result']) $(`screen-${id}`).hidden = id !== name;
+    for (const id of ['title', 'look', 'mode', 'room', 'team', 'notice', 'result']) $(`screen-${id}`).hidden = id !== name;
     $('menu-panel').hidden = name !== 'menu';
     if (name === 'look') preview.start(); else preview.stop();
     if (name !== 'play') $('emote-panel').hidden = true;
@@ -234,7 +249,7 @@ export function createScreens(app) {
     save.done = true;
     writeSave(save);
     app.setLook({ ...save.look, name: save.name });
-    if (afterLook === 'play') { show('play'); app.resume(); } else show(afterLook);
+    if (afterLook === 'play') { show('play'); app.resume(); } else if (afterLook === 'room') openRoom(); else show(afterLook);
   };
   function openLook(next) {
     afterLook = next;
@@ -249,8 +264,127 @@ export function createScreens(app) {
     else openLook('mode');
   };
   $('btn-mode-back').onclick = () => show('title');
-  $('btn-free').onclick = () => { lastMode = 'free'; show('play'); app.startSolo('free'); };
-  $('btn-challenge').onclick = () => { lastMode = 'challenge'; show('play'); app.startSolo('challenge'); };
+
+  // ---------- 친구들과 놀기: 방 번호 → 모둠 → 광장 ----------
+  let online = false;      // 지금 판이 친구들과인지
+  let roomCode = '';
+  let autoRoom = /^[0-9]{4}$/.test(new URLSearchParams(location.search).get('room') || '')
+    ? new URLSearchParams(location.search).get('room') : null; // QR로 들어오면 자동으로 넣어요
+  const ROOM_MSG = {
+    nofound: '방 번호를 다시 확인해 주세요',
+    full: '방이 꽉 찼어요',
+    kicked: '이 방에는 다시 들어갈 수 없어요',
+  };
+  $('btn-online').onclick = () => {
+    app.warmUp(); // Firebase를 미리 불러 둬요
+    if (save.done) { app.setLook({ ...save.look, name: save.name }); openRoom(); }
+    else openLook('room');
+  };
+  function drawDigits() {
+    const cells = $('room-digits').querySelectorAll('b');
+    cells.forEach((c, i) => { c.textContent = roomCode[i] || ''; c.classList.toggle('next', i === roomCode.length); });
+    $('numpad').querySelector('.ok').disabled = roomCode.length !== 4;
+  }
+  function roomError(msg) {
+    roomCode = '';
+    show('room');
+    drawDigits();
+    $('room-msg').textContent = msg;
+    const d = $('room-digits');
+    d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+  }
+  function openRoom() {
+    roomCode = '';
+    $('room-msg').textContent = '';
+    show('room');
+    drawDigits();
+    if (autoRoom) { roomCode = autoRoom; autoRoom = null; drawDigits(); submitRoom(); }
+  }
+  $('numpad').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      const n = b.dataset.n;
+      if (n === 'del') roomCode = roomCode.slice(0, -1);
+      else if (n === 'ok') { if (roomCode.length === 4) submitRoom(); return; }
+      else if (roomCode.length < 4) roomCode += n;
+      $('room-msg').textContent = '';
+      drawDigits();
+    };
+  });
+  addEventListener('keydown', (e) => {
+    if (screen !== 'room') return;
+    if (/^Digit[0-9]$|^Numpad[0-9]$/.test(e.code) && roomCode.length < 4) roomCode += e.code.slice(-1);
+    else if (e.code === 'Backspace') roomCode = roomCode.slice(0, -1);
+    else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && roomCode.length === 4) { submitRoom(); return; }
+    else return;
+    $('room-msg').textContent = '';
+    drawDigits();
+  });
+  $('btn-room-back').onclick = () => show('title');
+  $('btn-team-back').onclick = () => openRoom();
+
+  // 연결 중·안내 화면
+  let retry = null;
+  function notice({ title, text = '', spin = false, solo = false, again = null, home = false }) {
+    $('notice-title').textContent = title;
+    $('notice-text').textContent = text;
+    $('notice-spin').hidden = !spin;
+    $('notice-solo').hidden = !solo;
+    $('notice-retry').hidden = !again;
+    $('notice-home').hidden = !home;
+    retry = again;
+    show('notice');
+  }
+  const offline = (again) => notice({
+    title: '학교 인터넷에서 연결이 안 돼요.', text: '혼자 놀기로 할까요?', solo: true, again, home: true,
+  });
+  $('notice-solo').onclick = () => show('mode');
+  $('notice-retry').onclick = () => retry && retry();
+  $('notice-home').onclick = () => { app.leaveGame(); show('title'); };
+  function handleFail(r, again) {
+    if (r.reason === 'offline') offline(again);
+    else roomError(ROOM_MSG[r.reason] || ROOM_MSG.nofound);
+  }
+
+  async function submitRoom() {
+    const code = roomCode;
+    notice({ title: '방을 찾고 있어요…', spin: true });
+    const r = await app.checkRoom(code);
+    if (screen !== 'notice') return; // 그사이 다른 화면으로 갔어요
+    if (!r.ok) { handleFail(r, () => { roomCode = code; submitRoom(); }); return; }
+    roomCode = code;
+    show('team');
+  }
+  const teamBox = $('team-buttons');
+  for (const id in TEAMS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.team = id;
+    b.style.setProperty('--team', TEAMS[id].color);
+    b.innerHTML = `<i aria-hidden="true"></i>${TEAMS[id].name}`;
+    b.onclick = () => joinTeam(id);
+    teamBox.appendChild(b);
+  }
+  async function joinTeam(team) {
+    const code = roomCode;
+    notice({ title: '광장으로 들어가고 있어요…', spin: true });
+    const r = await app.startOnline(code, team);
+    if (screen !== 'notice') return;
+    if (!r.ok) { handleFail(r, () => joinTeam(team)); return; }
+    online = true;
+    $('menu-stop').hidden = true;  // 친구들과 놀 때는 선생님이 끝내요
+    show('play');
+  }
+  // 선생님이 내보냈거나 방이 닫혔을 때
+  function kicked(why) {
+    online = false;
+    app.leaveGame();
+    notice(why === 'closed'
+      ? { title: '선생님이 방을 닫았어요', text: '첫 화면으로 돌아가요.', home: true }
+      : { title: '선생님이 방에서 내보냈어요', text: '첫 화면으로 돌아가요.', home: true });
+  }
+  const soloStart = (kind) => { online = false; $('menu-stop').hidden = false; lastMode = kind; show('play'); app.startSolo(kind); };
+  $('btn-free').onclick = () => soloStart('free');
+  $('btn-challenge').onclick = () => soloStart('challenge');
 
   // ---------- 메뉴(왼쪽 위, Esc) ----------
   function openMenu() { if (screen !== 'play') return; app.pause(); show('menu'); }
@@ -259,7 +393,7 @@ export function createScreens(app) {
   $('menu-resume').onclick = closeMenu;
   $('menu-look').onclick = () => openLook('play');
   $('menu-stop').onclick = () => { show('play'); app.resume(); app.stopGame(); };
-  $('menu-home').onclick = () => { app.leaveGame(); show('title'); };
+  $('menu-home').onclick = () => { online = false; app.leaveGame(); show('title'); };
   function applyTouch() {
     const off = save.touch === 'off';
     document.body.classList.toggle('touch-off', off);
@@ -307,11 +441,12 @@ export function createScreens(app) {
     $('badges').innerHTML = r.badges.map((b, i) =>
       `<div class="badge" style="animation-delay:${0.2 + i * 0.15}s"><span data-icon="${b.icon}"></span>${b.name}</div>`).join('');
     fillIcons($('badges'));
+    $('btn-again').hidden = online; // 친구들과 놀았으면 '첫 화면'만
     show('result');
   }
   $('btn-again').onclick = () => { show('play'); app.startSolo(lastMode); };
-  $('btn-result-home').onclick = () => { app.leaveGame(); show('title'); };
+  $('btn-result-home').onclick = () => { online = false; app.leaveGame(); show('title'); };
 
   show('title');
-  return { show, showResult, get screen() { return screen; }, save };
+  return { show, showResult, kicked, get screen() { return screen; }, get online() { return online; }, save };
 }

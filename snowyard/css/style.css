@@ -398,6 +398,7 @@ body.touch-off .joystick { display: none !important; }
   overflow: auto;
 }
 .screen[hidden] { display: none; }
+.big-btn[hidden], .menu-item[hidden], .room-banner[hidden], .spin[hidden] { display: none; }
 .card {
   width: min(680px, 100%);
   padding: 24px 28px 28px;
@@ -621,3 +622,98 @@ body.touch-off .joystick { display: none !important; }
 .menu-item [data-icon] { width: 44px; height: 44px; }
 .menu-item.main { background: var(--accent); }
 .menu-item:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+/* ---------- 친구들과 놀기 ---------- */
+.status.warn { background: #FFE3B8; animation: blink 1s ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: 0.55; } }
+
+/* 기다리기·멈춤 안내(가운데 위) */
+.room-banner {
+  position: fixed;
+  top: max(70px, calc(env(safe-area-inset-top) + 58px));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 26px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #FFF6D6;
+  box-shadow: 0 5px 0 var(--ink);
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint { margin: -8px 0 14px; font-size: 18px; font-weight: 700; color: #56627C; }
+.room-card { width: min(460px, 100%); padding-bottom: 18px; }
+.room-card h2 { margin-bottom: 14px; }
+.room-digits { display: flex; justify-content: center; gap: 12px; }
+.room-digits b {
+  width: 64px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 46px;
+}
+.room-digits b.next { border-color: var(--accent); box-shadow: 0 0 0 4px #FFD9B3; }
+.room-digits.shake { animation: shake 0.4s; }
+@keyframes shake { 25% { transform: translateX(-10px); } 50% { transform: translateX(10px); } 75% { transform: translateX(-6px); } }
+.room-msg { min-height: 28px; margin: 10px 0 8px; font-size: 20px; font-weight: 800; color: #D9342B; }
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.numpad button {
+  min-height: 66px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-size: 34px;
+  font-weight: 800;
+}
+.numpad button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.numpad .del { background: #E8EEF5; }
+.numpad .ok { background: var(--accent); font-size: 22px; }
+.numpad .ok:disabled { background: #DDE5EE; color: #8794A8; }
+
+.team-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.team-buttons button {
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  background: var(--team);
+  box-shadow: 0 7px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-size: 30px;
+  font-weight: 800;
+}
+.team-buttons button i {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.team-buttons button:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--ink); }
+
+.notice-card { width: min(560px, 100%); }
+.notice-card h2 { margin-bottom: 10px; font-size: 30px; }
+.notice-card .hint { margin: 0; font-size: 20px; }
+.spin {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border: 7px solid #DCE6F1;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

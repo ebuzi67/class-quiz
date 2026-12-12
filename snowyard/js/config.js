@@ -235,3 +235,25 @@ export const EMOTES = [
   { id: 'flake', name: '눈송이' },
 ];
 export const EMOTE_TIME = 2;
+
+// ================= 친구들과 놀기(Firebase) =================
+// 눈꽃마을(xmas)의 class-xmas 프로젝트를 같이 써요. 값은 xmas/firebase-config.js에서 옮겨 왔어요.
+// (비밀번호가 아니라 주소 같은 값이라 공개돼도 괜찮아요. 데이터는 보안 규칙이 지켜요.)
+export const FIREBASE = {
+  apiKey: 'AIzaSyAFtFA25FFmrcNniJX5P_BO6oUjYSz4mTQ',
+  authDomain: 'class-xmas.firebaseapp.com',
+  databaseURL: 'https://class-xmas-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'class-xmas',
+  appId: '1:634512778654:web:45b310b66b0968a97ee28f',
+};
+
+export const ONLINE = {
+  sdk: 'https://www.gstatic.com/firebasejs/10.14.1', // Firebase 도구(버전 고정)
+  root: 'snowyard/rooms',  // 눈마당 데이터는 여기 아래만 써요(눈꽃마을 classes는 건드리지 않아요)
+  maxPlayers: 30,          // 한 방 최대 인원
+  sendPerSec: 5,           // 내 위치는 움직일 때만, 초당 최대 5번
+  connectTimeout: 8000,    // 8초 안에 연결이 안 되면 혼자 놀기를 권해요
+  roomMaxAge: 3 * 60 * 60 * 1000, // 3시간 지난 방은 정리해요
+  smooth: 10,              // 친구 위치를 부드럽게 따라가는 빠르기
+  defaultSettings: { friendHit: false, draw: true, duration: 600 },
+};

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>펑펑 눈마당 · 선생님</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="css/teacher.css">
+  <!-- QR 그림 만드는 도구(버전 고정). 못 불러오면 주소 글자만 보여요. -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>펑펑 눈마당 <small>선생님 화면</small></h1>
+    <div id="conn" class="conn">연결하고 있어요…</div>
+  </header>
+
+  <!-- 방이 없을 때 -->
+  <main id="view-start" class="start" hidden>
+    <div class="card">
+      <h2>우리 반 방 만들기</h2>
+      <p>방을 만들면 숫자 4개와 QR이 나와요. 학생은 <b>친구들과 놀기</b>를 누르고 숫자를 넣어요.</p>
+      <button id="btn-create" class="btn big" type="button">방 만들기</button>
+      <p id="start-msg" class="msg"></p>
+      <button id="btn-clean" class="btn light" type="button">3시간 지난 방 정리하기</button>
+      <p id="clean-msg" class="small"></p>
+    </div>
+  </main>
+
+  <!-- 방이 있을 때 -->
+  <main id="view-room" class="room" hidden>
+    <section class="code-box card">
+      <p class="label">방 번호</p>
+      <div id="code" class="code">0000</div>
+      <div id="qr" class="qr"></div>
+      <p id="join-url" class="url"></p>
+    </section>
+
+    <section class="side">
+      <div class="card control">
+        <div class="state-row">
+          <span id="state" class="state lobby">기다리는 중</span>
+          <b id="time" class="time"></b>
+        </div>
+        <div id="settings" class="settings">
+          <p class="label">놀이 시간</p>
+          <div class="choice" id="dur">
+            <button type="button" data-v="300">5분</button>
+            <button type="button" data-v="600">10분</button>
+            <button type="button" data-v="900">15분</button>
+            <button type="button" data-v="1200">20분</button>
+          </div>
+          <label class="check"><input id="set-draw" type="checkbox"> 눈 그림 그리기 켜기</label>
+          <label class="check"><input id="set-hit" type="checkbox"> 친구에게 눈뭉치 맞히기 켜기</label>
+        </div>
+        <div class="buttons">
+          <button id="btn-start" class="btn big" type="button">시작하기</button>
+          <button id="btn-pause" class="btn" type="button" hidden>잠깐 멈춤</button>
+          <button id="btn-resume" class="btn big" type="button" hidden>계속하기</button>
+          <button id="btn-end" class="btn light" type="button" hidden>끝내기</button>
+        </div>
+      </div>
+
+      <div class="card people">
+        <div class="people-head">
+          <h2>들어온 학생 <b id="count">0명</b></h2>
+          <button id="btn-balance" class="btn small" type="button">모둠 고르게 나누기</button>
+        </div>
+        <div id="teams" class="teams"></div>
+      </div>
+
+      <div class="bottom">
+        <button id="btn-close" class="btn light" type="button">방 닫기</button>
+        <span class="small">방을 닫으면 학생들은 첫 화면으로 돌아가요.</span>
+      </div>
+    </section>
+  </main>
+
+  <div id="error" class="error" hidden></div>
+
+  <script type="module" src="js/teacher.js"></script>
+</body>
+</html>
