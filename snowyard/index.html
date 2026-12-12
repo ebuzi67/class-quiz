@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#CFE6F7">
+<title>펑펑 눈마당</title>
+<link rel="stylesheet" href="css/style.css">
+<!-- three.js는 버전(0.170.0)을 고정해서 불러와요. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="status" class="status">혼자 놀기</div>
+  <div id="zone-banner" class="zone-banner"></div>
+  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = 행동</p>
+
+  <!-- 화면 왼쪽 절반에 손가락을 대면 그 자리에 나타나는 조이스틱 -->
+  <div id="joystick" class="joystick" hidden><div class="knob"></div></div>
+
+  <!-- 행동 버튼(터치 기기에서만 보여요) -->
+  <button id="action" class="action-btn" type="button" aria-label="행동">
+    <span class="action-icon" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="48" height="48">
+        <g stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none">
+          <path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/>
+          <path d="M18 7l6 5 6-5M18 41l6-5 6 5M5 21l8 2-3 7M43 27l-8-2 3-7M5 27l8-2-3-7M43 21l-8 2 3 7"/>
+        </g>
+      </svg>
+    </span>
+    <span class="action-text">
+      <strong id="action-name">둘러보기</strong>
+      <small id="action-help">눈 놀이 구역으로 가 봐요</small>
+    </span>
+  </button>
+
+  <div class="rotate-notice">
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true"></div>
+      <p>태블릿을 가로로 돌려 주세요</p>
+    </div>
+  </div>
+
+  <div id="loading" class="loading">눈마당을 준비하고 있어요…</div>
+
+  <script>
+    // 파일을 더블클릭해서 열었거나, three.js를 못 불러왔을 때 안내해요.
+    (function () {
+      var box = document.getElementById('loading');
+      if (location.protocol === 'file:') {
+        box.textContent = '이 게임은 파일을 더블클릭하면 안 열려요. 로컬 서버(예: python3 -m http.server)로 열어 주세요.';
+        box.classList.add('error');
+        return;
+      }
+      setTimeout(function () {
+        if (document.getElementById('loading')) {
+          box.textContent = '3D 그림 도구(three.js)를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';
+          box.classList.add('error');
+        }
+      }, 12000);
+    })();
+    // 확대·길게 눌러 메뉴·더블탭 확대 막기
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+    document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    var lastTouchEnd = 0;
+    document.addEventListener('touchend', function (e) {
+      var now = Date.now();
+      if (now - lastTouchEnd < 350) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

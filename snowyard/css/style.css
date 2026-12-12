@@ -1,0 +1,204 @@
+/* 펑펑 눈마당 화면 꾸미기 (게임 속 색은 js/config.js) */
+:root {
+  --sky: #CFE6F7;
+  --snow: #F7FAFC;
+  --accent: #FF9A3C;
+  --ink: #283655;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  /* 스크롤·확대·길게 눌러 선택 막기 */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game, #game canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* 오른쪽 위 상태 표시 */
+.status {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  padding: 6px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--snow);
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* 구역에 들어가면 왼쪽 위에 이름 */
+.zone-banner {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  transform: translateY(-12px);
+  padding: 10px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  text-shadow: 0 2px 0 rgba(40, 54, 85, 0.35);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.zone-banner.show { opacity: 1; transform: translateY(0); }
+
+/* 노트북용 키 도움말(터치 기기에서는 숨김) */
+.key-help {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(247, 250, 252, 0.85);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+body.touch .key-help { display: none; }
+
+/* 가상 조이스틱 */
+.joystick {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgba(40, 54, 85, 0.55);
+  border-radius: 50%;
+  background: rgba(247, 250, 252, 0.35);
+  pointer-events: none;
+  z-index: 5;
+}
+.joystick[hidden] { display: none; }
+.joystick .knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+}
+
+/* 행동 버튼: 아래 가운데, 터치 기기에서만 */
+.action-btn {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: 260px;
+  height: 90px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 4px solid var(--ink);
+  border-radius: 24px;
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+  font: inherit;
+  text-align: left;
+  touch-action: none;
+  z-index: 6;
+}
+body.touch .action-btn { display: flex; }
+.action-btn.pressed {
+  background: #D9711A;
+  color: #fff;
+  box-shadow: 0 2px 0 var(--ink);
+  transform: translate(-50%, 4px);
+}
+.action-icon {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--snow);
+  border: 3px solid var(--ink);
+  color: var(--ink);
+}
+.action-icon svg { width: 36px; height: 36px; }
+.action-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.action-text strong { font-size: 28px; font-weight: 800; }
+.action-text small { font-size: 13px; font-weight: 600; opacity: 0.85; white-space: nowrap; }
+
+/* 세로로 든 태블릿 안내 */
+.rotate-notice {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: var(--sky);
+  z-index: 20;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-notice { display: grid; }
+}
+.rotate-card {
+  text-align: center;
+  padding: 28px 32px;
+  border: 4px solid var(--ink);
+  border-radius: 24px;
+  background: var(--snow);
+  font-size: 24px;
+  font-weight: 800;
+}
+.rotate-card p { margin: 18px 0 0; }
+.rotate-icon {
+  width: 60px;
+  height: 96px;
+  margin: 0 auto;
+  border: 5px solid var(--ink);
+  border-radius: 12px;
+  animation: turn 2s ease-in-out infinite;
+}
+@keyframes turn {
+  0%, 25% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+
+/* 불러오는 중·오류 안내 */
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--sky);
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  z-index: 30;
+}
+.loading.error { color: #B3261E; }
