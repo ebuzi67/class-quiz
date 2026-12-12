@@ -1,0 +1,245 @@
+/* =========================================================
+   screens.js : 게임 밖 화면들
+   시작 화면 → 모드 고르기 → 섬 지도 → (게임) → 결과
+   게임 중에는 멈춤 화면. 섬 지도에는 톱니바퀴 설정.
+   - 메뉴는 손가락으로 누르거나, 방향키로 고르고 엔터로 눌러요.
+   - 시작 화면 제목을 5번 연속 누르면 모든 스테이지가 열려요(선생님용).
+   ========================================================= */
+var ICONS = {
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1.5c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-13C4.7 22 4 21.3 4 20.5v-9c0-.8.7-1.5 1.5-1.5zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg>'
+};
+
+var Screens = {
+  current: null,      // 지금 방향키로 고를 수 있는 화면의 id
+  back: null,         // 설정을 닫으면 돌아갈 화면
+  titleTaps: 0,
+  titleTapTime: 0,
+
+  el: function (id) { return document.getElementById(id); },
+
+  init: function () {
+    var self = this;
+    // data-act 가 붙은 버튼을 누르면 act 이름으로 처리해요.
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!btn || btn.disabled) return;
+      Sound.play('button');
+      self.action(btn.getAttribute('data-act'), btn);
+    });
+
+    // 선생님용: 제목을 5번 연속 누르기
+    this.el('title-text').addEventListener('click', function () {
+      var now = Date.now();
+      self.titleTaps = (now - self.titleTapTime < 1500) ? self.titleTaps + 1 : 1;
+      self.titleTapTime = now;
+      if (self.titleTaps >= 5) {
+        self.titleTaps = 0;
+        SaveData.setUnlockAll(true);
+        Sound.play('bigstar');
+        self.toast('선생님 모드: 모든 스테이지가 열렸어요!');
+      }
+    });
+
+    // 방향키로 고르기, 엔터로 누르기, Esc로 닫기
+    window.addEventListener('keydown', function (e) { self.onKey(e); });
+
+    // 시작 화면의 콩이 그림
+    var c = this.el('title-kongi');
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(Sprites.images.kongiIdle, 0, 0);
+  },
+
+  // 큰 화면 하나만 보여 주기 (null이면 모두 숨김 = 게임 중)
+  show: function (id) {
+    var all = ['screen-title', 'screen-mode', 'screen-map', 'settings', 'screen-result', 'screen-pause'];
+    for (var i = 0; i < all.length; i++) this.el(all[i]).classList.toggle('hidden', all[i] !== id);
+    this.current = id;
+    document.body.classList.toggle('in-menu', !!id);
+    if (id === 'screen-map') this.buildMap();
+    if (id === 'settings' || id === 'screen-pause') this.refreshSound();
+    if (id) this.focusFirst();
+  },
+
+  focusFirst: function () {
+    var box = this.el(this.current);
+    if (!box) return;
+    var first = box.querySelector('[data-first]:not([disabled])') || this.buttons()[0];
+    if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 30);
+  },
+
+  buttons: function () {
+    var box = this.el(this.current);
+    if (!box) return [];
+    var list = box.querySelectorAll('button:not([disabled])');
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].offsetParent !== null) out.push(list[i]);
+    }
+    return out;
+  },
+
+  // 방향키: 그 방향에 있는 가장 가까운 버튼으로
+  onKey: function (e) {
+    if (!this.current) return;
+    var k = e.key;
+    if (k === 'Escape' || k === 'Esc') {
+      if (this.current === 'settings') { e.preventDefault(); this.closeSettings(); }
+      else if (this.current === 'screen-pause') { e.preventDefault(); Game.resume(); }
+      return;
+    }
+    var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    var d = dirs[k];
+    if (!d) return;
+    e.preventDefault();
+    var list = this.buttons();
+    if (!list.length) return;
+    var cur = document.activeElement;
+    if (list.indexOf(cur) < 0) { list[0].focus(); return; }
+    var r = cur.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === cur) continue;
+      var b = list[i].getBoundingClientRect();
+      var dx = b.left + b.width / 2 - cx, dy = b.top + b.height / 2 - cy;
+      var along = dx * d[0] + dy * d[1];          // 가고 싶은 방향으로 얼마나
+      if (along <= 4) continue;
+      var side = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); // 옆으로 벗어난 정도
+      var score = along + side * 2;
+      if (score < bestScore) { bestScore = score; best = list[i]; }
+    }
+    if (!best) {
+      // 그 방향에 없으면 순서대로 다음/이전
+      var idx = list.indexOf(cur) + (d[0] + d[1] > 0 ? 1 : -1);
+      best = list[(idx + list.length) % list.length];
+    }
+    best.focus();
+    Sound.play('button');
+  },
+
+  toast: function (text) {
+    var t = this.el('toast');
+    t.textContent = text;
+    t.classList.remove('hidden');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2600);
+  },
+
+  // ---------- 버튼마다 할 일 ----------
+  action: function (act, btn) {
+    if (act === 'start') {
+      this.show(SaveData.data.mode ? 'screen-map' : 'screen-mode');
+    } else if (act === 'mode-sprout' || act === 'mode-challenge') {
+      SaveData.setMode(act === 'mode-sprout' ? 'sprout' : 'challenge');
+      this.show('screen-map');
+    } else if (act === 'stage') {
+      Game.start(parseInt(btn.getAttribute('data-index'), 10));
+    } else if (act === 'settings') {
+      this.back = 'screen-map';
+      this.show('settings');
+    } else if (act === 'close-settings') {
+      this.closeSettings();
+    } else if (act === 'change-mode') {
+      this.show('screen-mode');
+    } else if (act === 'sound') {
+      SaveData.setSound(!SaveData.data.sound);
+      Sound.unlock();
+      Sound.play('button');
+      this.refreshSound();
+    } else if (act === 'relock') {
+      SaveData.setUnlockAll(false);
+      this.refreshSound();
+      this.toast('다시 잠갔어요. 깬 스테이지까지만 열려요.');
+    } else if (act === 'title') {
+      this.show('screen-title');
+    } else if (act === 'resume') {
+      Game.resume();
+    } else if (act === 'retry') {
+      Game.retry();
+    } else if (act === 'to-map') {
+      Game.toMap();
+    } else if (act === 'next') {
+      Game.next();
+    }
+  },
+
+  closeSettings: function () {
+    this.show(this.back || 'screen-map');
+  },
+
+  // 소리 버튼 글자, 다시 잠그기 버튼
+  refreshSound: function () {
+    var on = SaveData.data.sound;
+    var btns = document.querySelectorAll('[data-act="sound"]');
+    for (var i = 0; i < btns.length; i++) btns[i].textContent = on ? '소리: 켜짐' : '소리: 꺼짐';
+    var relock = this.el('btn-relock');
+    if (relock) relock.classList.toggle('hidden', !SaveData.data.unlockAll);
+    var modeName = this.el('settings-mode');
+    if (modeName) modeName.textContent = SaveData.data.mode ? CONFIG.MODES[SaveData.data.mode].name : '';
+  },
+
+  // ---------- 섬 지도 ----------
+  buildMap: function () {
+    var mode = SaveData.data.mode || 'sprout';
+    this.el('map-mode').textContent = CONFIG.MODES[mode].name;
+    var wrap = this.el('map-islands');
+    var html = '';
+    for (var isl = 0; isl < ISLANDS.length; isl++) {
+      html += '<div class="island island-' + ISLANDS[isl].theme + '">';
+      html += '<div class="island-name">' + (isl + 1) + '. ' + ISLANDS[isl].name + '</div><div class="island-stages">';
+      for (var s = 0; s < 3; s++) {
+        var index = isl * 3 + s;
+        var lv = LEVELS[index];
+        var id = (isl + 1) + '-' + (s + 1);
+        if (!lv) {
+          // 아직 없는 스테이지
+          var prevDone = index > 0 && LEVELS[index - 1] && SaveData.data.cleared[LEVELS[index - 1].id];
+          html += '<button class="stage locked" disabled><span class="stage-id">' + id + '</span>' +
+                  '<span class="stage-sub">' + (prevDone ? '곧 만나요' : ICONS.lock) + '</span></button>';
+          continue;
+        }
+        var open = SaveData.isOpen(index);
+        var best = SaveData.data.best[lv.id] || 0;
+        if (open) {
+          var stars = '';
+          for (var k = 0; k < 3; k++) stars += '<i class="' + (k < best ? 'on' : 'off') + '">★</i>';
+          html += '<button class="stage' + (SaveData.data.cleared[lv.id] ? ' done' : '') + '" data-act="stage" data-index="' + index + '"' +
+                  ' aria-label="' + id + ' ' + lv.name + ', 별 ' + best + '개">' +
+                  '<span class="stage-id">' + id + '</span><span class="stage-name">' + lv.name + '</span>' +
+                  '<span class="stage-stars">' + stars + '</span></button>';
+        } else {
+          html += '<button class="stage locked" disabled aria-label="' + id + ' 잠김">' +
+                  '<span class="stage-id">' + id + '</span><span class="stage-sub">' + ICONS.lock + '</span></button>';
+        }
+      }
+      html += '</div></div>';
+    }
+    wrap.innerHTML = html;
+    // 처음 고를 칸: 아직 안 깬 열린 스테이지 중 첫 번째
+    var firstBtn = null;
+    var all = wrap.querySelectorAll('button[data-act="stage"]');
+    for (var i = 0; i < all.length; i++) {
+      var lvl = LEVELS[parseInt(all[i].getAttribute('data-index'), 10)];
+      if (!SaveData.data.cleared[lvl.id]) { firstBtn = all[i]; break; }
+    }
+    if (!firstBtn && all.length) firstBtn = all[0];
+    if (firstBtn) firstBtn.setAttribute('data-first', '');
+  },
+
+  // ---------- 결과 화면 ----------
+  showResult: function (info) {
+    this.el('result-count').textContent = info.collected;
+    this.el('result-total').textContent = info.total;
+    var stars = '';
+    for (var k = 0; k < 3; k++) stars += '<i class="' + (k < info.rating ? 'on' : 'off') + '">★</i>';
+    this.el('result-stars').innerHTML = stars;
+    this.el('result-big').textContent = '숨은 큰 별 ' + info.big + '개';
+    this.el('result-celebrate').classList.toggle('hidden', !info.allDone);
+    var next = this.el('btn-next');
+    next.classList.toggle('hidden', !info.hasNext);
+    next.toggleAttribute('data-first', info.hasNext);
+    this.el('btn-retry').toggleAttribute('data-first', !info.hasNext);
+    this.show('screen-result');
+  }
+};
