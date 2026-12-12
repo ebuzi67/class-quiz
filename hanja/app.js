@@ -118,13 +118,29 @@ function toggleReview() {
   if (review) {
     review = null; makeDeck(); stayOn(was);
     toast("복습을 끝냈어요. 모든 카드를 보여 줘요.");
+    flipped = false; draw();
   } else {
-    const chars = D.filter(x => marks[x.char] === "notyet").map(x => x.char);
-    if (!chars.length) return;
-    review = new Set(chars); makeDeck(); pos = 0;
-    toast(`아직이에요 카드 ${chars.length}장을 복습해요.`);
+    startReview(D.filter(x => marks[x.char] === "notyet").map(x => x.char));
   }
-  flipped = false; draw();
+}
+// 정해 준 글자들만 복습 (퀴즈에서 틀린 카드 복습할 때도 써요)
+function startReview(chars) {
+  chars = chars.filter(c => D.some(d => d.char === c));
+  if (!chars.length) return;
+  review = new Set(chars); makeDeck(); pos = 0; flipped = false;
+  toast(`카드 ${chars.length}장을 복습해요.`);
+  draw();
+}
+
+// 화면 바꾸기: "card"(카드로 익히기) / "quiz"(퀴즈 풀기)
+function showView(v) {
+  document.body.dataset.view = v;
+  $("cardView").hidden = v !== "card";
+  $("quizView").hidden = v !== "quiz";
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
+  if (v === "quiz" && window.Hanja.openQuiz) window.Hanja.openQuiz();
+  if (v === "card") draw();
+  scrollTo({ top: 0 });
 }
 
 let toastTimer = 0;
@@ -151,6 +167,7 @@ if (!D.length) {
   $("mNot").addEventListener("click", () => mark("notyet"));
   $("review").addEventListener("click", toggleReview);
   $("shuffle").addEventListener("click", toggleShuffle);
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
   document.querySelectorAll(".ft").forEach(b => b.addEventListener("click", () => {
     filter = b.dataset.f;
     document.querySelectorAll(".ft").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -168,6 +185,7 @@ if (!D.length) {
   document.addEventListener("keydown", e => {
     const t = e.target.closest ? e.target : null;
     if (t && t.closest("input,textarea")) return;
+    if (document.body.dataset.view === "quiz") return; // 퀴즈 화면에서는 quiz.js가 처리
     if (e.key === "ArrowLeft") go(pos - 1);
     if (e.key === "ArrowRight") go(pos + 1);
     if (e.key === " " && !(t && t.closest("button,.card"))) { e.preventDefault(); flip(); }
@@ -183,4 +201,13 @@ if (!D.length) {
   });
   draw();
 }
+
+// quiz.js가 함께 쓰는 것들
+window.Hanja = {
+  D, marks, save, svg, esc, hunEum, toast, TYPE_NAME,
+  refresh: draw,                                   // 위쪽 진행 막대 등 다시 그리기
+  reviewCards(chars) { showView("card"); startReview(chars); },
+  showView,
+};
+document.body.dataset.view = "card";
 }

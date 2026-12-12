@@ -21,7 +21,12 @@
  </div>
 </header>
 
-<main>
+<nav class="tabs" role="group" aria-label="화면">
+ <button class="tab" data-view="card" aria-pressed="true">카드로 익히기</button>
+ <button class="tab" data-view="quiz" aria-pressed="false">퀴즈 풀기</button>
+</nav>
+
+<main id="cardView">
  <section class="stage" aria-label="한자 카드">
   <div class="card" id="card" tabindex="0" role="button" aria-label="카드 뒤집기">
    <div class="inner">
@@ -57,8 +62,11 @@
  </section>
 </main>
 
+<main id="quizView" class="quiz" hidden></main>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data/hanja-8.js"></script>
 <script src="app.js"></script>
+<script src="quiz.js"></script>
 </body>
 </html>
