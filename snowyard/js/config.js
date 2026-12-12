@@ -2,10 +2,15 @@
 
 export const COLORS = {
   sky: '#CFE6F7',      // 하늘
-  snow: '#F7FAFC',     // 눈 바닥
+  snow: '#F7FAFC',     // 눈(나무·울타리 위 소복한 눈)
+  ground: '#E4ECF4',   // 광장 바닥 눈(옅은 하늘빛 회색, 동글이와 구분되게)
+  sparkle: '#FFFFFF',  // 바닥 반짝이 점
+  body: '#FFFDF6',     // 동글이 몸·눈덩이(바닥보다 밝은 크림빛 흰색)
+  outline: '#283655',  // 동글이·눈덩이 테두리
+  shadowOpacity: 0.22, // 발밑 동그란 그림자 진하기
   accent: '#FF9A3C',   // 강조 귤색
   ink: '#283655',      // 글자·테두리 남색
-  snowFar: '#E6EEF5',  // 광장 바깥 눈밭
+  snowFar: '#D8E2EC',  // 광장 바깥 눈밭
   ice: '#A8DDF5',      // 얼음 시계탑
   iceRoof: '#5FA8D8',  // 시계탑 지붕
   treeLeaf: '#3E7D63', // 나뭇잎
@@ -42,11 +47,12 @@ export const WORLD = {
 };
 
 // 놀이 구역 4곳. 북쪽(화면 위)은 z가 작은 쪽(-z)이에요.
+// sign: 팻말 자리(구역 가운데에서 얼마나 떨어졌는지). 없으면 구역 북쪽 끝.
 export const ZONES = [
-  { id: 'snowman', name: '눈사람 언덕',   dir: '북쪽', x: 0,   z: -22, r: 9, tint: '#DCEBFA' },
-  { id: 'igloo',   name: '이글루 마당',   dir: '동쪽', x: 22,  z: 0,   r: 9, tint: '#D5EFF1' },
-  { id: 'target',  name: '눈뭉치 과녁장', dir: '남쪽', x: 0,   z: 22,  r: 9, tint: '#FBE3D2' },
-  { id: 'drawing', name: '그림 눈밭',     dir: '서쪽', x: -22, z: 0,   r: 9, tint: '#E9DFF8' },
+  { id: 'snowman', name: '눈사람 언덕',   dir: '북쪽', x: 0,   z: -22, r: 9, tint: '#C9DEF7' },
+  { id: 'igloo',   name: '이글루 마당',   dir: '동쪽', x: 22,  z: 0,   r: 9, tint: '#C4EAE6' },
+  { id: 'target',  name: '눈뭉치 과녁장', dir: '남쪽', x: 0,   z: 22,  r: 9, tint: '#F9D6BC', sign: { x: -7, z: -3 } },
+  { id: 'drawing', name: '그림 눈밭',     dir: '서쪽', x: -22, z: 0,   r: 9, tint: '#DCCFF5' },
 ];
 
 export const PLAYER = {
@@ -58,10 +64,12 @@ export const PLAYER = {
 };
 
 export const CAMERA = {
-  distance: 10,  // 동글이와 카메라 거리(m)
-  angle: 45,     // 내려다보는 각도(도)
+  distance: 8,   // 동글이와 카메라 거리(m)
+  angle: 37,     // 동글이를 내려다보는 각도(도). 낮을수록 옆에서 보는 느낌
+  lookAhead: 2,  // 동글이보다 이만큼 앞(북쪽)을 바라봐요(m). 앞이 넓게 보이고 하늘이 살짝 보여요
+  lookHeight: 1, // 바라보는 높이(m)
   follow: 6,     // 따라가는 부드러움(클수록 빨리 따라감)
-  fov: 50,
+  fov: 55,
 };
 
 export const INPUT = {
@@ -86,6 +94,13 @@ export const ACTIONS = {
   roll:    { icon: 'snowball',  name: '눈 굴리기',        help: '누른 채 걸으면 커져요' },
   pushing: { icon: 'pushing',   name: '눈 굴리는 중',     help: '클수록 무거워요' },
   stack:   { icon: 'snowman',   name: '눈사람에 올리기',  help: '손을 떼면 올라가요' },
+  brickMake:  { icon: 'brick',   name: '벽돌 만들기',  help: '1초 꾹 눌러요' },
+  brickPlace: { icon: 'igloo',   name: '벽돌 쌓기',    help: '흐린 자리에 붙어요' },
+  brickGo:    { icon: 'igloo',   name: '벽돌 쌓기',    help: '내 모둠 터로 가요' },
+  iglooDone:  { icon: 'igloo',   name: '이글루 완성!', help: '불이 켜졌어요' },
+  throw:      { icon: 'throw',   name: '던지기',       help: '남은 눈뭉치 {n}' },
+  drawOn:     { icon: 'pencil',  name: '그리기 켜기',  help: '걸으면 선이 생겨요' },
+  drawOff:    { icon: 'pencil',  name: '그리기 끄기',  help: '누르면 멈춰요' },
 };
 
 // 눈덩이
@@ -104,7 +119,7 @@ export const SNOWBALL = {
   gap: 0.05,            // 동글이와 눈덩이 사이 틈(m)
   rollOffTime: 0.7,     // 눈사람에서 굴러 내려오는 시간(초)
   maxBalls: 30,         // 광장에 남는 눈덩이 수(넘으면 오래된 것부터 녹아요)
-  noSnowZones: ['igloo'], // 여기서는 새 눈덩이가 안 생겨요
+  noSnowZones: ['igloo', 'target', 'drawing'], // 여기서는 행동 버튼이 다른 일을 해서 눈덩이를 안 굴려요
 };
 
 // 반짝이는 '새 눈 자리' 8곳: 위에서 굴리면 두 배로 커져요.
@@ -130,4 +145,57 @@ export const SNOWMAN = {
     lemon:      { x: 2.25,  z: -20 },
     sprout:     { x: 6.75,  z: -20 },
   },
+};
+
+// 이글루 마당(동쪽): 모둠 터 4개
+export const IGLOO = {
+  plotRadius: 2,          // 터 반지름(지름 4m)
+  nearRange: 1.5,         // 터 가장자리에서 이만큼 안이면 벽돌을 붙여요(m)
+  makeTime: 1,            // 벽돌 하나 만드는 시간(초, 꾹 누르기)
+  carryMax: 3,            // 한 번에 들 수 있는 벽돌
+  layers: [12, 10, 8, 6, 4], // 층마다 벽돌 수(모두 40개)
+  domeRadius: 1.8,        // 다 지은 이글루 반지름(m)
+  windowLayer: 2,         // 창문이 있는 층(0부터 셈: 2 = 3층)
+  plots: {
+    strawberry: { x: 17.5, z: -2.5 },
+    sea:        { x: 26.5, z: -2.5 },
+    lemon:      { x: 17.5, z: 5 },
+    sprout:     { x: 26.5, z: 5 },
+  },
+};
+
+// 눈뭉치 과녁장(남쪽)
+export const THROW = {
+  speed: 14,           // 던지는 빠르기(초당 m)
+  upAngle: 30,         // 위로 던지는 각도(도)
+  gravity: 9.8,        // 중력(초당 m/s)
+  handHeight: 1.2,     // 손 높이(m)
+  maxAmmo: 5,          // 최대 눈뭉치
+  reload: 2,           // 하나 다시 생기는 시간(초)
+  ballRadius: 0.14,
+  friendHit: false,    // 친구 맞히기: false면 친구 몸을 그냥 통과
+  snowHatTime: 3,      // 맞은 친구 머리 위 눈 모자(초)
+  wall: { z: 14.5, x: 0, width: 8, height: 3 },   // 나무 벽(구역 북쪽, 남쪽을 바라봄)
+  targets: [           // 둥근 과녁 6개(벽 위 x, 높이 y)
+    { x: -2.6, y: 1.1 }, { x: 0, y: 1.1 }, { x: 2.6, y: 1.1 },
+    { x: -2.6, y: 2.3 }, { x: 0, y: 2.3 }, { x: 2.6, y: 2.3 },
+  ],
+  targetRadius: 0.55,  // 과녁 반지름(바깥 = 1점)
+  bullRadius: 0.22,    // 가운데 반지름(3점)
+  targetPoints: { bull: 3, outer: 1 },
+  bells: [{ x: -5.2, y: 3.5 }, { x: 5.2, y: 3.5 }], // 흔들리는 종 2개(5점)
+  bellRadius: 0.4,
+  bellPoints: 5,
+};
+
+// 그림 눈밭(서쪽)
+export const DRAW = {
+  widths: { thin: 0.25, thick: 0.6 }, // 가는 선·굵은 선 너비(m)
+  step: 0.1,            // 이만큼 걸을 때마다 점 하나(m)
+  maxPoints: 200,       // 선 하나 최대 점 수(넘으면 새 선으로 이어져요)
+  maxLinesPerPlayer: 30,// 한 사람 최대 선 수(넘으면 오래된 것부터 지워요)
+  keepTime: 180,        // 이만큼 지나면(초)
+  fadeTime: 60,         // 이 시간 동안 서서히 사라져요(초)
+  color: '#283655',
+  opacity: 0.55,
 };

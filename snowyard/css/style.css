@@ -44,18 +44,22 @@ html, body {
   gap: 6px;
   pointer-events: none;
 }
-.team-height {
-  padding: 4px 12px 4px 10px;
+.score {
+  min-width: 150px;
+  padding: 6px 12px 8px;
   border: 2px solid var(--ink);
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--snow);
   font-size: 15px;
   font-weight: 800;
+}
+.score-team {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-bottom: 2px;
 }
-.team-height::before {
+.score-team::before {
   content: "";
   width: 12px;
   height: 12px;
@@ -63,6 +67,13 @@ html, body {
   border: 2px solid var(--ink);
   background: var(--team, #F2545B);
 }
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+}
+.score-row span { font-weight: 600; opacity: 0.8; }
 .status {
   padding: 6px 14px;
   border: 2px solid var(--ink);
@@ -239,3 +250,51 @@ body.touch .action-btn { display: flex; }
   z-index: 30;
 }
 .loading.error { color: #B3261E; }
+
+/* 벽돌 만드는 중: 차오르는 원 */
+.charge {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: conic-gradient(var(--accent) var(--p, 0deg), rgba(247, 250, 252, 0.9) 0);
+  pointer-events: none;
+  z-index: 4;
+}
+.charge[hidden] { display: none; }
+
+/* 선 굵기 버튼: 행동 버튼 오른쪽 */
+.width-btn {
+  position: fixed;
+  left: calc(50% + 145px);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 96px;
+  height: 90px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  background: var(--snow);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  touch-action: none;
+  z-index: 6;
+}
+body.touch .width-btn.show { display: flex; }
+.width-btn.pressed { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.width-line {
+  width: 52px;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--ink);
+}
+.width-btn[data-width="thick"] .width-line { height: 16px; }

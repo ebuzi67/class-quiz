@@ -51,9 +51,40 @@ function addGround(scene) {
   far.position.y = -0.05;
   scene.add(far);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD.radius, 64), lambert(COLORS.snow));
+  // 바닥: 옅은 하늘빛 회색 눈 + 반짝이 점과 눈 결무늬(평평해 보이지 않게)
+  const tex = new THREE.CanvasTexture(groundCanvas());
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 10);
+  tex.anisotropy = 4;
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD.radius, 64),
+    lambert('#FFFFFF', { map: tex, flatShading: false }));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
+}
+
+function groundCanvas() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const rand = seeded(5);
+  g.fillStyle = COLORS.ground;
+  g.fillRect(0, 0, 256, 256);
+  // 옅은 눈 결(바람 자국)
+  g.strokeStyle = 'rgba(160, 182, 206, 0.18)';
+  g.lineWidth = 2;
+  g.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const x = rand() * 256, y = rand() * 256, w = 30 + rand() * 50;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 6, x + w, y); g.stroke();
+  }
+  // 반짝이 점
+  g.fillStyle = COLORS.sparkle;
+  for (let i = 0; i < 60; i++) {
+    const r = rand() < 0.2 ? 2.2 : 1.3;
+    g.beginPath(); g.arc(rand() * 256, rand() * 256, r, 0, Math.PI * 2); g.fill();
+  }
+  return c;
 }
 
 function addZones(scene) {
@@ -73,7 +104,8 @@ function addZones(scene) {
 
     // 나무 팻말: 구역 북쪽 끝에, 카메라(남쪽) 쪽을 바라보게
     const sign = makeSign(zone.name);
-    sign.position.set(zone.x, 0, zone.z - zone.r + 2.5);
+    const off = zone.sign || { x: 0, z: -zone.r + 2.5 };
+    sign.position.set(zone.x + off.x, 0, zone.z + off.z);
     scene.add(sign);
   }
 }

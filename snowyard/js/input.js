@@ -1,11 +1,13 @@
 // 키보드와 터치를 합쳐서 '조작 상태' 하나로 만들어요.
-// 게임은 getState()가 주는 { moveX, moveZ, action }만 봐요.
+// 게임은 getState()가 주는 { moveX, moveZ, action, actionDown, alt }만 봐요.
 //   moveX: -1(왼쪽·서쪽) ~ 1(오른쪽·동쪽)
 //   moveZ: -1(위쪽·북쪽) ~ 1(아래쪽·남쪽)
 //   action: 행동 버튼(스페이스)을 누르고 있으면 true
+//   actionDown: 행동 버튼을 막 누른 순간 한 번만 true
+//   alt: 선 굵기 버튼(B)을 누른 순간 한 번만 true
 import { INPUT } from './config.js';
 
-export function createInput({ joystickEl, actionEl }) {
+export function createInput({ joystickEl, actionEl, altEl }) {
   const keys = new Set();
   const knobEl = joystickEl.querySelector('.knob');
   const R = INPUT.joystickRadius;
@@ -15,7 +17,8 @@ export function createInput({ joystickEl, actionEl }) {
   // 행동 버튼: 누르고 있는 손가락
   const actionPointers = new Set();
 
-  const state = { moveX: 0, moveZ: 0, action: false };
+  const state = { moveX: 0, moveZ: 0, action: false, actionDown: false, alt: false };
+  let altPresses = 0;
 
   // ---------- 키보드 ----------
   const KEY_MAP = {
@@ -24,11 +27,13 @@ export function createInput({ joystickEl, actionEl }) {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
     Space: 'action',
+    KeyB: 'alt',
   };
   addEventListener('keydown', (e) => {
     const k = KEY_MAP[e.code];
     if (!k) return;
     e.preventDefault();
+    if (k === 'alt') { if (!e.repeat) altPresses++; return; }
     keys.add(k);
   });
   addEventListener('keyup', (e) => {
@@ -55,6 +60,7 @@ export function createInput({ joystickEl, actionEl }) {
     if (!isTouch(e)) return;
     markTouchDevice();
     if (actionEl.contains(e.target)) return; // 행동 버튼은 따로 처리
+    if (altEl && altEl.contains(e.target)) return;
     if (stick.id !== null) return;           // 조이스틱은 손가락 하나만
     if (e.clientX > innerWidth / 2) return;  // 왼쪽 절반만
     e.preventDefault();
@@ -103,6 +109,19 @@ export function createInput({ joystickEl, actionEl }) {
   actionEl.addEventListener('pointercancel', endAction);
   actionEl.addEventListener('lostpointercapture', endAction);
 
+  // 선 굵기 버튼
+  if (altEl) {
+    altEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      altPresses++;
+      altEl.classList.add('pressed');
+    });
+    const up = () => altEl.classList.remove('pressed');
+    altEl.addEventListener('pointerup', up);
+    altEl.addEventListener('pointercancel', up);
+    altEl.addEventListener('pointerleave', up);
+  }
+
   function releaseAll() {
     stick.id = null;
     joystickEl.hidden = true;
@@ -130,7 +149,11 @@ export function createInput({ joystickEl, actionEl }) {
 
     state.moveX = x;
     state.moveZ = z;
-    state.action = keys.has('action') || actionPointers.size > 0;
+    const action = keys.has('action') || actionPointers.size > 0;
+    state.actionDown = action && !state.action;
+    state.action = action;
+    state.alt = altPresses > 0;
+    altPresses = 0;
     return state;
   }
 

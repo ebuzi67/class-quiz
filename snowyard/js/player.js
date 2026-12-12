@@ -2,7 +2,8 @@
 // - 놀이 데이터(createPlayerData, stepPlayer): 평범한 자바스크립트 값만 다뤄요.
 // - 그림(createPlayerView, drawPlayer): 데이터를 보고 three.js로 그리기만 해요.
 import * as THREE from 'three';
-import { PLAYER, WORLD, TEAMS, DEFAULTS, COLORS } from './config.js';
+import { PLAYER, WORLD, TEAMS, DEFAULTS, COLORS, THROW } from './config.js';
+import { lambert, addOutline, makeShadow } from './look.js';
 
 // ---------- 놀이 데이터 ----------
 export function createPlayerData(id, options = {}) {
@@ -19,6 +20,14 @@ export function createPlayerData(id, options = {}) {
     walkTime: 0,            // 걸은 시간(통통 튀는 박자)
     prevX: options.x ?? 0,  // 앞 계산 때 위치(부드럽게 그리기용)
     prevZ: options.z ?? 6,
+    bricks: 0,              // 등에 진 눈벽돌 수(0~3)
+    brickCharge: 0,         // 벽돌 만드는 중(0~1)
+    ammo: THROW.maxAmmo,    // 남은 눈뭉치
+    ammoTimer: 0,           // 다음 눈뭉치까지(초)
+    snowHat: 0,             // 눈뭉치에 맞아 생긴 눈 모자 남은 시간(초)
+    drawing: false,         // 그리기 켜짐
+    drawWidth: 'thin',      // 선 굵기 'thin' / 'thick'
+    lineId: null,           // 지금 그리는 선
   };
 }
 
@@ -74,19 +83,18 @@ export function keepInside(p) {
 }
 
 // ---------- 그림 ----------
-function lambert(color, extra = {}) {
-  return new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
-}
+const brickGeo = new THREE.BoxGeometry(0.42, 0.22, 0.3);
 
 export function createPlayerView(data) {
   const root = new THREE.Group();   // 바닥 위치·방향
   const body = new THREE.Group();   // 통통 튀는 부분
   root.add(body);
 
-  // 흰 공 몸
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 14), lambert('#FFFFFF'));
+  // 흰 공 몸(바닥보다 밝은 크림빛 흰색 + 남색 테두리)
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 14), lambert(COLORS.body));
   ball.position.y = 0.6;
   body.add(ball);
+  addOutline(ball, 1.07);
 
   // 까만 점 눈 두 개(앞쪽이 +z)
   const eyeGeo = new THREE.SphereGeometry(0.07, 10, 8);
@@ -114,6 +122,7 @@ export function createPlayerView(data) {
     new THREE.SphereGeometry(0.5, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), hatMat);
   hat.position.y = 0.98;
   body.add(hat);
+  addOutline(hat, 1.08);
   const brim = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.08, 8, 24), lambert('#FFFFFF'));
   brim.rotation.x = Math.PI / 2;
   brim.position.y = 0.98;
@@ -122,15 +131,31 @@ export function createPlayerView(data) {
   pompom.position.y = 1.52;
   body.add(pompom);
 
-  // 발밑 동그란 그림자(진짜 그림자 대신 가벼운 원)
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.55, 20),
-    new THREE.MeshBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.12, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.03;
+  // 등에 진 눈벽돌(최대 3개)
+  const brickMat = lambert(COLORS.body);
+  const bricks = [];
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Mesh(brickGeo, brickMat);
+    b.position.set(0, 0.45 + i * 0.24, -0.72);
+    b.rotation.y = (i - 1) * 0.12;
+    addOutline(b, 1.1);
+    b.visible = false;
+    body.add(b);
+    bricks.push(b);
+  }
+
+  // 눈뭉치에 맞으면 머리에 얹히는 눈 모자
+  const snowCap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lambert(COLORS.snow));
+  snowCap.position.y = 1.45;
+  snowCap.scale.y = 0.6;
+  snowCap.visible = false;
+  body.add(snowCap);
+
+  // 발밑 동그란 그림자(진짜 그림자 대신 바닥에 붙인 원)
+  const shadow = makeShadow(0.62);
   root.add(shadow);
 
-  return { root, body, shadow, scarfMat, hatMat, team: data.team, hatColor: data.hatColor };
+  return { root, body, shadow, bricks, snowCap, scarfMat, hatMat, team: data.team, hatColor: data.hatColor };
 }
 
 // alpha: 앞 계산과 이번 계산 사이 어디쯤인지(0~1). 화면이 빨라도 부드럽게 보여요.
@@ -147,7 +172,9 @@ export function drawPlayer(view, data, alpha) {
   view.body.position.y = bounce;
   const squash = data.moving ? 1 - bounce * 0.25 : 1;
   view.body.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
-  view.shadow.scale.setScalar(1 - bounce * 0.8);
+  view.shadow.scale.setScalar(0.62 * (1 - bounce * 0.8));
+  view.bricks.forEach((b, i) => { b.visible = i < data.bricks; });
+  view.snowCap.visible = data.snowHat > 0;
 
   // 모둠·모자 색이 바뀌면 다시 칠하기
   if (view.team !== data.team) {

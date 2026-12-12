@@ -20,10 +20,24 @@
 
   <div class="top-right">
     <div id="status" class="status">혼자 놀기</div>
-    <div id="team-height" class="team-height">딸기 눈사람 0cm</div>
+    <div id="score" class="score">
+      <div id="score-team" class="score-team">딸기 모둠</div>
+      <div class="score-row"><span>눈사람</span><b id="score-snowman">0cm</b></div>
+      <div class="score-row"><span>이글루</span><b id="score-igloo">0%</b></div>
+      <div class="score-row"><span>과녁</span><b id="score-target">0점</b></div>
+    </div>
   </div>
   <div id="zone-banner" class="zone-banner"></div>
-  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = <b id="key-action">둘러보기</b></p>
+  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = <b id="key-action">둘러보기</b><span id="key-extra"></span></p>
+
+  <!-- 벽돌 만드는 중: 머리 위에 차오르는 원 -->
+  <div id="charge" class="charge" hidden></div>
+
+  <!-- 선 굵기 버튼(그림 눈밭 안, 터치 기기에서만) -->
+  <button id="width-btn" class="width-btn" type="button" data-width="thin">
+    <span class="width-line" aria-hidden="true"></span>
+    <span id="width-name">가는 선</span>
+  </button>
 
   <!-- 화면 왼쪽 절반에 손가락을 대면 그 자리에 나타나는 조이스틱 -->
   <div id="joystick" class="joystick" hidden><div class="knob"></div></div>

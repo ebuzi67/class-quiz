@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { SNOWBALL, FRESH_SNOW, SNOWMAN, TEAMS, WORLD, PLAYER, COLORS } from './config.js';
 import { zoneAt } from './world.js';
 import { keepInside, pushOutOf } from './player.js';
+import { lambert, addOutline, makeShadow } from './look.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -155,7 +156,7 @@ export function stepSnow(snow, p, input, before, dt) {
   if (ball && !input.action) { release(snow, ball, p); ball = null; }
 
   if (!ball && input.action) {
-    const near = nearbyFreeBall(snow, p);
+    const near = canMakeSnow(p.x, p.z) ? nearbyFreeBall(snow, p) : null; // 다른 놀이 구역에선 안 잡아요
     if (near) { grab(near, p); ball = near; }
     else if (p.moving && canMakeSnow(p.x, p.z)) ball = newBall(snow, p);
   }
@@ -205,14 +206,10 @@ export function stepSnow(snow, p, input, before, dt) {
 
 // ================= 그림 =================
 
-function lambert(color, extra = {}) {
-  return new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
-}
-
 const ballGeo = new THREE.SphereGeometry(1, 14, 10);
-const snowMat = lambert('#FFFFFF');
-const shadowMat = new THREE.MeshBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.12, depthWrite: false });
-const shadowGeo = new THREE.CircleGeometry(1, 20);
+const snowMat = lambert(COLORS.body);
+const OUTLINE = 0.045; // 테두리 두께(m)
+function outlineFor(mesh, r) { mesh.children[0].scale.setScalar(1 + OUTLINE / r); }
 
 function makeHat(color) {
   const g = new THREE.Group();
@@ -301,7 +298,9 @@ export function createSnowView(scene, snow) {
     sprite.renderOrder = 5;
     root.add(sprite);
     scene.add(root);
-    snowmanViews[team] = { root, balls, hat, sprite, label, key: null };
+    const shadow = makeShadow(SNOWMAN.baseRadius * 1.15);
+    root.add(shadow);
+    snowmanViews[team] = { root, balls, hat, sprite, label, shadow, key: null };
   }
 
   const ballViews = new Map();
@@ -317,6 +316,8 @@ export function createSnowView(scene, snow) {
       if (i > 0) y -= r * SNOWMAN.sink;
       centerY = y + r;
       const m = new THREE.Mesh(ballGeo, snowMat);
+      addOutline(m);
+      outlineFor(m, r);
       m.scale.setScalar(r);
       m.position.y = centerY;
       m.rotation.y = i * 1.3;
@@ -329,6 +330,7 @@ export function createSnowView(scene, snow) {
       v.hat.scale.setScalar(top);
       v.hat.position.y = centerY + top * 0.6; // 모자는 늘 맨 위 공에
     }
+    v.shadow.scale.setScalar(Math.max(SNOWMAN.baseRadius, radii[0] || 0) * 1.15);
     const topY = top !== undefined ? centerY + top * 1.6 : SNOWMAN.baseHeight;
     v.sprite.position.y = topY + 0.8;
     paintLabel(v.label, team, snowmanHeightCm(radii));
@@ -357,8 +359,8 @@ export function createSnowView(scene, snow) {
       let v = ballViews.get(b.id);
       if (!v) {
         const mesh = new THREE.Mesh(ballGeo, snowMat);
-        const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-        shadow.rotation.x = -Math.PI / 2;
+        addOutline(mesh);
+        const shadow = makeShadow(1);
         scene.add(mesh, shadow);
         v = { mesh, shadow, lastX: b.x, lastZ: b.z };
         ballViews.set(b.id, v);
@@ -374,9 +376,11 @@ export function createSnowView(scene, snow) {
       }
       v.lastX = x; v.lastZ = z;
       v.mesh.scale.setScalar(b.r);
+      outlineFor(v.mesh, b.r);
       v.mesh.position.set(x, b.r + (b.y || 0), z);
       v.shadow.scale.setScalar(b.r * 0.95);
       v.shadow.position.set(x, 0.035, z);
+      v.mesh.visible = v.shadow.visible = true;
     }
     for (const [id, v] of ballViews) {
       if (!alive.has(id)) { scene.remove(v.mesh, v.shadow); ballViews.delete(id); }
