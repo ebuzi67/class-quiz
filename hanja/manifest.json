@@ -1,0 +1,17 @@
+{
+  "name": "나율이 한자 카드",
+  "short_name": "한자 카드",
+  "description": "그림으로 익히는 한자 8급 50자 카드와 시간 제한 없는 퀴즈",
+  "lang": "ko",
+  "id": "/class-quiz/hanja/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef5ff",
+  "theme_color": "#2f6fed",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

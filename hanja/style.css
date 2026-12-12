@@ -1,4 +1,9 @@
 /* 나율이 한자 카드 — 색은 맨 위 :root 변수에서 바꿔요 */
+/* 글꼴은 fonts/ 폴더에 들어 있어요 (인터넷 없이도 보여요). 만드는 법: tools/hanja/make_fonts.py */
+@font-face{font-family:"Jua";src:url(fonts/jua.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Gowun Dodum";src:url(fonts/gowun-dodum.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Serif KR";font-weight:900;src:url(fonts/noto-serif-kr-900.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Serif KR";font-weight:600;src:url(fonts/noto-serif-kr-600.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;
 --navy:light-dark(#10306b,#dbe9ff);
 --cobalt:#2f6fed;
