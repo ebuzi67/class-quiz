@@ -89,4 +89,13 @@ main{max-width:1240px;margin:auto;padding:22px 20px 40px;display:grid;gap:24px;g
 .pg .f{fill:var(--sky)}
 .pg .b{fill:var(--cobalt)}
 .pg .w{fill:#fff}
-@media(prefers-reduced-motion:reduce){.inner,.bar i{transition:none}}
+/* 복습 모드 · 섞어 보기 */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;width:100%;margin:0 auto}
+.md{min-height:48px;padding:0 12px;border-radius:24px;background:var(--paper);border:2px solid var(--line);font:18px var(--kid)}
+.md[aria-pressed=true],.md.on{background:var(--navy);color:var(--ice);border-color:var(--navy)}
+.md:disabled{opacity:.5;cursor:default}
+.md small{font:15px "Gowun Dodum";opacity:.85;margin-left:4px}
+.count .tagline{display:block;font:14px "Gowun Dodum";color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:calc(100% - 40px);background:var(--navy);color:var(--ice);font:18px var(--kid);padding:12px 22px;border-radius:24px;box-shadow:0 8px 24px rgba(16,48,107,.25);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;text-align:center;z-index:10}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.inner,.bar i,.toast{transition:none}}
