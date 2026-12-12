@@ -1,0 +1,70 @@
+// 화면 그림 한 벌(이모지 대신 SVG). 버튼·말풍선·배지에 같이 써요.
+const S = 'stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+export const ICONS = {
+  snowflake: `<svg viewBox="0 0 48 48"><g ${S} fill="none">
+    <path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/>
+    <path d="M18 7l6 5 6-5M18 41l6-5 6 5M5 21l8 2-3 7M43 27l-8-2 3-7M5 27l8-2-3-7M43 21l-8 2 3 7"/></g></svg>`,
+  snowball: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="24" cy="26" r="15" fill="#fff"/>
+    <path d="M16 22a9 9 0 0 1 9-6" fill="none"/>
+    <path d="M6 44h36" fill="none"/></g></svg>`,
+  pushing: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="28" cy="25" r="14" fill="#fff"/>
+    <path d="M4 18h7M2 26h8M4 34h7" fill="none"/>
+    <path d="M22 18a8 8 0 0 1 8-3" fill="none"/></g></svg>`,
+  snowman: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="24" cy="34" r="10" fill="#fff"/>
+    <circle cx="24" cy="17" r="7" fill="#fff"/>
+    <path d="M16 11h16M19 11a5 5 0 0 1 10 0" fill="currentColor"/>
+    <path d="M24 1v4M21 3l3-3 3 3" fill="none"/></g></svg>`,
+  brick: `<svg viewBox="0 0 48 48"><g ${S}>
+    <rect x="6" y="14" width="36" height="22" rx="5" fill="#fff"/>
+    <path d="M6 25h36M20 14v11M30 25v11" fill="none"/></g></svg>`,
+  igloo: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M4 40a20 20 0 0 1 40 0z" fill="#fff"/>
+    <path d="M18 40v-6a6 6 0 0 1 12 0v6" fill="currentColor"/>
+    <path d="M8 30h32M13 21h22" fill="none"/></g></svg>`,
+  throw: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="34" cy="14" r="8" fill="#fff"/>
+    <path d="M6 42c6-14 14-22 22-26" fill="none" stroke-dasharray="3 6"/></g></svg>`,
+  pencil: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M10 38l4-12 20-20 8 8-20 20z" fill="#fff"/>
+    <path d="M14 26l8 8M30 10l8 8" fill="none"/>
+    <path d="M4 44c8 0 12-3 20-3" fill="none"/></g></svg>`,
+  // 감정 말풍선
+  wave: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M14 26V12a3 3 0 0 1 6 0v10M20 22V8a3 3 0 0 1 6 0v14M26 22V10a3 3 0 0 1 6 0v14M32 24v-8a3 3 0 0 1 6 0v14c0 8-6 14-14 14-6 0-9-3-12-8l-5-8a3 3 0 0 1 5-3l2 3" fill="#FFD9B0"/>
+    <path d="M6 12a10 10 0 0 1 4-6M40 6a10 10 0 0 1 4 6" fill="none"/></g></svg>`,
+  smile: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="24" cy="24" r="19" fill="#FFC93C"/>
+    <path d="M16 20v1M32 20v1" fill="none" stroke-width="5"/>
+    <path d="M14 28c4 7 16 7 20 0" fill="none"/></g></svg>`,
+  thumb: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M14 22h-6v20h6zM14 22l8-14c3 0 5 2 4 6l-2 6h12a4 4 0 0 1 4 5l-3 13a4 4 0 0 1-4 4H14" fill="#FFD9B0"/></g></svg>`,
+  flake: `<svg viewBox="0 0 48 48" color="#3D8BFD"><g ${S} fill="none">
+    <path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/>
+    <path d="M18 7l6 5 6-5M18 41l6-5 6 5M5 21l8 2-3 7M43 27l-8-2 3-7M5 27l8-2-3-7M43 21l-8 2 3 7"/></g></svg>`,
+  face: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="24" cy="24" r="19" fill="#fff"/>
+    <path d="M17 20v1M31 20v1" fill="none" stroke-width="5"/>
+    <path d="M15 28c4 6 14 6 18 0" fill="none"/></g></svg>`,
+  menu: `<svg viewBox="0 0 48 48"><g ${S} fill="none"><path d="M10 14h28M10 24h28M10 34h28"/></g></svg>`,
+  dice: `<svg viewBox="0 0 48 48"><g ${S}>
+    <rect x="7" y="7" width="34" height="34" rx="8" fill="#fff"/>
+    <circle cx="16" cy="16" r="2" fill="currentColor"/><circle cx="32" cy="16" r="2" fill="currentColor"/>
+    <circle cx="24" cy="24" r="2" fill="currentColor"/><circle cx="16" cy="32" r="2" fill="currentColor"/>
+    <circle cx="32" cy="32" r="2" fill="currentColor"/></g></svg>`,
+  star: `<svg viewBox="0 0 48 48"><g ${S}><path d="M24 5l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#FFC93C"/></g></svg>`,
+  pompom: `<svg viewBox="0 0 48 48"><g ${S}><circle cx="24" cy="24" r="14" fill="#fff"/></g></svg>`,
+  leaf: `<svg viewBox="0 0 48 48"><g ${S}><path d="M10 38C10 18 22 8 40 8c0 20-10 30-30 30zM10 38l18-18" fill="#5CC98A"/></g></svg>`,
+  timer: `<svg viewBox="0 0 48 48"><g ${S}><circle cx="24" cy="27" r="16" fill="#fff"/><path d="M24 27V18M19 4h10" fill="none"/></g></svg>`,
+  play: `<svg viewBox="0 0 48 48"><g ${S}><circle cx="24" cy="24" r="19" fill="#fff"/><path d="M19 15l14 9-14 9z" fill="currentColor"/></g></svg>`,
+  friends: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="16" cy="18" r="7" fill="#fff"/><circle cx="32" cy="18" r="7" fill="#fff"/>
+    <path d="M4 40c0-8 6-12 12-12s12 4 12 12M20 40c0-8 6-12 12-12s12 4 12 12" fill="#fff"/></g></svg>`,
+  home: `<svg viewBox="0 0 48 48"><g ${S}><path d="M6 22L24 7l18 15M11 18v22h26V18" fill="#fff"/><path d="M20 40V28h8v12" fill="none"/></g></svg>`,
+  stop: `<svg viewBox="0 0 48 48"><g ${S}><rect x="9" y="9" width="30" height="30" rx="6" fill="#fff"/><path d="M19 19v10M29 19v10" fill="none"/></g></svg>`,
+  hand: `<svg viewBox="0 0 48 48"><g ${S}><rect x="6" y="12" width="36" height="26" rx="8" fill="#fff"/><path d="M14 25h20" fill="none"/></g></svg>`,
+  medal: `<svg viewBox="0 0 48 48"><g ${S}><path d="M16 4l8 14 8-14" fill="none"/><circle cx="24" cy="30" r="13" fill="#FFC93C"/><path d="M24 23l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#fff"/></g></svg>`,
+};
+

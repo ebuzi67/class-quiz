@@ -18,40 +18,38 @@ export function lineFade(line, now) {
 }
 
 // 모두 지우기(나중에 선생님 '눈 내리기'용)
-export function clearAllLines(state) {
-  state.drawing.lines.length = 0;
+export function clearAllLines(state, net) {
+  net.clearLines();
   for (const id in state.players) state.players[id].lineId = null;
 }
 
-function startLine(state, p, now) {
+function startLine(state, p, now, net, points = [round(p.x), round(p.z)]) {
   const D = state.drawing;
-  const line = { id: D.nextLineId++, owner: p.id, width: p.drawWidth, points: [round(p.x), round(p.z)], time: now };
-  D.lines.push(line);
+  const line = { id: `${p.id}-${D.nextLineId++}`, owner: p.id, width: p.drawWidth, points, time: now };
+  net.lineAdd(line);
   p.lineId = line.id;
   // 한 사람 30선까지: 넘으면 내 선 중 오래된 것부터 지워요.
   const mine = D.lines.filter((l) => l.owner === p.id);
-  while (mine.length > DRAW.maxLinesPerPlayer) {
-    const old = mine.shift();
-    D.lines.splice(D.lines.indexOf(old), 1);
-  }
-  return line;
+  for (let i = 0; i < mine.length - DRAW.maxLinesPerPlayer; i++) net.lineRemove(mine[i].id);
+  return D.lines.find((l) => l.id === line.id) || line;
 }
 
 const round = (v) => Math.round(v * 100) / 100;
 
 // 1/60초마다
-export function stepDraw(state, p, input, dt, zoneId, now = Date.now()) {
+export function stepDraw(state, p, input, dt, zoneId, net, now = Date.now()) {
   const D = state.drawing;
 
-  // 다 사라진 선은 정리해요.
-  for (let i = D.lines.length - 1; i >= 0; i--) {
-    if (lineFade(D.lines[i], now) <= 0) {
-      if (D.lines[i].id === p.lineId) p.lineId = null;
-      D.lines.splice(i, 1);
+  // 다 사라진 내 선은 정리해요.
+  for (const l of D.lines.slice()) {
+    if (l.owner === p.id && lineFade(l, now) <= 0) {
+      if (l.id === p.lineId) p.lineId = null;
+      net.lineRemove(l.id);
     }
   }
 
-  if (zoneId !== 'drawing') {        // 눈밭을 나가면 그리기 자동 꺼짐
+  const allowed = state.room?.settings?.draw !== false; // 방 설정에서 그리기를 끌 수 있어요
+  if (zoneId !== 'drawing' || !allowed) { // 눈밭을 나가면 그리기 자동 꺼짐
     p.drawing = false;
     p.lineId = null;
     return;
@@ -59,27 +57,26 @@ export function stepDraw(state, p, input, dt, zoneId, now = Date.now()) {
 
   if (input.alt) {                    // 굵기 바꾸기(버튼 또는 B)
     p.drawWidth = p.drawWidth === 'thin' ? 'thick' : 'thin';
-    if (p.drawing) startLine(state, p, now);
+    if (p.drawing) startLine(state, p, now, net);
     state.events.push({ type: 'width', width: p.drawWidth });
   }
 
   if (input.actionDown) {             // 그리기 켜기/끄기
     p.drawing = !p.drawing;
     p.lineId = null;
-    if (p.drawing) startLine(state, p, now);
+    if (p.drawing) startLine(state, p, now, net);
     state.events.push({ type: 'draw', on: p.drawing });
   }
 
   if (!p.drawing) return;
-  let line = D.lines.find((l) => l.id === p.lineId) || startLine(state, p, now);
+  let line = D.lines.find((l) => l.id === p.lineId) || startLine(state, p, now, net);
   const n = line.points.length;
   const lx = line.points[n - 2], lz = line.points[n - 1];
   if (Math.hypot(p.x - lx, p.z - lz) >= DRAW.step) {
     if (n / 2 >= DRAW.maxPoints) {    // 200점이 차면 새 선으로 이어 그려요.
-      line = startLine(state, p, now);
-      line.points = [lx, lz];
+      line = startLine(state, p, now, net, [lx, lz]);
     }
-    line.points.push(round(p.x), round(p.z));
+    net.lineUpdate(line.id, [...line.points, round(p.x), round(p.z)]);
   }
 }
 

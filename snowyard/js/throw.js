@@ -28,10 +28,16 @@ export function targetPoints(hx, hy) {
   return 0;
 }
 
+// net에서 받은 눈뭉치: 날아가기 시작해요(날아가는 계산은 기기마다 해요).
+export function receiveThrow(state, data) {
+  state.throwing.throws.push({ ...data, px: data.x, py: data.y, pz: data.z });
+  state.events.push({ type: 'throw' });
+}
+
 function bellPos(b) { return { x: W.x + b.x, y: b.y, z: W.z }; }
 
 // 1/60초마다
-export function stepThrow(state, p, input, dt, zoneId) {
+export function stepThrow(state, p, input, dt, zoneId, net) {
   const T = state.throwing;
 
   // 눈뭉치 다시 채우기: 2초마다 1개
@@ -52,13 +58,11 @@ export function stepThrow(state, p, input, dt, zoneId) {
     p.ammo -= 1;
     const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
     const v = THROW.speed, up = THROW.upAngle * deg;
-    T.throws.push({
-      id: T.nextThrowId++, owner: p.id, team: p.team,
+    net.throwSnow({                       // 던졌다고 알려요(받으면 날아가기 시작)
+      id: `${p.id}-${T.nextThrowId++}`, owner: p.id, team: p.team,
       x: p.x + fx * 0.7, y: THROW.handHeight, z: p.z + fz * 0.7,
       vx: fx * v * Math.cos(up), vy: v * Math.sin(up), vz: fz * v * Math.cos(up),
-      px: p.x, py: THROW.handHeight, pz: p.z,
     });
-    state.events.push({ type: 'throw' });
   }
 
   // 날아가는 눈뭉치
@@ -71,7 +75,7 @@ export function stepThrow(state, p, input, dt, zoneId) {
     if (hit) {
       T.throws.splice(i, 1);
       state.events.push({ type: 'splat', x: hit.x, y: hit.y, z: hit.z, points: hit.points || 0, bell: hit.bell });
-      if (hit.points) T.targetScores[b.team] += hit.points;
+      if (hit.points && b.owner === p.id) net.targetAdd(b.team, hit.points); // 던진 사람만 점수를 보내요
     }
   }
 }
@@ -95,7 +99,8 @@ function checkHit(state, b) {
     }
   }
   // 친구 맞히기(설정이 켜졌을 때만)
-  if (THROW.friendHit) {
+  const friendHit = state.room?.settings?.friendHit ?? THROW.friendHit; // 방 설정이 먼저
+  if (friendHit) {
     for (const id in state.players) {
       if (id === b.owner) continue;
       const q = state.players[id];

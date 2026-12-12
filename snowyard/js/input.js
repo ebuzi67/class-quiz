@@ -59,6 +59,9 @@ export function createInput({ joystickEl, actionEl, altEl }) {
   addEventListener('pointerdown', (e) => {
     if (!isTouch(e)) return;
     markTouchDevice();
+    if (document.body.dataset.screen !== 'play') return;       // 첫 화면·메뉴에선 조이스틱 없음
+    if (document.body.classList.contains('touch-off')) return;  // 메뉴에서 터치 버튼을 껐을 때
+    if (e.target.closest && e.target.closest('button')) return; // 버튼은 버튼대로
     if (actionEl.contains(e.target)) return; // 행동 버튼은 따로 처리
     if (altEl && altEl.contains(e.target)) return;
     if (stick.id !== null) return;           // 조이스틱은 손가락 하나만

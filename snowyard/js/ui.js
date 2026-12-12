@@ -4,6 +4,10 @@ import { ACTIONS, MODE_LABEL, TEAMS, IGLOO } from './config.js';
 import { zoneAt } from './world.js';
 import { ballPushedBy, nearbyFreeBall, nearMyBase, canMakeSnow, snowmanHeightCm } from './snowball.js';
 import { canPlaceBrick, nearMyPlot, iglooPercent, IGLOO_TOTAL } from './igloo.js';
+import { ICONS } from './icons.js';
+import { LOOK, STORAGE_KEY, BADGES, DEFAULT_BADGE, EMOTES } from './config.js';
+import { randomNickname, isValidNickname } from './nickname.js';
+import { createPreview } from './player.js';
 
 // ---------- 지금 할 일 고르기 (위에서부터 먼저 맞는 것 하나) ----------
 // 새 경우를 더할 때: config.js ACTIONS에 글자를 넣고, 여기에 조건 한 줄을 더해요.
@@ -32,41 +36,6 @@ function helpText(kind, state) {
   return ACTIONS[kind].help.replace('{n}', me.ammo);
 }
 
-// ---------- 버튼 그림 (이모지 대신 SVG) ----------
-const S = 'stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
-export const ICONS = {
-  snowflake: `<svg viewBox="0 0 48 48"><g ${S} fill="none">
-    <path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/>
-    <path d="M18 7l6 5 6-5M18 41l6-5 6 5M5 21l8 2-3 7M43 27l-8-2 3-7M5 27l8-2-3-7M43 21l-8 2 3 7"/></g></svg>`,
-  snowball: `<svg viewBox="0 0 48 48"><g ${S}>
-    <circle cx="24" cy="26" r="15" fill="#fff"/>
-    <path d="M16 22a9 9 0 0 1 9-6" fill="none"/>
-    <path d="M6 44h36" fill="none"/></g></svg>`,
-  pushing: `<svg viewBox="0 0 48 48"><g ${S}>
-    <circle cx="28" cy="25" r="14" fill="#fff"/>
-    <path d="M4 18h7M2 26h8M4 34h7" fill="none"/>
-    <path d="M22 18a8 8 0 0 1 8-3" fill="none"/></g></svg>`,
-  snowman: `<svg viewBox="0 0 48 48"><g ${S}>
-    <circle cx="24" cy="34" r="10" fill="#fff"/>
-    <circle cx="24" cy="17" r="7" fill="#fff"/>
-    <path d="M16 11h16M19 11a5 5 0 0 1 10 0" fill="currentColor"/>
-    <path d="M24 1v4M21 3l3-3 3 3" fill="none"/></g></svg>`,
-  brick: `<svg viewBox="0 0 48 48"><g ${S}>
-    <rect x="6" y="14" width="36" height="22" rx="5" fill="#fff"/>
-    <path d="M6 25h36M20 14v11M30 25v11" fill="none"/></g></svg>`,
-  igloo: `<svg viewBox="0 0 48 48"><g ${S}>
-    <path d="M4 40a20 20 0 0 1 40 0z" fill="#fff"/>
-    <path d="M18 40v-6a6 6 0 0 1 12 0v6" fill="currentColor"/>
-    <path d="M8 30h32M13 21h22" fill="none"/></g></svg>`,
-  throw: `<svg viewBox="0 0 48 48"><g ${S}>
-    <circle cx="34" cy="14" r="8" fill="#fff"/>
-    <path d="M6 42c6-14 14-22 22-26" fill="none" stroke-dasharray="3 6"/></g></svg>`,
-  pencil: `<svg viewBox="0 0 48 48"><g ${S}>
-    <path d="M10 38l4-12 20-20 8 8-20 20z" fill="#fff"/>
-    <path d="M14 26l8 8M30 10l8 8" fill="none"/>
-    <path d="M4 44c8 0 12-3 20-3" fill="none"/></g></svg>`,
-};
-
 export function createUI() {
   const el = {
     status: document.getElementById('status'),
@@ -85,6 +54,8 @@ export function createUI() {
     width: document.getElementById('width-btn'),
     widthName: document.getElementById('width-name'),
     charge: document.getElementById('charge'),
+    timer: document.getElementById('timer'),
+    timerText: document.getElementById('timer-text'),
   };
   const shown = {};
   const set = (key, value, fn) => { if (shown[key] !== value) { shown[key] = value; fn(value); } };
@@ -94,6 +65,18 @@ export function createUI() {
     const me = state.players[state.me];
 
     set('mode', MODE_LABEL[state.mode], (v) => { el.status.textContent = v; });
+
+    // 5분 도전: 남은 시간
+    const endAt = state.room?.endAt;
+    set('timerOn', !!endAt, (v) => { el.timer.hidden = !v; });
+    if (endAt) {
+      const now = state.room.status === 'paused' ? state.room.pausedAt || Date.now() : Date.now();
+      const left = Math.max(0, Math.ceil((endAt - now) / 1000));
+      set('timer', left, (v) => {
+        el.timerText.textContent = `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+        el.timer.classList.toggle('hurry', v <= 30);
+      });
+    }
 
     // 점수판: 내 모둠의 눈사람 키·이글루 완성률·과녁 점수
     const team = TEAMS[me.team];
@@ -151,4 +134,184 @@ export function createUI() {
   }
 
   return { update };
+}
+
+// ================= 화면 흐름(첫 화면 → 동글이 고르기 → 놀이 → 결과) =================
+
+// [data-icon="이름"] 자리에 SVG 그림을 넣어요.
+export function fillIcons(root = document) {
+  root.querySelectorAll('[data-icon]').forEach((el) => {
+    if (!el.dataset.filled) { el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.icon] || ''); el.dataset.filled = '1'; }
+  });
+}
+
+// ---------- 기기에 저장(localStorage 'snowyard-v1') ----------
+export function loadSave() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (v && typeof v === 'object') return v;
+  } catch (_) { /* 저장된 게 망가졌으면 새로 */ }
+  return {};
+}
+export function writeSave(save) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) { /* 저장 못 해도 놀 수는 있어요 */ }
+}
+
+// 결과 계산: 배지와 새 기록
+export function makeResult(values, best = {}) {
+  const keys = ['snowman', 'igloo', 'target'];
+  const isNew = {};
+  const nextBest = { ...best };
+  for (const k of keys) {
+    isNew[k] = values[k] > 0 && values[k] > (best[k] || 0);
+    nextBest[k] = Math.max(values[k], best[k] || 0);
+  }
+  const badges = BADGES.filter((b) => b.check(values));
+  return { values, best, nextBest, isNew, badges: badges.length ? badges : [DEFAULT_BADGE] };
+}
+
+const $ = (id) => document.getElementById(id);
+
+// app: main.js가 주는 기능 { startSolo(mode), stopGame(), leaveGame(), pause(), resume(), setLook(look), emote(id), getResult() }
+export function createScreens(app) {
+  fillIcons();
+  const save = loadSave();
+  if (!save.look) save.look = {};
+  if (!LOOK.hatColors.includes(save.look.hatColor)) save.look.hatColor = LOOK.hatColors[0];
+  if (!LOOK.hatTops.some((t) => t.id === save.look.hatTop)) save.look.hatTop = LOOK.hatTops[0].id;
+  if (!isValidNickname(save.name)) save.name = null;
+  save.best ||= {};
+
+  const preview = createPreview($('preview'));
+  let afterLook = 'mode';   // 동글이 고르기 다음 화면
+  let lastMode = 'free';
+  let screen = 'title';
+
+  function show(name) {
+    screen = name;
+    document.body.dataset.screen = name;
+    for (const id of ['title', 'look', 'mode', 'result']) $(`screen-${id}`).hidden = id !== name;
+    $('menu-panel').hidden = name !== 'menu';
+    if (name === 'look') preview.start(); else preview.stop();
+    if (name !== 'play') $('emote-panel').hidden = true;
+  }
+
+  // ---------- 동글이 고르기 ----------
+  const colorBox = $('hat-colors');
+  LOOK.hatColors.forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.style.background = c;
+    b.dataset.color = c;
+    b.setAttribute('aria-label', '모자 색');
+    b.onclick = () => { save.look.hatColor = c; refreshLook(); };
+    colorBox.appendChild(b);
+  });
+  const topBox = $('hat-tops');
+  LOOK.hatTops.forEach((t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.top = t.id;
+    b.innerHTML = `<span data-icon="${t.id === 'flake' ? 'flake' : t.id}"></span>${t.name}`;
+    b.onclick = () => { save.look.hatTop = t.id; refreshLook(); };
+    topBox.appendChild(b);
+  });
+  fillIcons(topBox);
+
+  function refreshLook() {
+    colorBox.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.color === save.look.hatColor));
+    topBox.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.top === save.look.hatTop));
+    $('nickname').textContent = save.name;
+    preview.set({ hatColor: save.look.hatColor, hatTop: save.look.hatTop });
+  }
+  $('btn-dice').onclick = () => {
+    save.name = randomNickname();
+    const d = $('btn-dice');
+    d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll');
+    refreshLook();
+  };
+  $('btn-look-done').onclick = () => {
+    save.done = true;
+    writeSave(save);
+    app.setLook({ ...save.look, name: save.name });
+    if (afterLook === 'play') { show('play'); app.resume(); } else show(afterLook);
+  };
+  function openLook(next) {
+    afterLook = next;
+    if (!save.name) save.name = randomNickname();
+    refreshLook();
+    show('look');
+  }
+
+  // ---------- 첫 화면 ----------
+  $('btn-solo').onclick = () => {
+    if (save.done) { app.setLook({ ...save.look, name: save.name }); show('mode'); } // 한 번 골랐으면 건너뛰어요
+    else openLook('mode');
+  };
+  $('btn-mode-back').onclick = () => show('title');
+  $('btn-free').onclick = () => { lastMode = 'free'; show('play'); app.startSolo('free'); };
+  $('btn-challenge').onclick = () => { lastMode = 'challenge'; show('play'); app.startSolo('challenge'); };
+
+  // ---------- 메뉴(왼쪽 위, Esc) ----------
+  function openMenu() { if (screen !== 'play') return; app.pause(); show('menu'); }
+  function closeMenu() { show('play'); app.resume(); }
+  $('menu-btn').onclick = openMenu;
+  $('menu-resume').onclick = closeMenu;
+  $('menu-look').onclick = () => openLook('play');
+  $('menu-stop').onclick = () => { show('play'); app.resume(); app.stopGame(); };
+  $('menu-home').onclick = () => { app.leaveGame(); show('title'); };
+  function applyTouch() {
+    const off = save.touch === 'off';
+    document.body.classList.toggle('touch-off', off);
+    if (save.touch === 'on') document.body.classList.add('touch');
+    $('menu-touch-text').textContent = off ? '터치 버튼 켜기' : '터치 버튼 끄기';
+  }
+  $('menu-touch').onclick = () => {
+    const visible = document.body.classList.contains('touch') && !document.body.classList.contains('touch-off');
+    save.touch = visible ? 'off' : 'on';
+    if (save.touch === 'on') document.body.classList.remove('touch-off');
+    writeSave(save);
+    applyTouch();
+  };
+  applyTouch();
+
+  // ---------- 감정 버튼(오른쪽 위, 키보드 1~4) ----------
+  $('emote-btn').onclick = () => { $('emote-panel').hidden = !$('emote-panel').hidden; };
+  $('emote-panel').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => { app.emote(b.dataset.emote); $('emote-panel').hidden = true; };
+  });
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (screen === 'play') openMenu(); else if (screen === 'menu') closeMenu();
+      return;
+    }
+    if (screen !== 'play' || e.repeat) return;
+    const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+    if (n >= 0) app.emote(EMOTES[n].id);
+  });
+
+  // ---------- 결과 ----------
+  function showResult(values, timeUp) {
+    const r = makeResult(values, save.best);
+    save.best = r.nextBest;
+    writeSave(save);
+    $('result-title').textContent = timeUp ? '시간 끝! 잘했어요' : '다 했어요! 잘했어요';
+    const unit = { snowman: 'cm', igloo: '%', target: '점' };
+    for (const el of document.querySelectorAll('.stat')) {
+      const k = el.dataset.key;
+      el.querySelector('b').textContent = `${r.values[k]}${unit[k]}`;
+      el.querySelector('small').textContent = `최고 ${r.nextBest[k]}${unit[k]}`;
+      el.classList.toggle('is-new', r.isNew[k]);
+    }
+    $('badges').innerHTML = r.badges.map((b, i) =>
+      `<div class="badge" style="animation-delay:${0.2 + i * 0.15}s"><span data-icon="${b.icon}"></span>${b.name}</div>`).join('');
+    fillIcons($('badges'));
+    show('result');
+  }
+  $('btn-again').onclick = () => { show('play'); app.startSolo(lastMode); };
+  $('btn-result-home').onclick = () => { app.leaveGame(); show('title'); };
+
+  show('title');
+  return { show, showResult, get screen() { return screen; }, save };
 }

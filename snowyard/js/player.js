@@ -2,8 +2,9 @@
 // - 놀이 데이터(createPlayerData, stepPlayer): 평범한 자바스크립트 값만 다뤄요.
 // - 그림(createPlayerView, drawPlayer): 데이터를 보고 three.js로 그리기만 해요.
 import * as THREE from 'three';
-import { PLAYER, WORLD, TEAMS, DEFAULTS, COLORS, THROW } from './config.js';
+import { PLAYER, WORLD, TEAMS, DEFAULTS, COLORS, THROW, EMOTE_TIME } from './config.js';
 import { lambert, addOutline, makeShadow } from './look.js';
+import { ICONS } from './icons.js';
 
 // ---------- 놀이 데이터 ----------
 export function createPlayerData(id, options = {}) {
@@ -28,6 +29,7 @@ export function createPlayerData(id, options = {}) {
     drawing: false,         // 그리기 켜짐
     drawWidth: 'thin',      // 선 굵기 'thin' / 'thick'
     lineId: null,           // 지금 그리는 선
+    emote: null,            // 감정 말풍선 { id, at(시각 ms) }
   };
 }
 
@@ -127,9 +129,10 @@ export function createPlayerView(data) {
   brim.rotation.x = Math.PI / 2;
   brim.position.y = 0.98;
   body.add(brim);
-  const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), lambert('#FFFFFF'));
-  pompom.position.y = 1.52;
-  body.add(pompom);
+  // 모자 꼭지 장식(방울·별·나뭇잎·눈꽃)
+  const top = new THREE.Group();
+  top.position.y = 1.52;
+  body.add(top);
 
   // 등에 진 눈벽돌(최대 3개)
   const brickMat = lambert(COLORS.body);
@@ -155,11 +158,115 @@ export function createPlayerView(data) {
   const shadow = makeShadow(0.62);
   root.add(shadow);
 
-  return { root, body, shadow, bricks, snowCap, scarfMat, hatMat, team: data.team, hatColor: data.hatColor };
+  // 머리 위 이름표와 감정 말풍선
+  const nameTag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));
+  nameTag.renderOrder = 8;
+  nameTag.position.y = 2.15;
+  root.add(nameTag);
+  const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true }));
+  bubble.renderOrder = 9;
+  bubble.position.y = 3.05;
+  bubble.scale.set(1.1, 1.1, 1);
+  bubble.visible = false;
+  root.add(bubble);
+
+  return {
+    root, body, shadow, bricks, snowCap, scarfMat, hatMat, top, nameTag, bubble,
+    team: data.team, hatColor: data.hatColor, hatTop: null, name: null, emoteKey: null,
+  };
+}
+
+// 꼭지 장식 만들기
+const flakeGeo = new THREE.BoxGeometry(0.34, 0.05, 0.05);
+export function makeHatTop(id) {
+  const g = new THREE.Group();
+  if (id === 'star') {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.08 : 0.19;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i) shape.lineTo(x, y); else shape.moveTo(x, y);
+    }
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false }), lambert('#FFC93C'));
+    m.position.set(0, 0.06, -0.04);
+    addOutline(m, 1.12);
+    g.add(m);
+  } else if (id === 'leaf') {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), lambert('#5CC98A'));
+    m.scale.set(0.55, 1.2, 0.25);
+    m.position.y = 0.1;
+    m.rotation.z = -0.5;
+    addOutline(m, 1.15);
+    g.add(m);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 5), lambert('#3E7D63'));
+    g.add(stem);
+  } else if (id === 'flake') {
+    const mat = lambert('#9FD3F5');
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(flakeGeo, mat);
+      m.rotation.z = (i * Math.PI) / 3;
+      m.position.y = 0.1;
+      g.add(m);
+    }
+  } else { // 방울
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), lambert('#FFFFFF'));
+    addOutline(m, 1.1);
+    g.add(m);
+  }
+  return g;
+}
+
+// 이름표 그림
+function nameTexture(name, color) {
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const font = 'bold 40px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  g.font = font;
+  const w = Math.ceil(g.measureText(name).width) + 56;
+  c.width = w; c.height = 64;
+  g.font = font;
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 4;
+  g.beginPath(); g.roundRect(2, 2, w - 4, 60, 30); g.fill(); g.stroke();
+  g.fillStyle = color;
+  g.beginPath(); g.arc(26, 32, 9, 0, Math.PI * 2); g.fill();
+  g.fillStyle = COLORS.ink;
+  g.textBaseline = 'middle';
+  g.fillText(name, 42, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { tex, aspect: w / 64 };
+}
+
+// 감정 말풍선 그림(SVG 그림을 미리 불러 둬요)
+const emoteImages = {};
+for (const id of ['wave', 'smile', 'thumb', 'flake']) {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    ICONS[id].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ').replace(/currentColor/g, COLORS.ink));
+  emoteImages[id] = img;
+}
+const bubbleTextures = {};
+function bubbleTexture(id) {
+  if (bubbleTextures[id]) return bubbleTextures[id];
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.strokeStyle = COLORS.ink; g.lineWidth = 6;
+  g.beginPath(); g.arc(64, 58, 50, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(52, 104); g.lineTo(64, 124); g.lineTo(76, 104); g.fill();
+  g.beginPath(); g.moveTo(52, 105); g.lineTo(64, 124); g.lineTo(76, 105); g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const paint = () => { g.drawImage(emoteImages[id], 24, 18, 80, 80); tex.needsUpdate = true; };
+  if (emoteImages[id].complete) paint(); else emoteImages[id].addEventListener('load', paint, { once: true });
+  bubbleTextures[id] = tex;
+  return tex;
 }
 
 // alpha: 앞 계산과 이번 계산 사이 어디쯤인지(0~1). 화면이 빨라도 부드럽게 보여요.
-export function drawPlayer(view, data, alpha) {
+export function drawPlayer(view, data, alpha, now = Date.now()) {
   view.root.position.set(
     data.prevX + (data.x - data.prevX) * alpha,
     0,
@@ -185,4 +292,78 @@ export function drawPlayer(view, data, alpha) {
     view.hatColor = data.hatColor;
     view.hatMat.color.set(data.hatColor);
   }
+  if (view.hatTop !== data.hatTop) {
+    view.hatTop = data.hatTop;
+    view.top.clear();
+    view.top.add(makeHatTop(data.hatTop));
+  }
+  const tagKey = `${data.name}|${data.team}`;
+  if (view.name !== tagKey) {
+    view.name = tagKey;
+    const { tex, aspect } = nameTexture(data.name, TEAMS[data.team].color);
+    view.nameTag.material.map?.dispose();
+    view.nameTag.material.map = tex;
+    view.nameTag.material.needsUpdate = true;
+    view.nameTag.scale.set(0.5 * aspect, 0.5, 1);
+  }
+  view.nameTag.visible = !data.hideName;
+
+  // 감정 말풍선 2초
+  const showEmote = data.emote && now - data.emote.at < EMOTE_TIME * 1000;
+  view.bubble.visible = !!showEmote;
+  if (showEmote) {
+    if (view.emoteKey !== data.emote.id) {
+      view.emoteKey = data.emote.id;
+      view.bubble.material.map = bubbleTexture(data.emote.id);
+      view.bubble.material.needsUpdate = true;
+    }
+    const t = (now - data.emote.at) / 1000;
+    const s = 1.1 * Math.min(1, t * 6) * (1 + Math.max(0, 0.15 - t) );
+    view.bubble.scale.set(s, s, 1);
+  }
+}
+
+// ---------- 동글이 고르기 화면의 돌아가는 미리보기 ----------
+export function createPreview(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#FFFFFF', '#B9CCE0', 1.9));
+  const sun = new THREE.DirectionalLight('#FFFFFF', 1.35);
+  sun.position.set(-3, 6, 5);
+  scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  camera.position.set(0, 1.5, 4.6);
+  camera.lookAt(0, 0.85, 0);
+  const data = createPlayerData('preview', { x: 0, z: 0 });
+  data.hideName = true;
+  data.facing = 0;
+  const view = createPlayerView(data);
+  scene.add(view.root);
+  let running = false;
+  let last = 0;
+
+  function loop(t) {
+    if (!running) return;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+    last = t;
+    data.facing += dt * 0.9;             // 천천히 돌아요
+    data.moving = true;
+    data.walkTime += dt * 0.5;           // 살짝 통통
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * renderer.getPixelRatio())) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    drawPlayer(view, data, 1);
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+
+  return {
+    set(look) { Object.assign(data, look); },
+    start() { if (!running) { running = true; last = 0; requestAnimationFrame(loop); } },
+    stop() { running = false; },
+  };
 }

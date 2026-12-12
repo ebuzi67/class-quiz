@@ -31,7 +31,7 @@ export function canPlaceBrick(state, p) {
 }
 
 // 1/60초마다
-export function stepIgloo(state, p, input, dt, zoneId) {
+export function stepIgloo(state, p, input, dt, zoneId, net) {
   // 지어진 이글루는 뚫고 지나가지 못해요.
   for (const team in IGLOO.plots) {
     if (state.igloos[team] > 0) {
@@ -45,9 +45,11 @@ export function stepIgloo(state, p, input, dt, zoneId) {
   if (canPlaceBrick(state, p)) {
     p.brickCharge = 0;
     if (input.actionDown) {
-      state.igloos[p.team] += 1;          // 흐린 다음 자리에 착!
-      p.bricks -= 1;
-      state.events.push({ type: 'brick', team: p.team, count: state.igloos[p.team] });
+      p.bricks -= 1;                      // 흐린 다음 자리에 착! (모둠 이글루는 net을 거쳐요)
+      net.iglooAdd(p.team).then((ok) => {
+        if (ok) state.events.push({ type: 'brick', team: p.team });
+        else p.bricks += 1;               // 이미 다 지었으면 돌려받아요
+      });
     }
     return;
   }

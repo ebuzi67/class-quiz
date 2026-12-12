@@ -15,11 +15,24 @@
 }
 </script>
 </head>
-<body>
+<body data-screen="title">
   <div id="game"></div>
 
+  <!-- 놀이 화면 -->
+  <div id="hud" class="hud">
+  <button id="menu-btn" class="round-btn menu-btn" type="button" aria-label="메뉴" data-icon="menu"></button>
+  <div id="timer" class="timer" hidden><span data-icon="timer"></span><b id="timer-text">5:00</b></div>
   <div class="top-right">
-    <div id="status" class="status">혼자 놀기</div>
+    <div class="top-row">
+      <button id="emote-btn" class="round-btn" type="button" aria-label="감정 표현" data-icon="face"></button>
+      <div id="status" class="status">혼자 놀기</div>
+    </div>
+    <div id="emote-panel" class="emote-panel" hidden>
+      <button type="button" data-emote="wave" data-icon="wave"><span>1</span></button>
+      <button type="button" data-emote="smile" data-icon="smile"><span>2</span></button>
+      <button type="button" data-emote="thumb" data-icon="thumb"><span>3</span></button>
+      <button type="button" data-emote="flake" data-icon="flake"><span>4</span></button>
+    </div>
     <div id="score" class="score">
       <div id="score-team" class="score-team">딸기 모둠</div>
       <div class="score-row"><span>눈사람</span><b id="score-snowman">0cm</b></div>
@@ -50,6 +63,81 @@
       <small id="action-help">눈 놀이 구역으로 가 봐요</small>
     </span>
   </button>
+
+  </div>
+
+  <!-- 첫 화면 -->
+  <section id="screen-title" class="screen title-screen">
+    <h1 class="game-title">펑펑 눈마당</h1>
+    <p class="subtitle">눈사람 · 이글루 · 눈뭉치 · 눈 그림</p>
+    <div class="big-buttons">
+      <button id="btn-solo" class="big-btn" type="button"><span data-icon="play"></span>혼자 놀기</button>
+      <button id="btn-online" class="big-btn soon" type="button" disabled><span data-icon="friends"></span>친구들과 놀기<em>곧 열려요</em></button>
+    </div>
+  </section>
+
+  <!-- 동글이 고르기 -->
+  <section id="screen-look" class="screen look-screen" hidden>
+    <div class="card look-card">
+      <h2>내 동글이</h2>
+      <div class="look-body">
+        <canvas id="preview" class="preview"></canvas>
+        <div class="look-options">
+          <p class="label">털모자 색</p>
+          <div id="hat-colors" class="swatches"></div>
+          <p class="label">꼭지 장식</p>
+          <div id="hat-tops" class="tops"></div>
+          <p class="label">이름</p>
+          <div class="name-row">
+            <b id="nickname" class="nickname">포근한 수달 12</b>
+            <button id="btn-dice" class="dice-btn" type="button"><span data-icon="dice"></span>다시 뽑기</button>
+          </div>
+        </div>
+      </div>
+      <button id="btn-look-done" class="big-btn small" type="button"><span data-icon="play"></span>다 됐어요</button>
+    </div>
+  </section>
+
+  <!-- 혼자 놀기: 어떻게 놀까요? -->
+  <section id="screen-mode" class="screen" hidden>
+    <div class="card">
+      <h2>어떻게 놀까요?</h2>
+      <div class="big-buttons">
+        <button id="btn-free" class="big-btn" type="button"><span data-icon="snowflake"></span>자유 놀이<em>시간 없이 놀아요</em></button>
+        <button id="btn-challenge" class="big-btn" type="button"><span data-icon="timer"></span>5분 도전<em>5분 동안 해 봐요</em></button>
+      </div>
+      <button id="btn-mode-back" class="text-btn" type="button">← 첫 화면</button>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="screen-result" class="screen" hidden>
+    <div class="card result-card">
+      <h2 id="result-title">다 했어요!</h2>
+      <div class="result-stats">
+        <div class="stat" data-key="snowman"><span data-icon="snowman"></span><p>눈사람 키</p><b>0cm</b><small>최고 0cm</small><i class="new">새 기록!</i></div>
+        <div class="stat" data-key="igloo"><span data-icon="igloo"></span><p>이글루</p><b>0%</b><small>최고 0%</small><i class="new">새 기록!</i></div>
+        <div class="stat" data-key="target"><span data-icon="throw"></span><p>과녁 점수</p><b>0점</b><small>최고 0점</small><i class="new">새 기록!</i></div>
+      </div>
+      <div id="badges" class="badges"></div>
+      <div class="big-buttons row">
+        <button id="btn-again" class="big-btn small" type="button"><span data-icon="play"></span>다시 하기</button>
+        <button id="btn-result-home" class="big-btn small light" type="button"><span data-icon="home"></span>첫 화면</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 메뉴(왼쪽 위, Esc) -->
+  <section id="menu-panel" class="screen menu-screen" hidden>
+    <div class="card menu-card">
+      <h2>메뉴</h2>
+      <button id="menu-resume" class="menu-item main" type="button"><span data-icon="play"></span>계속 놀기</button>
+      <button id="menu-look" class="menu-item" type="button"><span data-icon="pompom"></span>동글이 바꾸기</button>
+      <button id="menu-touch" class="menu-item" type="button"><span data-icon="hand"></span><em id="menu-touch-text">터치 버튼 끄기</em></button>
+      <button id="menu-stop" class="menu-item" type="button"><span data-icon="stop"></span>그만하기</button>
+      <button id="menu-home" class="menu-item" type="button"><span data-icon="home"></span>첫 화면</button>
+    </div>
+  </section>
 
   <div class="rotate-notice">
     <div class="rotate-card">
@@ -84,7 +172,7 @@
     var lastTouchEnd = 0;
     document.addEventListener('touchend', function (e) {
       var now = Date.now();
-      if (now - lastTouchEnd < 350) e.preventDefault();
+      if (now - lastTouchEnd < 350 && e.cancelable) e.preventDefault();
       lastTouchEnd = now;
     }, { passive: false });
   </script>

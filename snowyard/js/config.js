@@ -199,3 +199,39 @@ export const DRAW = {
   color: '#283655',
   opacity: 0.55,
 };
+
+// 동글이 꾸미기
+export const LOOK = {
+  hatColors: ['#FF9A3C', '#F2545B', '#3D8BFD', '#FFC93C', '#5CC98A', '#9B6BDF', '#FF7EB6', '#283655'],
+  hatTops: [
+    { id: 'pompom', name: '방울' },
+    { id: 'star', name: '별' },
+    { id: 'leaf', name: '나뭇잎' },
+    { id: 'flake', name: '눈꽃' },
+  ],
+};
+
+// 기기에 저장(다음에 켜면 동글이 고르기를 건너뛰어요)
+export const STORAGE_KEY = 'snowyard-v1';
+
+// 혼자 놀기
+export const SOLO = {
+  challengeTime: 300, // 5분 도전(초)
+};
+
+// 칭찬 배지(결과 화면)
+export const BADGES = [
+  { id: 'snowman', name: '가장 큰 눈사람', icon: 'snowman', check: (r) => r.snowman >= 200 }, // 눈사람 200cm 이상
+  { id: 'igloo',   name: '이글루 완성',     icon: 'igloo',   check: (r) => r.igloo >= 100 },   // 이글루 100%
+  { id: 'target',  name: '명사수',          icon: 'throw',   check: (r) => r.target >= 15 },   // 과녁 15점 이상
+];
+export const DEFAULT_BADGE = { id: 'explorer', name: '눈마당 탐험가', icon: 'snowflake' };
+
+// 감정 버튼(키보드 1~4). 머리 위 그림 말풍선 2초
+export const EMOTES = [
+  { id: 'wave', name: '손 흔들기' },
+  { id: 'smile', name: '웃음' },
+  { id: 'thumb', name: '엄지' },
+  { id: 'flake', name: '눈송이' },
+];
+export const EMOTE_TIME = 2;

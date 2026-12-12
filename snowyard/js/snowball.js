@@ -66,77 +66,73 @@ export function nearMyBase(ball, team) {
 
 function frontDistance(r) { return PLAYER.radius + r + SNOWBALL.gap; }
 
-// 눈덩이를 동글이 바로 앞에 두고, 벽에 막히면 동글이도 같이 멈춰요.
-function placeInFront(ball, p) {
+// 눈덩이가 동글이 바로 앞에 올 자리를 계산해요. 벽에 막히면 동글이도 같이 멈춰요.
+// (눈덩이 데이터는 바꾸지 않고 자리만 돌려줘요. 바꾸는 건 net이 해요.)
+function frontSpot(r, p) {
   const fx = Math.sin(p.facing), fz = Math.cos(p.facing);
-  const dist = frontDistance(ball.r);
-  ball.x = p.x + fx * dist;
-  ball.z = p.z + fz * dist;
-  const d = Math.hypot(ball.x, ball.z);
-  const maxR = WORLD.walkRadius - ball.r;
-  const minR = WORLD.tower.blockRadius + ball.r;
+  const dist = frontDistance(r);
+  let x = p.x + fx * dist, z = p.z + fz * dist;
+  const d = Math.hypot(x, z);
+  const maxR = WORLD.walkRadius - r;
+  const minR = WORLD.tower.blockRadius + r;
   let moved = false;
-  if (d > maxR) { ball.x = ball.x / d * maxR; ball.z = ball.z / d * maxR; moved = true; }
+  if (d > maxR) { x = x / d * maxR; z = z / d * maxR; moved = true; }
   else if (d < minR) {
-    const k = d < 0.0001 ? 0 : minR / d;
-    ball.x = d < 0.0001 ? 0 : ball.x * k; ball.z = d < 0.0001 ? minR : ball.z * k; moved = true;
+    if (d < 0.0001) { x = 0; z = minR; } else { x = x / d * minR; z = z / d * minR; }
+    moved = true;
   }
   if (moved) {
-    p.x = ball.x - fx * dist;
-    p.z = ball.z - fz * dist;
+    p.x = x - fx * dist;
+    p.z = z - fz * dist;
     keepInside(p);
   }
+  return { x: round(x), z: round(z) };
+}
+const round = (v) => Math.round(v * 100) / 100;
+
+function newBall(snow, p, net) {
+  const at = frontSpot(SNOWBALL.startRadius, p);
+  const id = `${p.id}-${snow.nextBallId++}`;
+  net.ballCreate({ id, x: at.x, z: at.z, y: 0, r: SNOWBALL.startRadius, pusher: p.id, spot: null, roll: null });
+  return snow.balls.find((b) => b.id === id) || null;
 }
 
-function newBall(snow, p) {
-  const ball = {
-    id: snow.nextBallId++, x: p.x, z: p.z, y: 0, r: SNOWBALL.startRadius,
-    pusher: p.id, prevX: p.x, prevZ: p.z, spot: null, roll: null,
-  };
-  placeInFront(ball, p);
-  ball.prevX = ball.x; ball.prevZ = ball.z;
-  snow.balls.push(ball);
-  // 너무 많아지면 오래된(아무도 안 미는) 눈덩이부터 녹아요.
-  while (snow.balls.length > SNOWBALL.maxBalls) {
-    const i = snow.balls.findIndex((b) => !b.pusher);
-    if (i < 0) break;
-    snow.balls.splice(i, 1);
-  }
-  return ball;
-}
-
-function grab(ball, p) {
-  ball.pusher = p.id;
+function grab(ball, p, net) {
   p.facing = Math.atan2(ball.x - p.x, ball.z - p.z); // 눈덩이 쪽을 바라봐요
-  placeInFront(ball, p);
+  net.ballMove(ball.id, { pusher: p.id, ...frontSpot(ball.r, p) });
 }
 
-// 손을 뗐을 때: 내 받침 근처면 올리기, 아니면 그 자리에 두기
-function release(snow, ball, p) {
-  ball.pusher = null;
+// 손을 뗐을 때: 내 받침 근처면 올리기(맨 위보다 작을 때만), 아니면 그 자리에 두기
+function release(snow, ball, p, net) {
+  net.ballDrop(ball.id, { x: ball.x, z: ball.z });
   if (!nearMyBase(ball, p.team)) return;
-  const stack = snow.snowmen[p.team];
-  const top = stack[stack.length - 1];
-  if (top === undefined || ball.r < top) {
-    stack.push(ball.r);                      // 맨 위로 올라가요.
-    snow.balls.splice(snow.balls.indexOf(ball), 1);
-    if (ball.spot !== null) snow.spots[ball.spot].cooldown = FRESH_SNOW.respawn;
-    return;
-  }
-  // 맨 위보다 크거나 같으면 올라갔다가 옆으로 굴러 내려와요.
-  const base = SNOWMAN.bases[p.team];
-  let dx = ball.x - base.x, dz = ball.z - base.z;
-  const len = Math.hypot(dx, dz);
-  if (len < 0.01) { dx = 0; dz = 1; } else { dx /= len; dz /= len; }
-  // 미는 사람 쪽이 아니라 옆(60도, 광장 바깥쪽)으로 굴러요.
-  const a = (base.x < 0 ? -1 : 1) * Math.PI / 3;
-  [dx, dz] = [dx * Math.cos(a) + dz * Math.sin(a), -dx * Math.sin(a) + dz * Math.cos(a)];
-  const out = Math.max(SNOWMAN.baseRadius, stack[0] || 0) + ball.r + 0.4;
-  ball.roll = {
-    t: 0,
-    fromX: base.x, fromZ: base.z, fromY: stackTopY(stack),
-    toX: base.x + dx * out, toZ: base.z + dz * out,
-  };
+  const { id, r, spot } = ball;
+  net.snowmanAdd(p.team, r).then((ok) => {
+    if (ok) {                                   // 맨 위로 올라가요.
+      net.ballRemove(id);
+      if (spot !== null && snow.spots[spot]) snow.spots[spot].cooldown = FRESH_SNOW.respawn;
+      return;
+    }
+    // 맨 위보다 크거나 같으면 올라갔다가 옆으로 굴러 내려와요.
+    const b = snow.balls.find((x) => x.id === id);
+    if (!b) return;
+    const stack = snow.snowmen[p.team];
+    const base = SNOWMAN.bases[p.team];
+    let dx = b.x - base.x, dz = b.z - base.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.01) { dx = 0; dz = 1; } else { dx /= len; dz /= len; }
+    // 미는 사람 쪽이 아니라 옆(60도, 광장 바깥쪽)으로 굴러요.
+    const a = (base.x < 0 ? -1 : 1) * Math.PI / 3;
+    [dx, dz] = [dx * Math.cos(a) + dz * Math.sin(a), -dx * Math.sin(a) + dz * Math.cos(a)];
+    const out = Math.max(SNOWMAN.baseRadius, stack[0] || 0) + b.r + 0.4;
+    net.ballMove(id, {
+      roll: {
+        t: 0, by: p.id,
+        fromX: base.x, fromZ: base.z, fromY: stackTopY(stack),
+        toX: round(base.x + dx * out), toZ: round(base.z + dz * out),
+      },
+    });
+  });
 }
 
 // 받침 바닥에서 눈사람 맨 위까지 높이(m)
@@ -148,17 +144,18 @@ export function stackTopY(radii) {
 
 // 1/60초마다: 내 동글이의 눈 놀이
 // before: 이번 걸음 전 동글이 위치 {x, z}
-export function stepSnow(snow, p, input, before, dt) {
-  for (const b of snow.balls) { b.prevX = b.x; b.prevZ = b.z; }
+// net: 함께 쓰는 데이터(눈덩이·눈사람)는 꼭 net을 거쳐 바꿔요.
+export function stepSnow(snow, p, input, before, dt, net) {
+  for (const b of snow.balls) { b.prevX = b.x; b.prevZ = b.z; } // 부드럽게 그리기용(그림 전용 값)
 
   let ball = ballPushedBy(snow, p.id);
 
-  if (ball && !input.action) { release(snow, ball, p); ball = null; }
+  if (ball && !input.action) { release(snow, ball, p, net); ball = null; }
 
   if (!ball && input.action) {
     const near = canMakeSnow(p.x, p.z) ? nearbyFreeBall(snow, p) : null; // 다른 놀이 구역에선 안 잡아요
-    if (near) { grab(near, p); ball = near; }
-    else if (p.moving && canMakeSnow(p.x, p.z)) ball = newBall(snow, p);
+    if (near) { grab(near, p, net); ball = near; }
+    else if (p.moving && canMakeSnow(p.x, p.z)) ball = newBall(snow, p, net);
   }
 
   // 동글이는 다른 눈덩이와 눈사람을 뚫고 지나가지 못해요.
@@ -169,39 +166,51 @@ export function stepSnow(snow, p, input, before, dt) {
   }
 
   if (ball) {
-    placeInFront(ball, p);
+    let at = frontSpot(ball.r, p);
     // 새 눈 자리 위인지 보고, 떠나면 그 자리는 30초 쉬어요.
     const spot = snow.spots.find((s) => s.cooldown <= 0 &&
-      Math.hypot(ball.x - s.x, ball.z - s.z) <= FRESH_SNOW.radius);
-    if (ball.spot !== null && (!spot || spot.id !== ball.spot)) {
+      Math.hypot(at.x - s.x, at.z - s.z) <= FRESH_SNOW.radius);
+    if (ball.spot !== null && (!spot || spot.id !== ball.spot) && snow.spots[ball.spot]) {
       snow.spots[ball.spot].cooldown = FRESH_SNOW.respawn;
     }
-    ball.spot = spot ? spot.id : null;
     // 막혀서 제자리걸음이면 안 커져요: 실제로 움직인 거리만 셈해요.
     const moved = Math.hypot(p.x - before.x, p.z - before.z);
     const boost = spot ? FRESH_SNOW.growBoost : 1;
-    ball.r = Math.min(SNOWBALL.maxRadius, ball.r + moved * SNOWBALL.growPerMeter * boost);
-    placeInFront(ball, p); // 커진 만큼 다시 앞에
+    const r = Math.min(SNOWBALL.maxRadius, ball.r + moved * SNOWBALL.growPerMeter * boost);
+    at = frontSpot(r, p); // 커진 만큼 다시 앞에
+    net.ballMove(ball.id, { x: at.x, z: at.z, r: Math.round(r * 1000) / 1000, spot: spot ? spot.id : null });
   }
 
-  // 눈사람에서 굴러 내려오는 눈덩이
+  // 눈사람에서 굴러 내려오는 눈덩이(굴린 사람이 움직여요)
   for (const b of snow.balls) {
-    if (!b.roll) continue;
-    const R = b.roll;
+    if (!b.roll || b.roll.by !== p.id) continue;
+    const R = { ...b.roll };
     R.t = Math.min(1, R.t + dt / SNOWBALL.rollOffTime);
     const e = R.t * R.t * (3 - 2 * R.t);
-    b.x = R.fromX + (R.toX - R.fromX) * e;
-    b.z = R.fromZ + (R.toZ - R.fromZ) * e;
-    b.y = R.fromY * (1 - R.t * R.t); // 위에서 떨어지듯
+    let x = R.fromX + (R.toX - R.fromX) * e;
+    let z = R.fromZ + (R.toZ - R.fromZ) * e;
+    const y = R.fromY * (1 - R.t * R.t); // 위에서 떨어지듯
     if (R.t >= 1) {
-      b.roll = null; b.y = 0;
-      const d = Math.hypot(b.x, b.z), maxR = WORLD.walkRadius - b.r;
-      if (d > maxR) { b.x = b.x / d * maxR; b.z = b.z / d * maxR; }
-      b.prevX = b.x; b.prevZ = b.z;
+      const d = Math.hypot(x, z), maxR = WORLD.walkRadius - b.r;
+      if (d > maxR) { x = x / d * maxR; z = z / d * maxR; }
+      net.ballMove(b.id, { x: round(x), z: round(z), y: 0, roll: null });
+    } else {
+      net.ballMove(b.id, { x: round(x), z: round(z), y: Math.round(y * 100) / 100, roll: R });
     }
   }
 
   for (const s of snow.spots) if (s.cooldown > 0) s.cooldown = Math.max(0, s.cooldown - dt);
+}
+
+// net에서 받은 눈덩이 목록을 놀이 데이터에 옮겨요(부드럽게 그리기용 prevX/prevZ는 지켜요).
+export function applyBalls(snow, list) {
+  const old = new Map(snow.balls.map((b) => [b.id, b]));
+  snow.balls = list.map((b) => {
+    const o = old.get(b.id);
+    if (!o) return { ...b, prevX: b.x, prevZ: b.z };
+    for (const k in o) if (!(k in b) && k !== 'prevX' && k !== 'prevZ') delete o[k];
+    return Object.assign(o, b); // 같은 물건을 고쳐 써요(prevX/prevZ는 그대로)
+  });
 }
 
 // ================= 그림 =================
