@@ -1,6 +1,7 @@
-// 겨울 광장: 눈 바닥, 나무, 울타리, 얼음 시계탑, 놀이 구역 4곳, 내리는 눈
+// 겨울 광장: 눈 바닥, 나무(구슬 장식), 울타리(장식 줄·전구), 가운데 크리스마스트리, 사탕 지팡이 이정표,
+// 놀이 구역 4곳, 해 질 녘 하늘, 내리는 눈
 import * as THREE from 'three';
-import { COLORS, WORLD, ZONES } from './config.js';
+import { COLORS, WORLD, ZONES, FONTS, XMAS_TREE, SIGNPOST } from './config.js';
 
 function lambert(color, extra = {}) {
   return new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
@@ -25,23 +26,29 @@ export function zoneAt(x, z) {
 
 export function createWorld(scene) {
   scene.background = new THREE.Color(COLORS.sky);
-  scene.fog = new THREE.Fog(COLORS.sky, 45, 110);
+  scene.fog = new THREE.Fog(COLORS.fog, 45, 110);
+  addSky(scene);
 
-  // 빛: 하늘빛 + 해빛(그림자는 끔)
-  scene.add(new THREE.HemisphereLight('#FFFFFF', '#B9CCE0', 1.9));
-  const sun = new THREE.DirectionalLight('#FFFFFF', 1.35);
+  // 빛: 하늘빛 + 따뜻한 해 질 녘 해빛(그림자는 끔)
+  scene.add(new THREE.HemisphereLight('#FFFFFF', '#C9C6DA', 1.9));
+  const sun = new THREE.DirectionalLight('#FFF1E2', 1.35);
   sun.position.set(-20, 40, 25);
   scene.add(sun);
 
   addGround(scene);
   addZones(scene);
-  addFence(scene);
+  const fence = addFence(scene);
   addTrees(scene);
-  addClockTower(scene);
+  const tree = addChristmasTree(scene);
+  addSignpost(scene);
   const snow = addSnowfall(scene);
 
   return {
-    update(dt, elapsed) { snow.update(dt, elapsed); },
+    update(dt, elapsed) {
+      snow.update(dt, elapsed);
+      tree.update(elapsed);
+      fence.update(elapsed);
+    },
   };
 }
 
@@ -142,7 +149,7 @@ function makeSign(text) {
   ctx.textBaseline = 'middle';
   let size = 110;
   do {
-    ctx.font = `bold ${size}px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif`;
+    ctx.font = `${size}px ${FONTS.round}`;
     size -= 4;
   } while (ctx.measureText(text).width > canvas.width - 60 && size > 40);
   ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 6);
@@ -154,10 +161,26 @@ function makeSign(text) {
   face.position.set(0, 2.1, 0.08);
   group.add(face);
 
-  // 팻말 위에 소복한 눈
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.14, 0.3), lambert(COLORS.snow));
+  // 팻말 위에 소복한 눈(가운데가 볼록)
+  const snowMat = lambert(COLORS.snow);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.14, 0.3), snowMat);
   cap.position.y = 2.1 + H / 2 + 0.16;
   group.add(cap);
+  for (const [x, r] of [[-1.1, 0.22], [-0.3, 0.3], [0.7, 0.26], [1.4, 0.18]]) {
+    const lump = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), snowMat);
+    lump.position.set(x, cap.position.y + 0.05, 0);
+    lump.scale.set(1.4, 0.8, 0.8);
+    group.add(lump);
+  }
+  // 빨간 리본: 판 왼쪽 위 모서리를 감싸고 매듭
+  const rib = lambert(COLORS.xmasRed);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.2, H + 0.26, 0.2), rib);
+  band.position.set(-W / 2 + 0.25, 2.1, 0);
+  group.add(band);
+  const bow = makeBow(rib, 0.34, 0);
+  bow.position.set(-W / 2 + 0.25, 2.1 + H / 2 - 0.05, 0.12);
+  bow.rotation.x = Math.PI / 2 - 0.2;
+  group.add(bow);
   return group;
 }
 
@@ -191,6 +214,43 @@ function addFence(scene) {
     }
   }
   scene.add(postMesh, capMesh, railMesh);
+
+  // 초록 장식 줄: 기둥 꼭대기에서 늘어졌다 올라가요.
+  const pts = [];
+  for (let i = 0; i < posts; i++) {
+    const a = (i / posts) * Math.PI * 2;
+    const mid = a + Math.PI / posts;
+    pts.push(new THREE.Vector3(Math.cos(a) * (R + 0.12), 0.88, Math.sin(a) * (R + 0.12)));
+    pts.push(new THREE.Vector3(Math.cos(mid) * (R + 0.12), 0.62, Math.sin(mid) * (R + 0.12)));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, true);
+  const garland = new THREE.Mesh(new THREE.TubeGeometry(curve, posts * 6, 0.09, 6, true), lambert(COLORS.xmasGreen));
+  scene.add(garland);
+
+  // 작은 전구: 늘어진 곳마다 하나씩, 색이 돌아가며 반짝
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 6, 5), new THREE.MeshBasicMaterial(), posts);
+  const cols = [COLORS.xmasRed, COLORS.gold, '#7FD3FF', '#7CE0A3'].map((c) => new THREE.Color(c));
+  for (let i = 0; i < posts; i++) {
+    const mid = (i / posts) * Math.PI * 2 + Math.PI / posts;
+    m.makeTranslation(Math.cos(mid) * (R + 0.14), 0.52, Math.sin(mid) * (R + 0.14));
+    bulbs.setMatrixAt(i, m);
+    bulbs.setColorAt(i, cols[i % cols.length]);
+  }
+  scene.add(bulbs);
+  const tmp = new THREE.Color();
+  let lastStep = -1;
+  return {
+    update(t) {
+      const step = Math.floor(t * 2); // 0.5초마다
+      if (step === lastStep) return;
+      lastStep = step;
+      for (let i = 0; i < posts; i++) {
+        const on = (i + step) % 3 !== 0;
+        bulbs.setColorAt(i, tmp.copy(cols[i % cols.length]).multiplyScalar(on ? 1 : 0.45));
+      }
+      bulbs.instanceColor.needsUpdate = true;
+    },
+  };
 }
 
 function addTrees(scene) {
@@ -231,64 +291,289 @@ function addTrees(scene) {
     });
   }
   scene.add(trunk, ...leaves, ...snows);
+
+  // 빨강·금색 구슬: 나무마다 6개씩 가지 끝에
+  const per = 6;
+  const baubles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 8, 6), lambert('#FFFFFF'), n * per);
+  const bcols = [new THREE.Color(COLORS.xmasRed), new THREE.Color(COLORS.gold)];
+  const rand2 = seeded(1225);
+  const rand3 = seeded(2026); // 나무 자리를 같은 순서로 다시 계산
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (rand3() - 0.5) * 0.08;
+    const r = WORLD.treeRingMin + rand3() * (WORLD.treeRingMax - WORLD.treeRingMin);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const size = 0.85 + rand3() * 0.45;
+    rand3(); // 회전 몫
+    for (let k = 0; k < per; k++) {
+      const L = LAYERS[k % 3];
+      const t = 0.08 + rand2() * 0.3;               // 층의 아래쪽(0) ~ 위(1) 중 아래쪽
+      const rr = L.r * (1 - t) + 0.06;              // 그 높이의 가지 겉면
+      const b = rand2() * Math.PI * 2;
+      p.set(x + Math.cos(b) * rr * size, (L.y - L.h * 0.5 + L.h * t) * size, z + Math.sin(b) * rr * size);
+      m.compose(p, q.identity(), s.setScalar(1));
+      baubles.setMatrixAt(i * per + k, m);
+      baubles.setColorAt(i * per + k, bcols[(i + k) % 2]);
+    }
+  }
+  scene.add(baubles);
 }
 
-function addClockTower(scene) {
-  const T = WORLD.tower;
+// ---------- 해 질 녘 하늘: 위는 연한 하늘색, 지평선 쪽은 분홍빛 ----------
+function addSky(scene) {
+  const geo = new THREE.SphereGeometry(160, 32, 16);
+  const top = new THREE.Color(COLORS.sky), glow = new THREE.Color(COLORS.skyGlow);
+  const cols = [];
+  const pos = geo.attributes.position;
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const h = pos.getY(i) / 160;                     // -1(아래) ~ 1(위)
+    const k = Math.min(1, Math.max(0, (h + 0.05) / 0.45)); // 지평선 근처만 분홍
+    c.copy(glow).lerp(top, k * k * (3 - 2 * k));
+    cols.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.renderOrder = -1;
+  scene.add(sky);
+}
+
+// ---------- 가운데 큰 크리스마스트리(반짝이는 전구, 꼭대기 별, 발밑 선물) ----------
+function addChristmasTree(scene) {
+  const T = XMAS_TREE;
   const group = new THREE.Group();
+  const leaf = lambert(COLORS.xmasGreen);
+  const snowMat = lambert(COLORS.snow);
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(T.radius + 0.4, T.radius + 0.6, 0.4, 24), lambert(COLORS.snow));
-  base.position.y = 0.2;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(T.baseRadius + 0.2, T.baseRadius + 0.4, 0.3, 24), snowMat);
+  base.position.y = 0.15;
   group.add(base);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.4, 10), lambert(COLORS.treeTrunk));
+  trunk.position.y = 0.9;
+  group.add(trunk);
 
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(T.radius, T.radius, T.height, 24),
-    lambert(COLORS.ice, { transparent: true, opacity: 0.6 }));
-  body.position.y = 0.4 + T.height / 2;
-  group.add(body);
+  // 가지 4겹(아래가 크고 위로 갈수록 작게) + 가지 끝 눈
+  const layers = 4;
+  const cones = [];
+  for (let i = 0; i < layers; i++) {
+    const k = i / (layers - 1);
+    const r = T.baseRadius * (1 - k * 0.68);
+    const h = T.height * 0.36 * (1 - k * 0.35);
+    const y = 1.2 + i * T.height * 0.19 + h / 2;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 12), leaf);
+    cone.position.y = y;
+    cone.rotation.y = i * 0.4;
+    group.add(cone);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, h * 0.42, 12), snowMat);
+    cap.position.y = y + h * 0.3;
+    cap.rotation.y = i * 0.4;
+    group.add(cap);
+    cones.push({ r, h, y });
+  }
 
-  // 안쪽 얼음 기둥(반투명 속이 비쳐 보이게)
-  const core = new THREE.Mesh(
-    new THREE.CylinderGeometry(T.radius * 0.45, T.radius * 0.45, T.height, 12),
-    lambert('#E8F7FF', { transparent: true, opacity: 0.7 }));
-  core.position.y = body.position.y;
-  group.add(core);
+  // 전구: 가지를 따라 빙글빙글 감긴 줄
+  const lightMats = T.lightColors.map((c) => new THREE.MeshBasicMaterial({ color: c }));
+  const bulbGeo = new THREE.SphereGeometry(0.1, 8, 6);
+  const top = cones[cones.length - 1].y + cones[cones.length - 1].h / 2;
+  for (let i = 0; i < T.lights; i++) {
+    const k = i / T.lights;
+    const y = 1.5 + k * (top - 2.2);
+    // 그 높이의 가지 반지름(위 가지들 중 가장 바깥)
+    let r = 0;
+    for (const c of cones) {
+      const t = (y - (c.y - c.h / 2)) / c.h;
+      if (t >= 0 && t <= 1) r = Math.max(r, c.r * (1 - t));
+    }
+    const a = k * Math.PI * 2 * 5.5;
+    const bulb = new THREE.Mesh(bulbGeo, lightMats[i % lightMats.length]);
+    bulb.position.set(Math.cos(a) * (r + 0.05), y, Math.sin(a) * (r + 0.05));
+    group.add(bulb);
+  }
 
-  const roof = new THREE.Mesh(
-    new THREE.ConeGeometry(T.radius + 0.5, 3, 24), lambert(COLORS.iceRoof));
-  roof.position.y = 0.4 + T.height + 1.5;
-  group.add(roof);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), lambert(COLORS.accent));
-  tip.position.y = roof.position.y + 1.6;
+  // 꼭대기 별(금색, 천천히 돌아요)
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? 0.32 : 0.78, a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    if (i === 0) shape.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else shape.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  shape.closePath();
+  const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 1 });
+  starGeo.center();
+  const star = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: COLORS.gold }));
+  star.position.y = top + 0.65;
+  const starEdge = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: COLORS.ink, side: THREE.BackSide }));
+  starEdge.scale.setScalar(1.12);
+  star.add(starEdge);
+  group.add(star);
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(1.25, 24),
+    new THREE.MeshBasicMaterial({ color: '#FFF3C4', transparent: true, opacity: 0.35, depthWrite: false }));
+  halo.position.set(0, star.position.y, -0.3);
+  group.add(halo);
+
+  // 발밑 선물 상자(빨강·금색·초록 + 리본)
+  const giftCols = [COLORS.xmasRed, COLORS.gold, '#4F8FD9', COLORS.xmasRed, '#8E6BD6'];
+  const ribbonCols = [COLORS.gold, COLORS.xmasRed, '#FFFFFF', COLORS.xmasGreen, COLORS.gold];
+  for (let i = 0; i < T.gifts; i++) {
+    const a = Math.PI / 2 + (i - (T.gifts - 1) / 2) * 0.62; // 남쪽(카메라 쪽)에 모아서
+    const sz = 0.55 + (i % 3) * 0.12;
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(sz, sz * 0.85, sz), lambert(giftCols[i % giftCols.length]));
+    box.position.y = sz * 0.425;
+    addOutlineBox(box);
+    g.add(box);
+    const rib = lambert(ribbonCols[i % ribbonCols.length]);
+    const r1 = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.02, sz * 0.87, sz * 0.18), rib);
+    r1.position.y = sz * 0.425;
+    const r2 = new THREE.Mesh(new THREE.BoxGeometry(sz * 0.18, sz * 0.87, sz * 1.02), rib);
+    r2.position.y = sz * 0.425;
+    g.add(r1, r2, makeBow(rib, sz * 0.32, sz * 0.86));
+    g.position.set(Math.cos(a) * (T.baseRadius - 0.15), 0.25, Math.sin(a) * (T.baseRadius - 0.15));
+    g.rotation.y = i * 0.7;
+    group.add(g);
+  }
+  scene.add(group);
+
+  return {
+    update(t) {
+      // 전구 색마다 다른 박자로 반짝반짝
+      lightMats.forEach((m, i) => {
+        const on = 0.55 + 0.45 * Math.max(0, Math.sin(t * XMAS_TREE.twinkle + i * 1.3));
+        m.color.set(XMAS_TREE.lightColors[i]).multiplyScalar(on);
+      });
+      star.rotation.y = Math.sin(t * 0.6) * 0.5;
+      halo.material.opacity = 0.25 + Math.sin(t * 2) * 0.1;
+    },
+  };
+}
+
+// 상자 테두리(남색 얇은 선)
+function addOutlineBox(mesh) {
+  const edge = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: COLORS.ink, side: THREE.BackSide }));
+  edge.scale.setScalar(1.07);
+  mesh.add(edge);
+}
+
+// 리본 매듭(고리 두 개 + 가운데 매듭)
+function makeBow(mat, size, y) {
+  const bow = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(size * 0.45, size * 0.16, 6, 12), mat);
+    loop.position.set(s * size * 0.45, 0, 0);
+    loop.rotation.set(0, 0, s * 0.5);
+    bow.add(loop);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(size * 0.22, 8, 6), mat);
+  bow.add(knot);
+  bow.position.y = y + size * 0.15;
+  return bow;
+}
+
+// ---------- 트리 아래 사탕 지팡이 이정표: 네 구역 방향 ----------
+function addSignpost(scene) {
+  const group = new THREE.Group();
+  group.position.set(SIGNPOST.x, 0, SIGNPOST.z);
+
+  // 빨강·흰 줄무늬 기둥
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, 32, 128);
+  g.fillStyle = COLORS.xmasRed;
+  for (let y = -32; y < 160; y += 32) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(32, y - 16); g.lineTo(32, y); g.lineTo(0, y + 16); g.closePath(); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 3);
+  const caneMat = lambert('#FFFFFF', { map: tex, flatShading: false });
+  const H = 3.6;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, H, 12), caneMat);
+  pole.position.y = H / 2;
+  group.add(pole);
+  // 지팡이 고리(위쪽)
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.13, 8, 16, Math.PI), caneMat);
+  hook.position.set(0.4, H, 0);
+  group.add(hook);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.4, 12), caneMat);
+  tip.position.set(0.8, H - 0.2, 0);
   group.add(tip);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.2, 12), lambert(COLORS.snow));
+  foot.position.y = 0.1;
+  group.add(foot);
+  group.add(makeShadowDisc(0.6));
 
-  // 시계 얼굴(남쪽, 카메라 쪽)
-  const clock = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ map: clockTexture() }));
-  clock.position.set(0, 0.4 + T.height - 1.4, T.radius + 0.02);
-  group.add(clock);
-
+  // 방향 팻말 4개: 화면 위쪽 = 북쪽이라, 화살표 모양이 그대로 가는 방향이에요.
+  const dirs = [
+    { zone: 'snowman', arrow: 'up' },
+    { zone: 'igloo', arrow: 'right' },
+    { zone: 'drawing', arrow: 'left' },
+    { zone: 'target', arrow: 'down' },
+  ];
+  dirs.forEach((d, i) => {
+    const zone = ZONES.find((z) => z.id === d.zone);
+    if (!zone) return;
+    const board = makeArrowBoard(zone.name, d.arrow, zone.tint);
+    const side = d.arrow === 'left' ? -1 : d.arrow === 'right' ? 1 : (i % 2 ? -1 : 1);
+    board.position.set(side * 0.95, H - 0.55 - i * 0.62, 0.16);
+    group.add(board);
+  });
   scene.add(group);
 }
 
-function clockTexture() {
+function makeShadowDisc(r) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20),
+    new THREE.MeshBasicMaterial({ color: COLORS.ink, transparent: true, opacity: COLORS.shadowOpacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.03;
+  return m;
+}
+
+// 화살표 모양 팻말: 둥근 글씨 + 구역 색 리본
+function makeArrowBoard(text, arrow, ribbon) {
+  const W = 1.85;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = 400; c.height = 112;
   const g = c.getContext('2d');
-  g.fillStyle = '#FFFFFF';
-  g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill();
-  g.lineWidth = 12; g.strokeStyle = COLORS.ink; g.stroke();
+  const pad = 6, tipW = 44;
+  const left = arrow === 'left', right = arrow === 'right';
+  // 판 모양(좌우 화살표면 한쪽 끝이 뾰족)
+  g.beginPath();
+  const x0 = pad + (left ? tipW : 0), x1 = c.width - pad - (right ? tipW : 0);
+  g.moveTo(x0, pad);
+  g.lineTo(x1, pad);
+  if (right) g.lineTo(c.width - pad, c.height / 2);
+  g.lineTo(x1, c.height - pad);
+  g.lineTo(x0, c.height - pad);
+  if (left) g.lineTo(pad, c.height / 2);
+  g.closePath();
+  g.fillStyle = COLORS.wood; g.fill();
+  g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = COLORS.ink; g.stroke();
+  // 구역 색 리본(아래 띠)
+  g.save(); g.clip();
+  g.fillStyle = ribbon; g.fillRect(0, c.height - 30, c.width, 24);
+  g.restore();
+  g.lineWidth = 8; g.strokeStyle = COLORS.ink; g.stroke();
+  // 위아래 방향은 작은 세모 화살표를 글자 앞에
   g.fillStyle = COLORS.ink;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    g.beginPath(); g.arc(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96, i % 3 === 0 ? 10 : 5, 0, Math.PI * 2); g.fill();
+  g.font = `52px ${FONTS.round}`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const cx = (x0 + x1) / 2;
+  const tw = g.measureText(text).width;
+  const hasTri = arrow === 'up' || arrow === 'down';
+  const tx = cx + (hasTri ? 22 : 0);
+  if (hasTri) {
+    const ax = tx - tw / 2 - 34, ay = 46;
+    g.beginPath();
+    if (arrow === 'up') { g.moveTo(ax, ay - 18); g.lineTo(ax + 18, ay + 12); g.lineTo(ax - 18, ay + 12); }
+    else { g.moveTo(ax, ay + 18); g.lineTo(ax + 18, ay - 12); g.lineTo(ax - 18, ay - 12); }
+    g.closePath(); g.fill();
   }
-  g.lineCap = 'round';
-  g.lineWidth = 12; g.beginPath(); g.moveTo(128, 128); g.lineTo(128, 62); g.stroke();
-  g.strokeStyle = COLORS.accent;
-  g.lineWidth = 9; g.beginPath(); g.moveTo(128, 128); g.lineTo(186, 150); g.stroke();
+  g.fillText(text, tx, 48);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  return new THREE.Mesh(new THREE.PlaneGeometry(W, W * c.height / c.width), mat);
 }
 
 // 내리는 눈송이(장식이라 놀이 데이터가 아니에요)

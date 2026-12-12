@@ -1,17 +1,32 @@
-/* 펑펑 눈마당 선생님 화면(전자칠판·노트북) */
+/* 펑펑 눈마당 선생님 화면(전자칠판·노트북) — 학생 화면과 같은 크리스마스 분위기 */
+@font-face { font-family: "Jua"; src: url(../fonts/jua.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Gowun Dodum"; src: url(../fonts/gowun-dodum.woff2) format("woff2"); font-display: swap; }
 :root {
   --sky: #CFE6F7;
-  --snow: #F7FAFC;
-  --accent: #FF9A3C;
+  --snow: #FBF6EC;
+  --accent: #F2C14E;
+  --red: #D94B4B;
+  --green: #2F7D5B;
   --ink: #283655;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(#CFE6F7, #E9F2FA);
+  background: linear-gradient(#CFE6F7, #F6DDE0);
   color: var(--ink);
-  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-synthesis: none;
+}
+.small, .url, .start p, .check, .team li { font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+.card { position: relative; overflow: hidden; padding-top: 30px !important; }
+.card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 10px;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 12px, #fff 12px 24px);
+  border-bottom: 3px solid var(--ink);
 }
 [hidden] { display: none !important; }
 
@@ -96,7 +111,7 @@ body {
   font-weight: 900;
   background: #fff;
 }
-.state.play { background: #BFEBCF; }
+.state.play { background: #BFE3D2; }
 .state.paused { background: #FFE3B8; }
 .state.end { background: #DDE5EE; }
 .time { font-size: 44px; font-variant-numeric: tabular-nums; }
@@ -113,7 +128,7 @@ body {
   font-weight: 800;
   cursor: pointer;
 }
-.choice button.on { background: var(--accent); }
+.choice button.on { background: var(--green); color: #fff; }
 .check { display: block; margin: 6px 0; font-size: 18px; font-weight: 700; }
 .check input { width: 20px; height: 20px; vertical-align: -3px; }
 .buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }

@@ -1,9 +1,16 @@
-/* 펑펑 눈마당 화면 꾸미기 (게임 속 색은 js/config.js) */
+/* 펑펑 눈마당 화면 꾸미기 (게임 속 색은 js/config.js)
+   눈꽃마을(xmas)과 같은 크리스마스 분위기: 크림색 카드, 빨강·초록·금색 장식 */
+@font-face { font-family: "Jua"; src: url(../fonts/jua.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Gowun Dodum"; src: url(../fonts/gowun-dodum.woff2) format("woff2"); font-display: swap; }
 :root {
   --sky: #CFE6F7;
-  --snow: #F7FAFC;
-  --accent: #FF9A3C;
+  --snow: #FBF6EC;     /* 카드 바탕(크림) */
+  --accent: #F2C14E;   /* 금색: 주 버튼 */
+  --red: #D94B4B;      /* 크리스마스 빨강 */
+  --green: #2F7D5B;    /* 크리스마스 초록 */
   --ink: #283655;
+  --font-round: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -14,7 +21,8 @@ html, body {
   overflow: hidden;
   background: var(--sky);
   color: var(--ink);
-  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-family: var(--font-round);
+  font-synthesis: none; /* 둥근 글꼴은 굵기가 하나라 억지로 굵게 만들지 않아요 */
   /* 스크롤·확대·길게 눌러 선택 막기 */
   touch-action: none;
   overscroll-behavior: none;
@@ -93,9 +101,9 @@ html, body {
   padding: 10px 22px;
   border: 3px solid var(--ink);
   border-radius: 16px;
-  background: var(--accent);
+  background: var(--red);
   color: #fff;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
   text-shadow: 0 2px 0 rgba(40, 54, 85, 0.35);
   opacity: 0;
@@ -105,24 +113,37 @@ html, body {
 }
 .zone-banner.show { opacity: 1; transform: translateY(0); }
 
-/* 노트북용 키 도움말(터치 기기에서는 숨김) */
-.key-help b { color: #D9711A; }
-.key-help {
+/* 아래 안내: 노트북은 키 도움말, 터치 기기는 터치 도움말 */
+.key-help, .touch-help {
   position: fixed;
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
   margin: 0;
-  padding: 6px 14px;
+  padding: 10px 24px;
+  border: 3px solid var(--ink);
   border-radius: 999px;
-  background: rgba(247, 250, 252, 0.85);
-  font-size: 14px;
-  font-weight: 700;
+  background: rgba(251, 246, 236, 0.94);
+  box-shadow: 0 4px 0 var(--ink);
+  font-size: 22px;
   pointer-events: none;
   white-space: nowrap;
 }
-body.touch .key-help b { color: #D9711A; }
-.key-help { display: none; }
+.key-help b, .touch-help b { color: var(--red); font-weight: normal; }
+/* 터치: 왼쪽 아래(조이스틱 쪽). 가운데 행동 버튼과 겹치지 않게 두 줄까지 */
+.touch-help {
+  display: none;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: none;
+  max-width: min(300px, calc(50vw - 160px));
+  border-radius: 22px;
+  font-size: 20px;
+  line-height: 1.3;
+  white-space: normal;
+}
+body.touch:not(.touch-off) .key-help { display: none; }
+body.touch:not(.touch-off) .touch-help { display: block; }
 
 /* 가상 조이스틱 */
 .joystick {
@@ -411,7 +432,7 @@ body.touch-off .joystick { display: none !important; }
 .card h2 { margin: 0 0 18px; font-size: 34px; }
 
 .title-screen {
-  background: linear-gradient(rgba(207, 230, 247, 0.2), rgba(207, 230, 247, 0.75));
+  background: linear-gradient(rgba(207, 230, 247, 0.15), rgba(246, 207, 211, 0.7));
   align-content: center;
   gap: 10px;
 }
@@ -427,6 +448,19 @@ body.touch-off .joystick { display: none !important; }
   animation: float 3s ease-in-out infinite;
 }
 @keyframes float { 50% { transform: translateY(-8px); } }
+.game-title::before, .game-title::after {
+  content: "★";
+  display: inline-block;
+  margin: 0 10px;
+  font-size: 0.45em;
+  vertical-align: middle;
+  color: var(--accent);
+  -webkit-text-stroke: 3px var(--ink);
+  text-shadow: none;
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+.game-title::after { animation-delay: 0.8s; }
+@keyframes twinkle { 50% { transform: scale(0.75) rotate(20deg); opacity: 0.7; } }
 .subtitle { margin: 0 0 22px; font-size: 22px; font-weight: 800; }
 
 .big-buttons { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
@@ -717,3 +751,30 @@ body.touch-off .joystick { display: none !important; }
   animation: spin 0.9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+
+/* ---------- 크리스마스 분위기 ---------- */
+/* 작은 안내 글은 읽기 쉬운 글꼴 */
+small, .hint, .subtitle, .score-row span, .big-btn em, .action-text small, .rotate-card p { font-family: var(--font-body); }
+/* 카드 위에 사탕 줄무늬 띠 */
+.card { position: relative; overflow: hidden; padding-top: 34px; }
+.card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 12px;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 14px, #fff 14px 28px);
+  border-bottom: 3px solid var(--ink);
+}
+.zone-banner { background: var(--red); }
+.status { background: var(--snow); }
+.score { background: rgba(251, 246, 236, 0.94); }
+.big-btn.light, .menu-item { background: #fff; }
+.menu-item.main { background: var(--accent); }
+.swatches button.on, .tops button.on { outline-color: var(--green); }
+.stat.is-new { border-color: var(--red); box-shadow: 0 0 0 4px #F7C9C9; }
+.room-digits b.next { border-color: var(--green); box-shadow: 0 0 0 4px #BFE3D2; }
+.numpad .ok { background: var(--red); color: #fff; }
+.numpad .ok:disabled { background: #DDE5EE; color: #8794A8; }
+.spin { border-top-color: var(--red); }
+.room-banner { background: #FFF1C9; }

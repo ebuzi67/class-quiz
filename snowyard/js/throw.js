@@ -2,7 +2,7 @@
 // - 놀이 데이터: state.throws(날아가는 눈뭉치), state.targetScores[모둠], 동글이 data.ammo·ammoTimer·snowHat
 // - 그림: 나무 벽·과녁 6개·흔들리는 종 2개·날아가는 눈뭉치·퍽 흩어지는 눈
 import * as THREE from 'three';
-import { THROW, TEAMS, ZONES, COLORS, WORLD } from './config.js';
+import { THROW, TEAMS, ZONES, COLORS, WORLD, FONTS } from './config.js';
 import { lambert, addOutline, makeShadow } from './look.js';
 import { pushOutOf } from './player.js';
 import { sound } from './sound.js';
@@ -126,14 +126,14 @@ function targetTexture() {
   g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(64, 64, bull + 8, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#F2545B'; g.beginPath(); g.arc(64, 64, bull, 0, Math.PI * 2); g.fill();
   g.lineWidth = 5; g.strokeStyle = COLORS.ink; g.beginPath(); g.arc(64, 64, R - 2, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#FFFFFF'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#FFFFFF'; g.font = `32px ${FONTS.round}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('3', 64, 66);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-export function createThrowView(scene) {
+export function createThrowView(scene, fx) {
   const wood = lambert(COLORS.fence);
   const plank = lambert('#C99A6A');
   const root = new THREE.Group();
@@ -225,25 +225,6 @@ export function createThrowView(scene) {
     }
   }
 
-  // 점수 글자(+3)가 떠올라요.
-  const floats = [];
-  function floatText(text, x, y, z) {
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 64;
-    const g = c.getContext('2d');
-    g.font = 'bold 52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 8; g.strokeStyle = COLORS.ink; g.strokeText(text, 64, 34);
-    g.fillStyle = '#FFC93C'; g.fillText(text, 64, 34);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-    s.scale.set(1.2, 0.6, 1);
-    s.position.set(x, y + 0.4, z + 0.3);
-    s.renderOrder = 6;
-    scene.add(s);
-    floats.push({ s, life: 1.2 });
-  }
-
   function onEvent(e) {
     if (e.type === 'throw') return;
     if (e.type !== 'splat') return;
@@ -252,7 +233,11 @@ export function createThrowView(scene) {
       bells[e.bell].swing = 0.7;
       sound.ding();
     } else sound.puff();
-    if (e.points) { floatText(`+${e.points}`, e.x, e.y, e.z); if (e.bell === undefined) sound.point(); }
+    if (e.points) { // 별이 반짝, '+3'이 톡
+      fx.stars(e.x, e.y, e.z + 0.3);
+      fx.pop(`+${e.points}`, e.x, e.y, e.z);
+      if (e.bell === undefined) sound.point();
+    }
   }
 
   function draw(state, alpha, elapsed, dt) {
@@ -275,13 +260,6 @@ export function createThrowView(scene) {
       b.vy -= 9.8 * dt;
       b.m.position.x += b.vx * dt; b.m.position.y = Math.max(0.05, b.m.position.y + b.vy * dt); b.m.position.z += b.vz * dt;
       b.m.visible = b.life > 0;
-    }
-    for (let i = floats.length - 1; i >= 0; i--) {
-      const f = floats[i];
-      f.life -= dt;
-      f.s.position.y += dt * 0.8;
-      f.s.material.opacity = Math.min(1, f.life * 2);
-      if (f.life <= 0) { scene.remove(f.s); f.s.material.map.dispose(); f.s.material.dispose(); floats.splice(i, 1); }
     }
   }
 

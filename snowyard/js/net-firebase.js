@@ -245,7 +245,7 @@ export function createFirebaseNet() {
     onBalls: (cb) => local.onBalls(cb),
     snowmanAdd: (t, r) => local.snowmanAdd(t, r),
     onSnowmen: (cb) => local.onSnowmen(cb),
-    iglooAdd: (t) => local.iglooAdd(t),
+    iglooAdd: (t, n) => local.iglooAdd(t, n),
     onIgloos: (cb) => local.onIgloos(cb),
     targetAdd: (t, p) => local.targetAdd(t, p),
     onTargets: (cb) => local.onTargets(cb),

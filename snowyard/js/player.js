@@ -2,7 +2,7 @@
 // - 놀이 데이터(createPlayerData, stepPlayer): 평범한 자바스크립트 값만 다뤄요.
 // - 그림(createPlayerView, drawPlayer): 데이터를 보고 three.js로 그리기만 해요.
 import * as THREE from 'three';
-import { PLAYER, WORLD, TEAMS, DEFAULTS, COLORS, THROW, EMOTE_TIME } from './config.js';
+import { PLAYER, WORLD, TEAMS, DEFAULTS, COLORS, THROW, EMOTE_TIME, FONTS } from './config.js';
 import { lambert, addOutline, makeShadow } from './look.js';
 import { ICONS } from './icons.js';
 
@@ -15,12 +15,12 @@ export function createPlayerData(id, options = {}) {
     hatColor: options.hatColor ?? DEFAULTS.hatColor,
     hatTop: options.hatTop ?? DEFAULTS.hatTop,
     x: options.x ?? 0,
-    z: options.z ?? 6,      // 시계탑 바로 남쪽에서 시작
+    z: options.z ?? 7.5,    // 트리 남쪽에서 시작(트리와 별이 화면에 다 보이게)
     facing: options.facing ?? Math.PI, // 북쪽을 바라보고 시작
     moving: false,
     walkTime: 0,            // 걸은 시간(통통 튀는 박자)
     prevX: options.x ?? 0,  // 앞 계산 때 위치(부드럽게 그리기용)
-    prevZ: options.z ?? 6,
+    prevZ: options.z ?? 7.5,
     bricks: 0,              // 등에 진 눈벽돌 수(0~3)
     brickCharge: 0,         // 벽돌 만드는 중(0~1)
     ammo: THROW.maxAmmo,    // 남은 눈뭉치
@@ -69,7 +69,7 @@ export function pushOutOf(p, cx, cz, radius) {
   p.z = cz + dz / d * min;
 }
 
-// 광장 밖으로 못 나가고, 시계탑을 뚫고 지나가지 못하게 해요.
+// 광장 밖으로 못 나가고, 가운데 트리를 뚫고 지나가지 못하게 해요.
 export function keepInside(p) {
   const d = Math.hypot(p.x, p.z);
   const maxR = WORLD.walkRadius - PLAYER.radius;
@@ -220,7 +220,7 @@ export function makeHatTop(id) {
 function nameTexture(name, color) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
-  const font = 'bold 40px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  const font = `40px ${FONTS.round}`;
   g.font = font;
   const w = Math.ceil(g.measureText(name).width) + 56;
   c.width = w; c.height = 64;

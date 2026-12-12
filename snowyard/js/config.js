@@ -1,7 +1,13 @@
 // 펑펑 눈마당 — 숫자와 색은 모두 여기 한 곳에서 바꿔요.
 
 export const COLORS = {
-  sky: '#CFE6F7',      // 하늘
+  sky: '#CFE6F7',      // 하늘(위쪽)
+  skyGlow: '#F6CFD3',  // 해 질 녘 분홍빛(지평선 쪽)
+  fog: '#E4E1EC',      // 먼 곳이 하늘에 녹아드는 색
+  xmasGreen: '#2F7D5B',// 크리스마스 초록(트리·장식 줄)
+  xmasRed: '#D94B4B',  // 크리스마스 빨강(리본·구슬·버튼)
+  gold: '#F2C14E',     // 금색(별·구슬·전구)
+  cream: '#FBF6EC',    // 카드 바탕(눈꽃마을과 같은 크림색)
   snow: '#F7FAFC',     // 눈(나무·울타리 위 소복한 눈)
   ground: '#E4ECF4',   // 광장 바닥 눈(옅은 하늘빛 회색, 동글이와 구분되게)
   sparkle: '#FFFFFF',  // 바닥 반짝이 점
@@ -11,8 +17,6 @@ export const COLORS = {
   accent: '#FF9A3C',   // 강조 귤색
   ink: '#283655',      // 글자·테두리 남색
   snowFar: '#D8E2EC',  // 광장 바깥 눈밭
-  ice: '#A8DDF5',      // 얼음 시계탑
-  iceRoof: '#5FA8D8',  // 시계탑 지붕
   treeLeaf: '#3E7D63', // 나뭇잎
   treeTrunk: '#7A5638',// 나무 기둥
   fence: '#B98A5E',    // 울타리
@@ -28,6 +32,26 @@ export const TEAMS = {
   sprout:     { name: '새싹', color: '#5CC98A' },
 };
 
+// 글꼴: 제목·버튼·팻말·이름표는 둥근 주아체, 작은 안내는 읽기 쉬운 고운돋움(fonts/ 폴더).
+// 못 불러오면 기기 기본 글꼴로 보여요.
+export const FONTS = {
+  round: '"Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif',
+  body: '"Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif',
+};
+
+// 가운데 크리스마스트리(시계탑 자리, 부딪히는 크기는 WORLD.tower 그대로)
+export const XMAS_TREE = {
+  height: 4.6,         // 트리 높이(m, 별 빼고)
+  baseRadius: 2.3,     // 맨 아래 가지 반지름
+  lights: 48,          // 반짝이 전구 수
+  lightColors: ['#FF5A5A', '#F2C14E', '#7FD3FF', '#FFFFFF', '#7CE0A3'],
+  twinkle: 2.2,        // 반짝이는 빠르기
+  gifts: 5,            // 발밑 선물 상자 수
+};
+
+// 트리 남쪽 사탕 지팡이 이정표(네 구역 방향)
+export const SIGNPOST = { x: 2.9, z: 3.2 };
+
 export const DEFAULTS = {
   team: 'strawberry',     // 처음 모둠(목도리 색)
   hatColor: COLORS.accent,// 털모자 색
@@ -41,7 +65,7 @@ export const WORLD = {
   treeCount: 40,         // 가장자리 나무 수
   treeRingMin: 37.6,
   treeRingMax: 39.6,
-  tower: { radius: 2, height: 6, blockRadius: 2.4 }, // 얼음 시계탑
+  tower: { radius: 2, height: 6, blockRadius: 2.4 }, // 가운데 크리스마스트리가 서 있는 자리(못 지나가요)
   snowflakes: 300,       // 눈송이 수
   snowHeight: 22,        // 눈송이가 생기는 높이
 };
@@ -135,7 +159,8 @@ export const FRESH_SNOW = {
 
 // 모둠 눈사람: 눈사람 언덕(북쪽)의 나무 받침 4개
 export const SNOWMAN = {
-  stackRange: 2,     // 받침 중심에서 이만큼 안에서 손을 떼면 올라가요(m)
+  stackRange: 2,          // 받침 중심에서 이만큼 안에서 손을 떼면 올라가요(m)
+  hintRange: 4,           // 들고 있는 눈덩이가 이만큼 가까우면 받침 테두리가 초록/빨강으로 빛나요(m)
   baseRadius: 1.2,   // 받침 반지름(m)
   baseHeight: 0.3,   // 받침 높이(m)
   sink: 0.25,        // 위 공이 아래 공에 살짝 박히는 정도(위 공 반지름 비율)
@@ -153,6 +178,7 @@ export const IGLOO = {
   nearRange: 1.5,         // 터 가장자리에서 이만큼 안이면 벽돌을 붙여요(m)
   makeTime: 1,            // 벽돌 하나 만드는 시간(초, 꾹 누르기)
   carryMax: 3,            // 한 번에 들 수 있는 벽돌
+  soloPerPlace: 2,        // 혼자 놀 때는 벽돌 하나를 붙이면 이만큼 붙어요(친구들과는 1)
   layers: [12, 10, 8, 6, 4], // 층마다 벽돌 수(모두 40개)
   domeRadius: 1.8,        // 다 지은 이글루 반지름(m)
   windowLayer: 2,         // 창문이 있는 층(0부터 셈: 2 = 3층)

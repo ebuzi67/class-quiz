@@ -46,7 +46,8 @@ export function stepIgloo(state, p, input, dt, zoneId, net) {
     p.brickCharge = 0;
     if (input.actionDown) {
       p.bricks -= 1;                      // 흐린 다음 자리에 착! (모둠 이글루는 net을 거쳐요)
-      net.iglooAdd(p.team).then((ok) => {
+      // 혼자 놀 때는 한 번에 2개씩(config.js IGLOO.soloPerPlace)
+      net.iglooAdd(p.team, state.mode === 'solo' ? IGLOO.soloPerPlace : 1).then((ok) => {
         if (ok) state.events.push({ type: 'brick', team: p.team });
         else p.bricks += 1;               // 이미 다 지었으면 돌려받아요
       });

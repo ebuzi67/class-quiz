@@ -5,7 +5,7 @@
 //     새 눈 자리 { id, x, z, cooldown }
 // - 그림(뒷부분): 데이터를 보고 three.js로 그리기만 해요.
 import * as THREE from 'three';
-import { SNOWBALL, FRESH_SNOW, SNOWMAN, TEAMS, WORLD, PLAYER, COLORS } from './config.js';
+import { SNOWBALL, FRESH_SNOW, SNOWMAN, TEAMS, WORLD, PLAYER, COLORS, FONTS } from './config.js';
 import { zoneAt } from './world.js';
 import { keepInside, pushOutOf } from './player.js';
 import { lambert, addOutline, makeShadow } from './look.js';
@@ -254,12 +254,23 @@ function paintLabel(label, teamId, cm) {
   g.beginPath(); g.arc(46, 56, 20, 0, Math.PI * 2); g.fill();
   g.fillStyle = COLORS.ink;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = 'bold 54px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  g.font = `54px ${FONTS.round}`;
   g.fillText(`${cm}cm`, 150, 60);
   tex.needsUpdate = true;
 }
 
-export function createSnowView(scene, snow) {
+// 들고 있는 눈덩이가 내 모둠 받침 근처일 때: 올라갈 수 있으면 true, 너무 크면 false, 아니면 null
+export function stackHint(snow, p) {
+  const ball = ballPushedBy(snow, p.id);
+  const base = SNOWMAN.bases[p.team];
+  if (!ball || !base) return null;
+  if (Math.hypot(ball.x - base.x, ball.z - base.z) > SNOWMAN.hintRange) return null;
+  const stack = snow.snowmen[p.team] || [];
+  const top = stack[stack.length - 1];
+  return top === undefined || ball.r < top;
+}
+
+export function createSnowView(scene, snow, fx) {
   // 새 눈 자리(반짝이)
   const spotViews = snow.spots.map((s) => {
     const g = new THREE.Group();
@@ -309,7 +320,15 @@ export function createSnowView(scene, snow) {
     scene.add(root);
     const shadow = makeShadow(SNOWMAN.baseRadius * 1.15);
     root.add(shadow);
-    snowmanViews[team] = { root, balls, hat, sprite, label, shadow, key: null };
+    // 받침 테두리 빛: 올라갈 수 있으면 초록, 너무 크면 빨강
+    const glow = new THREE.Mesh(
+      new THREE.RingGeometry(SNOWMAN.baseRadius + 0.1, SNOWMAN.baseRadius + 0.6, 40),
+      new THREE.MeshBasicMaterial({ color: COLORS.xmasGreen, transparent: true, opacity: 0.9, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.05;
+    glow.visible = false;
+    root.add(glow);
+    snowmanViews[team] = { root, balls, hat, sprite, label, shadow, glow, rim, key: null, count: null };
   }
 
   const ballViews = new Map();
@@ -343,9 +362,27 @@ export function createSnowView(scene, snow) {
     const topY = top !== undefined ? centerY + top * 1.6 : SNOWMAN.baseHeight;
     v.sprite.position.y = topY + 0.8;
     paintLabel(v.label, team, snowmanHeightCm(radii));
+    // 한 층 올라가면 별이 반짝, '+1층'이 톡(처음 그릴 때는 빼고)
+    if (v.count !== null && radii.length > v.count && fx) {
+      fx.stars(v.root.position.x, topY - 0.3, v.root.position.z + 0.4, 9);
+      fx.pop('+1층', v.root.position.x, topY, v.root.position.z);
+    }
+    v.count = radii.length;
   }
 
-  function draw(alpha, elapsed) {
+  // hint: { team, ok } 받침 테두리 빛(없으면 null)
+  function draw(alpha, elapsed, hint = null) {
+    for (const team in snowmanViews) {
+      const v = snowmanViews[team];
+      const on = !!hint && hint.team === team;
+      v.glow.visible = on;
+      // 나무 테두리도 같은 색으로 칠해요(멀리서도 잘 보이게)
+      v.rim.material.color.set(on ? (hint.ok ? COLORS.xmasGreen : COLORS.xmasRed) : COLORS.fence);
+      if (on) {
+        v.glow.material.color.set(hint.ok ? COLORS.xmasGreen : COLORS.xmasRed);
+        v.glow.material.opacity = 0.75 + Math.sin(elapsed * 6) * 0.2;
+      }
+    }
     // 새 눈 자리
     snow.spots.forEach((s, i) => {
       const v = spotViews[i];

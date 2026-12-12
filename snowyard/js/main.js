@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GAME, SOLO, DEFAULTS, ONLINE } from './config.js';
 import { createWorld, zoneAt } from './world.js';
 import { createPlayerData, stepPlayer, createPlayerView, drawPlayer } from './player.js';
-import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed, applyBalls, snowmanHeightCm } from './snowball.js';
+import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed, applyBalls, snowmanHeightCm, stackHint } from './snowball.js';
 import { createIglooData, stepIgloo, createIglooView, iglooPercent } from './igloo.js';
 import { createThrowData, stepThrow, createThrowView, receiveThrow } from './throw.js';
 import { createDrawData, stepDraw, createDrawView } from './draw.js';
@@ -17,6 +17,13 @@ import { createUI, actionHint, createScreens } from './ui.js';
 import { createLocalNet } from './net-local.js';
 import { createFirebaseNet } from './net-firebase.js';
 import { sound } from './sound.js';
+import { createFx } from './fx.js';
+
+// 둥근 글꼴을 먼저 불러 둬요(팻말·이름표 그림에 써요). 1.5초가 넘으면 기본 글꼴로 그려요.
+await Promise.race([
+  Promise.all([document.fonts.load('40px "Jua"'), document.fonts.load('20px "Gowun Dodum"')]).catch(() => {}),
+  new Promise((ok) => setTimeout(ok, 1500)),
+]);
 
 // ---------- 놀이 데이터 ----------
 const state = {
@@ -153,9 +160,10 @@ function syncViews() {
   }
 }
 
-const snowView = createSnowView(scene, state.snow);
+const fx = createFx(scene);
+const snowView = createSnowView(scene, state.snow, fx);
 const iglooView = createIglooView(scene);
-const throwView = createThrowView(scene);
+const throwView = createThrowView(scene, fx);
 const drawView = createDrawView(scene);
 
 // ---------- 화면 글자(HTML)와 조작 ----------
@@ -186,8 +194,8 @@ const app = {
     resetState();
     const me = state.players[state.me];
     me.team = team;
-    // 친구들과 겹치지 않게 시계탑 남쪽에 조금씩 다른 자리에서 시작해요.
-    const a = Math.PI / 2 + (Math.random() - 0.5) * 2.2, d = 5 + Math.random() * 3;
+    // 친구들과 겹치지 않게 트리 남쪽에 조금씩 다른 자리에서 시작해요.
+    const a = Math.PI / 2 + (Math.random() - 0.5) * 2.2, d = 6.5 + Math.random() * 3;
     me.x = me.prevX = Math.round(Math.cos(a) * d * 100) / 100;
     me.z = me.prevZ = Math.round(Math.sin(a) * d * 100) / 100;
     state.mode = 'online';
@@ -306,7 +314,10 @@ function frame(now) {
   }
   const me = views[state.me].root.position;
   cam.follow(me.x, me.z, dt);
-  snowView.draw(alpha, elapsed);
+  const meData = state.players[state.me];
+  const ok = live ? stackHint(state.snow, meData) : null;
+  snowView.draw(alpha, elapsed, ok === null ? null : { team: meData.team, ok });
+  fx.update(dt);
   iglooView.draw(state, state.players[state.me].team, state.action.kind === 'brickPlace' && live, elapsed, dt);
   throwView.draw(state, alpha, elapsed, dt);
   drawView.draw(state);

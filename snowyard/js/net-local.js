@@ -5,7 +5,7 @@
 //  동글이  sendMe(data) · onPlayers(cb)              ← 다른 친구들만 받아요
 //  눈덩이  ballCreate(ball) · ballMove(id, 바뀐것) · ballDrop(id, 바뀐것) · ballRemove(id) · onBalls(cb)
 //  눈사람  snowmanAdd(모둠, 반지름) → Promise<true/false> (맨 위보다 작을 때만) · onSnowmen(cb)
-//  이글루  iglooAdd(모둠) → Promise<true/false> (40개까지) · onIgloos(cb)
+//  이글루  iglooAdd(모둠, 개수=1) → Promise<true/false> (40개까지) · onIgloos(cb)
 //  과녁    targetAdd(모둠, 점수) · onTargets(cb)
 //  눈뭉치  throwSnow(data) · onThrow(cb)
 //  선      lineAdd(line) · lineUpdate(id, points) · lineRemove(id) · clearLines() · onLines(cb)
@@ -122,9 +122,9 @@ export function createLocalNet() {
     onSnowmen: on('snowmen'),
 
     // ---------- 이글루 ----------
-    async iglooAdd(team) {
+    async iglooAdd(team, count = 1) {
       if (store.igloos[team] >= IGLOO_TOTAL) return false;
-      store.igloos[team] += 1;
+      store.igloos[team] = Math.min(IGLOO_TOTAL, store.igloos[team] + count);
       emit('igloos', copy(store.igloos));
       return true;
     },
