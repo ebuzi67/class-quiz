@@ -203,6 +203,21 @@ var Game = (function () {
         el.hint.classList.add('hidden');
       }
     }
+    if (found) placeHint();
+  }
+
+  // 말풍선이 콩이를 가리면 화면 아래쪽으로 옮겨요.
+  function placeHint() {
+    var r = canvas.getBoundingClientRect();
+    var k = r.height / H;                               // 게임 1픽셀 = 화면 몇 픽셀
+    var top = r.top + (player.y - camY) * k;            // 콩이 머리
+    var bottom = r.top + (player.y + player.height - camY) * k;
+    var low = el.hint.classList.contains('low');
+    var hintBottom = 10 + el.hint.offsetHeight + 14 + 6; // 위에 있을 때 말풍선 아래 끝
+    var hintTop = window.innerHeight - (10 + el.hint.offsetHeight + 14 + 6);
+    // 지금 자리에서 콩이와 겹칠 때만 옮겨요 (왔다 갔다 깜빡이지 않게)
+    if (!low && top < hintBottom) el.hint.classList.add('low');
+    else if (low && bottom > hintTop) el.hint.classList.remove('low');
   }
 
   function hideHint() {
