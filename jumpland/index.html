@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#2B2D5C">
   <title>별사탕 점프랜드</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="점프랜드">
 </head>
 <body>
   <!-- 게임 화면: 안쪽 크기 320 x 180 -->
@@ -132,5 +138,9 @@
   <script src="js/enemies.js"></script>
   <script src="js/screens.js"></script>
   <script src="js/main.js"></script>
+  <script>
+    // 휴대폰·태블릿에 앱으로 설치하고 인터넷 없이도 열 수 있게 해요 (파일을 더블클릭해 열 때는 건너뛰어요)
+    if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  </script>
 </body>
 </html>
