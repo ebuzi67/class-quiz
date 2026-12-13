@@ -28,7 +28,7 @@
   <button id="btn-pause" type="button" aria-label="멈춤"><span></span><span></span></button>
 
   <!-- 스테이지 이름 띠, 새싹 모드 힌트 말풍선 -->
-  <div id="stage-title" class="banner hidden"></div>
+  <div id="stage-title" class="banner hidden"><canvas id="stage-title-id" width="1" height="5"></canvas><span id="stage-title-name"></span></div>
   <div id="hint" class="hint hidden"></div>
 
   <!-- 시작 화면 -->
@@ -67,61 +67,105 @@
   </section>
 
   <!-- 설정 (섬 지도의 톱니바퀴) -->
-  <div id="settings" class="overlay hidden">
-    <div class="card">
-      <p class="card-title">설정</p>
-      <p class="card-text">지금: <b id="settings-mode"></b></p>
-      <div class="btn-col">
-        <button type="button" class="menu-btn" data-act="change-mode" data-first>모드 바꾸기</button>
-        <button type="button" class="menu-btn" data-act="sound">소리: 켜짐</button>
-        <button type="button" class="menu-btn hidden" id="btn-relock" data-act="relock">다시 잠그기</button>
-        <button type="button" class="menu-btn ghost" data-act="close-settings">닫기</button>
+  <div id="settings" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="SETTINGS" width="1" height="5" aria-label="설정"></canvas></div>
+        <div class="retro-body">
+          <div class="retro-info">
+            <p class="retro-title still">설정</p>
+            <div class="retro-stat">
+              <span>지금 모드</span><i class="stat-dots"></i>
+              <b id="settings-mode" class="stat-word"></b>
+            </div>
+          </div>
+          <div class="btn-col retro-btns">
+            <button type="button" class="menu-btn retro-btn" data-act="change-mode" data-first>모드 바꾸기</button>
+            <button type="button" class="menu-btn retro-btn" data-act="sound">소리: 켜짐</button>
+            <button type="button" class="menu-btn retro-btn hidden" id="btn-relock" data-act="relock">다시 잠그기</button>
+            <button type="button" class="menu-btn retro-btn ghost" data-act="close-settings">닫기</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 결과 화면 -->
-  <div id="screen-result" class="overlay hidden">
-    <div class="card">
-      <p class="win-title">성공!</p>
-      <p id="result-stars" class="stars-row"></p>
-      <p class="card-text">별사탕 <b id="result-count">0</b> / <span id="result-total">0</span>개</p>
-      <p id="result-big" class="card-sub"></p>
-      <p id="result-celebrate" class="celebrate hidden">모든 무지개 문을 켰어요!</p>
-      <div class="btn-col">
-        <button type="button" class="menu-btn" id="btn-next" data-act="next">다음 스테이지</button>
-        <button type="button" class="menu-btn" id="btn-retry" data-act="retry">다시 하기</button>
-        <button type="button" class="menu-btn ghost" data-act="to-map">지도로</button>
+  <div id="screen-result" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas id="result-head" width="1" height="5" aria-label="스테이지 클리어"></canvas></div>
+        <div class="retro-body">
+          <div class="retro-info">
+            <p class="retro-title">성공!</p>
+            <canvas id="result-stars" class="retro-stars" width="56" height="16" aria-label="별점"></canvas>
+            <div class="retro-stat">
+              <canvas class="stat-ico" data-sprite="star" width="12" height="12"></canvas>
+              <span>별사탕</span><i class="stat-dots"></i>
+              <canvas id="result-count" class="stat-num" width="1" height="5"></canvas>
+            </div>
+            <div class="retro-stat">
+              <canvas class="stat-ico" data-sprite="bigStar" width="16" height="16"></canvas>
+              <span>숨은 큰 별</span><i class="stat-dots"></i>
+              <canvas id="result-big" class="stat-num" width="1" height="5"></canvas>
+            </div>
+            <p id="result-celebrate" class="retro-celebrate hidden">모든 무지개 문을 켰어요!</p>
+          </div>
+          <div class="btn-col retro-btns">
+            <button type="button" class="menu-btn retro-btn" id="btn-next" data-act="next">다음 스테이지</button>
+            <button type="button" class="menu-btn retro-btn" id="btn-retry" data-act="retry">다시 하기</button>
+            <button type="button" class="menu-btn retro-btn ghost" data-act="to-map">지도로</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 멈춤 화면 -->
-  <div id="screen-pause" class="overlay hidden">
-    <div class="card">
-      <p class="card-title">멈춤</p>
-      <div class="btn-col">
-        <button type="button" class="menu-btn" data-act="resume" data-first>계속하기</button>
-        <button type="button" class="menu-btn" data-act="retry">다시 하기</button>
-        <button type="button" class="menu-btn" data-act="to-map">그만하기(지도로)</button>
-        <button type="button" class="menu-btn ghost" data-act="sound">소리: 켜짐</button>
+  <div id="screen-pause" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="PAUSE" width="1" height="5" aria-label="멈춤"></canvas></div>
+        <div class="retro-body">
+          <div class="retro-info">
+            <p class="retro-title still">멈춤</p>
+            <canvas class="retro-kongi" data-sprite="kongiIdle" width="16" height="16" aria-hidden="true"></canvas>
+          </div>
+          <div class="btn-col retro-btns">
+            <button type="button" class="menu-btn retro-btn" data-act="resume" data-first>계속하기</button>
+            <button type="button" class="menu-btn retro-btn" data-act="retry">다시 하기</button>
+            <button type="button" class="menu-btn retro-btn" data-act="to-map">그만하기(지도로)</button>
+            <button type="button" class="menu-btn retro-btn ghost" data-act="sound">소리: 켜짐</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 하트가 0일 때 안내 (잠깐 보였다가 깃발에서 다시 시작) -->
-  <div id="oops" class="overlay hidden">
-    <div class="card">
-      <p class="oops-title">다시 해 볼까?</p>
-      <p class="oops-sub" id="oops-sub">깃발에서 다시 시작해요</p>
+  <div id="oops" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="OOPS!" width="1" height="5" aria-label="앗"></canvas></div>
+        <div class="retro-plain">
+          <p class="retro-title still">다시 해 볼까?</p>
+          <p class="retro-sub" id="oops-sub">깃발에서 다시 시작해요</p>
+          <canvas class="retro-hearts" id="oops-hearts" width="1" height="1" aria-hidden="true"></canvas>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- 세로 화면 안내 -->
-  <div id="rotate" class="overlay hidden">
-    <div class="card">
-      <p class="rotate-icon">↻</p>
-      <p class="rotate-text">가로로 돌려 주세요</p>
+  <div id="rotate" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="ROTATE" width="1" height="5" aria-label="돌리기"></canvas></div>
+        <div class="retro-plain">
+          <canvas class="retro-phone" data-sprite="phone" width="12" height="16" aria-hidden="true"></canvas>
+          <p class="retro-sub big">가로로 돌려 주세요</p>
+        </div>
+      </div>
     </div>
   </div>
 

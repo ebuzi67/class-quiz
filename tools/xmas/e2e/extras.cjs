@@ -25,8 +25,8 @@ const { chromium } = require('playwright');
   });
   ok(reach.every(([, d]) => d < 1.5), '모든 오너먼트가 주울 수 있는 자리: ' + reach.map(([i, d]) => `${i}:${d}`).join(' '));
   // 첫 개를 걸어가서(키보드) 줍기
-  await page.evaluate(() => window.__xmas.walker.warp(9.5, 1.4));
-  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight');
+  await page.evaluate(() => window.__xmas.walker.warp(13.2, 0.6));
+  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(800); await page.keyboard.up('ArrowRight');
   await page.waitForTimeout(500);
   ok((await page.textContent('.chip-dark.orn')).includes('1/7'), '걸어가서 금빛 오너먼트 줍기 → 1/7');
   ok((await page.textContent('.toast')).includes('금빛 오너먼트'), '알림: ' + (await page.textContent('.toast')).replace(/\s+/g, ' '));
@@ -59,8 +59,20 @@ const { chromium } = require('playwright');
   await page.click('.hud.bc .action.second', { force: true });
   await page.waitForTimeout(1200);
   // 포토존
-  await page.evaluate(() => window.__xmas.walker.warp(7.4, 1.0));
+  await page.evaluate(() => window.__xmas.walker.warp(11, 5.6));
   await page.waitForTimeout(600);
+  // 마우스 휠로 가까이·멀리
+  const z0 = await page.evaluate(() => window.__xmas.rig.zoom);
+  await page.mouse.move(590, 400);
+  await page.mouse.wheel(0, 400); await page.waitForTimeout(300);
+  const z1 = await page.evaluate(() => window.__xmas.rig.zoom);
+  await page.mouse.wheel(0, -900); await page.waitForTimeout(300);
+  const z2 = await page.evaluate(() => window.__xmas.rig.zoom);
+  ok(z1 > z0 && z2 < z1 && z2 >= 0.5, `휠로 줌: ${z0} → 멀리 ${z1.toFixed(2)} → 가까이 ${z2.toFixed(2)}`);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${outDir}/extra-zoom-in.png` });
+  await page.evaluate(() => { window.__xmas.rig.zoom = 1; });
+  await page.waitForTimeout(800);
   const act = await page.textContent('.hud.bc .action:not(.second)');
   ok(act.includes('포토존'), '포토존 근처 버튼: ' + act);
   await page.keyboard.press('Enter');

@@ -4,10 +4,16 @@
 .cd-label { font-family: var(--font-title); font-size: 22px; color: #F2E3B5; letter-spacing: .02em; }
 .cd-num { font: 800 160px/1.1 var(--font-body); text-shadow: 0 6px 40px rgba(255, 210, 120, .5); }
 .cd-num.pop { animation: cdpop .5s ease-out; }
-.cd-num.go { font-family: var(--font-title); font-size: 72px; color: #FFE7A0; animation: cdpop .6s ease-out; }
+.cd-num.go {
+  /* "선물 열기!": 굵은 글꼴 + 흰 글자 + 빨간 리본 바탕(어떤 화면 위에서도 또렷하게) */
+  justify-self: center; font: 900 72px/1.15 var(--font-body); letter-spacing: -.01em; color: #fff;
+  background: linear-gradient(#E0473F, #B92D27); padding: .1em .55em .16em; border-radius: .4em;
+  text-shadow: 0 .05em 0 #7A1E1A; box-shadow: 0 0 0 .07em #FFE7A0, 0 .15em .5em rgba(0, 0, 0, .45);
+  animation: cdpop .6s ease-out; margin-top: .1em;
+}
 .countdown.big .cd-label { font-size: 40px; }
 .countdown.big .cd-num { font-size: min(42vh, 360px); }
-.countdown.big .cd-num.go { font-size: min(16vh, 150px); }
+.countdown.big .cd-num.go { font-size: min(15vh, 140px); }
 @keyframes cdpop { from { transform: scale(1.6); opacity: .2; } }
 /* 반짝이 */
 .sparkle { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; }
