@@ -43,6 +43,12 @@ var Screens = {
     // 방향키로 고르기, 엔터로 누르기, Esc로 닫기
     window.addEventListener('keydown', function (e) { self.onKey(e); });
 
+    // 레트로 창의 픽셀 글자 띠(PAUSE, SETTINGS)와 작은 그림
+    var heads = document.querySelectorAll('canvas[data-pixel-text]');
+    for (var h = 0; h < heads.length; h++) this.pixelText(heads[h], heads[h].getAttribute('data-pixel-text'));
+    var pics = document.querySelectorAll('.retro-kongi[data-sprite]');
+    for (var q = 0; q < pics.length; q++) pics[q].getContext('2d').drawImage(Sprites.images[pics[q].getAttribute('data-sprite')], 0, 0);
+
     // 시작 화면의 콩이 그림
     var c = this.el('title-kongi');
     var g = c.getContext('2d');
