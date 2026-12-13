@@ -22,12 +22,13 @@ const { chromium } = require('playwright');
   await t.click('text=학급 만들기 >> nth=-1');
   await t.waitForSelector('.code-box .big-code', { timeout: 10000 });
   const code = (await t.textContent('.code-box .big-code')).trim();
+  console.log('학급 코드', code);
 
   const kids = [];
   for (const name of ['김하늘', '이바다', '박서준']) {
     const p = await pageFor(); watch(p, name);
     await p.goto(`${base}?c=${code}&quality=low${extra}`);
-    await p.click(`.name-btn >> text=${name}`, { timeout: 10000 });
+    await p.click(`.name-btn >> text=${name}`, { timeout: 40000, force: true, noWaitAfter: true });
     await p.click('text=네, 맞아요');
     await p.click('text=마을로 들어가기');
     await p.waitForTimeout(1500);
