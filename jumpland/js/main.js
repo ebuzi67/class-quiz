@@ -14,6 +14,7 @@ var Game = (function () {
   var T = CONFIG.TILE;
   var STEP_MS = 1000 / CONFIG.STEPS_PER_SECOND;
   var OOPS_STEPS = secondsToSteps(CONFIG.OOPS_TIME);
+  var oopsToken = 0;
   var GOAL_STEPS = secondsToSteps(CONFIG.GOAL_TIME);
   var TITLE_STEPS = secondsToSteps(CONFIG.TITLE_TIME);
 
@@ -75,7 +76,8 @@ var Game = (function () {
     dropFocus();
     setState('play');
     // 스테이지 이름 띠
-    el.stageTitle.textContent = level.id + '  ' + level.name;
+    Screens.pixelText(document.getElementById('stage-title-id'), 'STAGE ' + level.id);
+    document.getElementById('stage-title-name').textContent = level.name;
     el.stageTitle.classList.remove('hidden');
     titleTimer = TITLE_STEPS;
   }
@@ -159,6 +161,23 @@ var Game = (function () {
     hideHint();
     el.oopsSub.textContent = checkpoint ? '깃발에서 다시 시작해요' : '처음 자리에서 다시 시작해요';
     el.oops.classList.remove('hidden');
+    // 빈 하트가 하나씩 다시 채워져요 (하트 가득 채워 다시 시작한다는 뜻)
+    var cv = document.getElementById('oops-hearts');
+    var full = Sprites.images.heart, empty = Sprites.images.heartEmpty;
+    cv.width = full.width * 3 + 6;
+    cv.height = full.height;
+    var g = cv.getContext('2d');
+    for (var i = 0; i < 3; i++) g.drawImage(empty, i * (full.width + 3), 0);
+    var token = oopsToken = oopsToken + 1;
+    for (var n = 0; n < CONFIG.HEARTS && n < 3; n++) {
+      (function (n) {
+        setTimeout(function () {
+          if (token !== oopsToken) return;
+          g.clearRect(n * (full.width + 3), 0, full.width, full.height);
+          g.drawImage(full, n * (full.width + 3), 0);
+        }, 450 + n * 300);
+      })(n);
+    }
   }
 
   // 마지막 깃발(없으면 시작 위치)에서 하트 가득 채워 다시 시작. 처음부터 다시 하지 않아요.
