@@ -4,10 +4,10 @@
 // 함께 쓰는 데이터(눈덩이·눈사람·이글루·과녁·선·방)는 놀이 코드가 직접 바꾸지 않고 net을 거쳐요.
 // 혼자 놀 때는 net-local.js, 친구들과 놀 때는 같은 모양의 net-firebase.js를 끼워요.
 import * as THREE from 'three';
-import { GAME, SOLO, DEFAULTS, ONLINE } from './config.js';
+import { GAME, SOLO, DEFAULTS, ONLINE, SNOWBALL, THROW } from './config.js';
 import { createWorld, zoneAt } from './world.js';
 import { createPlayerData, stepPlayer, createPlayerView, drawPlayer } from './player.js';
-import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed, applyBalls, snowmanHeightCm, stackHint } from './snowball.js';
+import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed, applyBalls, smoothBalls, snowmanHeightCm, stackHint } from './snowball.js';
 import { createIglooData, stepIgloo, createIglooView, iglooPercent } from './igloo.js';
 import { createThrowData, stepThrow, createThrowView, receiveThrow } from './throw.js';
 import { createDrawData, stepDraw, createDrawView } from './draw.js';
@@ -18,6 +18,7 @@ import { createLocalNet } from './net-local.js';
 import { createFirebaseNet } from './net-firebase.js';
 import { sound } from './sound.js';
 import { createFx } from './fx.js';
+import { computeResults } from './results.js';
 
 // 둥근 글꼴을 먼저 불러 둬요(팻말·이름표 그림에 써요). 1.5초가 넘으면 기본 글꼴로 그려요.
 await Promise.race([
@@ -40,11 +41,20 @@ const state = {
   throwing: createThrowData(),  // 날아가는 눈뭉치·모둠 과녁 점수
   drawing: createDrawData(),    // 눈밭에 그린 선
   events: [],                   // 소리·효과용 알림(그린 뒤 비워요)
+  teamStats: { done: {}, coop: {} }, // 친구들과: 이글루 다 지은 시각·함께 민 시간(초)
+  clockOffset: 0,               // 친구들과: 서버 시계와의 차이(ms)
 };
 let look = { hatColor: DEFAULTS.hatColor, hatTop: DEFAULTS.hatTop, name: '동글이' };
 
 // 새 판: 데이터를 처음으로(그림이 같은 물건을 보고 있어서 안쪽만 바꿔요)
 function resetState() {
+  resetWorld();
+  state.players = { [state.me]: createPlayerData(state.me, { ...look, team: DEFAULTS.team }) };
+  state.zone = null;
+  state.room = null;
+}
+// 놀이 물건만 처음으로(다음 판: 동글이는 그대로)
+function resetWorld() {
   const fresh = createSnowData();
   state.snow.balls = [];
   state.snow.snowmen = fresh.snowmen;
@@ -55,10 +65,21 @@ function resetState() {
   state.throwing.targetScores = t.targetScores;
   state.drawing.lines = [];
   state.events.length = 0;
-  state.players = { [state.me]: createPlayerData(state.me, { ...look, team: DEFAULTS.team }) };
-  state.zone = null;
-  state.room = null;
+  state.teamStats = { done: {}, coop: {} };
+  coopAcc = 0;
+  // 번호가 친구들과 겹치지 않게 시작 번호를 섞어요(id = 기기번호-번호).
+  const start = Date.now() % 1e7;
+  state.snow.nextBallId = start;
+  state.drawing.nextLineId = start;
+  state.throwing.nextThrowId = start;
+  for (const id in state.players) {
+    const p = state.players[id];
+    p.drawing = false; p.lineId = null; p.bricks = 0;
+  }
 }
+let coopAcc = 0; // 아직 보내지 않은 함께 민 시간(초)
+let helpGrace = 0, lastHelpers = 1; // 함께 밀기 봐주는 시간
+let lastStatus = null;
 resetState();
 
 // ---------- 연결 통로 ----------
@@ -70,15 +91,28 @@ let net = localNet;
 for (const n of [localNet, onlineNet]) {
   n.onRoom((info) => {
     if (n !== net) return;
+    const was = lastStatus;
     state.room = info;
-    if (info.status === 'end' && playing) finish(timeUp);
+    lastStatus = info.status;
+    if (net === localNet) { if (info.status === 'end' && playing) finish(timeUp); return; }
+    // 친구들과: 선생님이 끝냄 → 모둠 결과, 다음 판 → 다시 광장으로
+    if (info.status === 'end') {
+      if (playing || was !== 'end' || info.results) teamFinish(info.results);
+    } else if (was === 'end' && (info.status === 'lobby' || info.status === 'play')) {
+      resetWorld();
+      playing = true;
+      timeUp = false;
+      screens.show('play');
+    }
   });
-  n.onBalls((list) => applyBalls(state.snow, list));
+  n.onBalls((list) => applyBalls(state.snow, list, n === onlineNet ? state.me : null));
   n.onSnowmen((m) => { state.snow.snowmen = m; });
   n.onIgloos((m) => { state.igloos = m; });
   n.onTargets((m) => { state.throwing.targetScores = m; });
   n.onThrow((d) => receiveThrow(state, d));
   n.onLines((list) => { state.drawing.lines = list; });
+  n.onCoop((m) => { state.teamStats.coop = m; });
+  n.onDone((m) => { state.teamStats.done = m; });
 }
 
 // 친구들: 받은 위치는 목표(tx, tz)로 두고, 그림을 그릴 때 부드럽게 따라가요.
@@ -100,12 +134,19 @@ onlineNet.onPlayers((others) => {
       if (p.emoteKey !== undefined || Math.abs(Date.now() - o.emoteAt) < 3000) p.emote = { id: o.emoteId, at: Date.now() };
     }
     p.emoteKey = key;
+    // 눈 모자: 친구 눈뭉치에 맞은 지 3초가 안 됐으면 보여요(늦게 본 기기도 같게)
+    if (o.snowAt && o.snowAt !== p.snowAt) {
+      p.snowAt = o.snowAt;
+      const left = THROW.snowHatTime - (Date.now() + state.clockOffset - o.snowAt) / 1000;
+      if (left > 0) p.snowHat = Math.max(p.snowHat || 0, Math.min(THROW.snowHatTime, left));
+    }
   }
+  state.clockOffset = onlineNet.serverOffset || 0;
 });
 onlineNet.onCount((n) => { state.online.count = n; });
 onlineNet.onStatus((s) => { state.online.conn = s; });
 onlineNet.onTeam((t) => { state.players[state.me].team = t; }); // 선생님이 모둠을 고르게 나눴어요
-onlineNet.onKicked((why) => { if (net === onlineNet) { playing = false; screens.kicked(why); } });
+onlineNet.onKicked((why) => { if (net === onlineNet) { playing = false; lastStatus = null; screens.kicked(why); } });
 
 // 친구 동글이를 목표 위치로 부드럽게
 function smoothFriends(dt) {
@@ -132,6 +173,7 @@ function publicMe(p) {
     name: p.name, hatColor: p.hatColor, hatTop: p.hatTop, team: p.team,
     x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100,
     facing: Math.round(p.facing * 100) / 100, moving: p.moving, bricks: p.bricks, emote: p.emote,
+    snowAt: p.snowHat > 0 ? p.snowAt : 0,
   };
 }
 
@@ -191,7 +233,9 @@ const app = {
   checkRoom(code) { return onlineNet.check(code); },
   async startOnline(code, team) {
     if (net === onlineNet) onlineNet.leave();
+    state.me = onlineNet.uid || 'me'; // 친구들과는 기기번호가 내 id예요(눈덩이·선 번호가 안 겹치게)
     resetState();
+    lastStatus = null;
     const me = state.players[state.me];
     me.team = team;
     // 친구들과 겹치지 않게 트리 남쪽에 조금씩 다른 자리에서 시작해요.
@@ -202,7 +246,7 @@ const app = {
     state.online = { code, count: 1, conn: 'online' };
     net = onlineNet;
     const r = await onlineNet.connect({ code, me: publicMe(state.players[state.me]) });
-    if (!r.ok) { net = localNet; state.mode = 'solo'; return r; }
+    if (!r.ok) { net = localNet; state.mode = 'solo'; state.me = 'me'; resetState(); return r; }
     playing = true;
     timeUp = false;
     return r;
@@ -210,9 +254,12 @@ const app = {
   stopGame() { if (!playing) return; if (net === localNet) net.end(); else finish(false); }, // 그만하기 → 결과
   leaveGame() {
     playing = false;
+    if (net === onlineNet && coopAcc > 0) flushCoop();
     net.leave();
     net = localNet;
     state.mode = 'solo';
+    state.me = 'me';
+    lastStatus = null;
     resetState();
   },
   // 메뉴를 열면 혼자 놀 때만 멈춰요(친구들과는 선생님이 멈춰요).
@@ -239,6 +286,37 @@ function finish(timeUp) {
   }, timeUp);
 }
 
+// 친구들과: 판 끝 → 모둠 결과(선생님 기기가 계산한 결과가 오면 그걸로 바꿔요)
+function teamFinish(results) {
+  playing = false;
+  if (coopAcc > 0) flushCoop();
+  const mine = results || computeResults({
+    players: state.players, snowmen: state.snow.snowmen, igloos: state.igloos,
+    done: state.teamStats.done, scores: state.throwing.targetScores, coop: state.teamStats.coop,
+  });
+  screens.showTeamResult(mine, state.players[state.me].team, !results);
+}
+
+// 함께 밀기: 큰 눈덩이(0.9m 넘게)를 미는데 1.5m 안 친구가 같은 쪽으로 걸으면 같이 미는 거예요.
+function helpersFor(ball, me) {
+  if (!ball || ball.r <= SNOWBALL.heavyRadius || state.mode !== 'online') return 1;
+  let n = 1;
+  for (const id in state.players) {
+    if (id === me.id) continue;
+    const q = state.players[id];
+    if (!q.moving) continue;
+    if (Math.hypot(q.x - ball.x, q.z - ball.z) > ball.r + SNOWBALL.togetherRange) continue;
+    if (Math.cos(q.facing - me.facing) < 0.7) continue; // 같은 쪽(약 45도 안)
+    n++;
+  }
+  return n;
+}
+function flushCoop() {
+  const team = state.players[state.me].team;
+  net.coopAdd(team, coopAcc);
+  coopAcc = 0;
+}
+
 // ---------- 놀이 계산(초당 60번 고정) ----------
 const STEP = 1 / GAME.tickRate;
 function step(dt) {
@@ -246,7 +324,15 @@ function step(dt) {
   const me = state.players[state.me];
   const pushing = ballPushedBy(state.snow, me.id);
   const before = { x: me.x, z: me.z };
-  stepPlayer(me, inp, dt, pushing ? pushSpeed(pushing.r) : 1);
+  // 친구 위치는 조금 늦게 와서 잠깐 벗어나 보일 수 있어요: 0.5초 동안은 함께 미는 걸로 봐 줘요.
+  let helpers = helpersFor(pushing, me);
+  if (helpers > 1) { helpGrace = 0.5; lastHelpers = helpers; }
+  else if (pushing && helpGrace > 0) { helpGrace -= dt; helpers = lastHelpers; }
+  else helpGrace = 0;
+  stepPlayer(me, inp, dt, pushing ? pushSpeed(pushing.r, helpers) : 1);
+  const together = helpers > 1 && me.moving && state.room.status === 'play';
+  if (together) coopAcc += dt;                     // 협동왕 배지용 시간
+  if (coopAcc >= 1 || (!together && coopAcc > 0)) flushCoop(); // 1초마다, 또는 함께 밀기가 끝나면 보내요
   const zone = zoneAt(me.x, me.z);
   state.zone = zone ? zone.id : null;
   if (state.room.status === 'lobby') { // 선생님이 시작하기 전: 걷기만
@@ -258,7 +344,9 @@ function step(dt) {
   }
   stepSnow(state.snow, me, inp, before, dt, net);
   stepIgloo(state, me, inp, dt, state.zone, net);
+  const hatBefore = me.snowHat || 0;
   stepThrow(state, me, inp, dt, state.zone, net);
+  if ((me.snowHat || 0) > hatBefore) me.snowAt = Date.now() + state.clockOffset; // 내가 맞았어요
   stepDraw(state, me, inp, dt, state.zone, net);
   net.sendMe(publicMe(me));
   state.action.pressed = inp.action;
@@ -296,9 +384,9 @@ function frame(now) {
   if (live) {
     acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
-    if (status === 'play' && state.room.endAt && Date.now() >= state.room.endAt) { // 시간 끝
+    if (status === 'play' && state.room.endAt && Date.now() + state.clockOffset >= state.room.endAt) { // 시간 끝
       timeUp = true;
-      if (net === localNet) net.end(); else finish(true);
+      if (net === localNet) net.end(); else teamFinish(null);
     }
   } else {
     acc = 0;
@@ -307,6 +395,7 @@ function frame(now) {
   const alpha = live ? acc / STEP : 1;
 
   smoothFriends(dt);
+  if (state.mode === 'online') smoothBalls(state.snow, state.me, dt);
   syncViews();
   for (const id in views) {
     drawPlayer(views[id], state.players[id], alpha);

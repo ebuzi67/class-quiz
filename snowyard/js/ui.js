@@ -6,6 +6,7 @@ import { ballPushedBy, nearbyFreeBall, nearMyBase, canMakeSnow, snowmanHeightCm 
 import { canPlaceBrick, nearMyPlot, iglooPercent, IGLOO_TOTAL } from './igloo.js';
 import { ICONS } from './icons.js';
 import { LOOK, STORAGE_KEY, BADGES, DEFAULT_BADGE, EMOTES } from './config.js';
+import { badgeInfo } from './results.js';
 import { randomNickname, isValidNickname } from './nickname.js';
 import { createPreview } from './player.js';
 
@@ -24,7 +25,10 @@ export function actionHint(state) {
     return 'brickMake';
   }
   if (zone === 'target') return 'throw';
-  if (zone === 'drawing') return me.drawing ? 'drawOff' : 'drawOn';
+  if (zone === 'drawing') {
+    if (state.room?.settings?.draw === false) return 'drawRest'; // 선생님이 그리기를 껐어요
+    return me.drawing ? 'drawOff' : 'drawOn';
+  }
   if (nearbyFreeBall(state.snow, me)) return 'roll';
   if (canMakeSnow(me.x, me.z)) return 'roll';
   return 'explore';
@@ -77,14 +81,17 @@ export function createUI() {
     // 친구들과: 선생님이 시작하기 전 · 잠깐 멈춤
     const wait = state.mode !== 'online' ? ''
       : state.room?.status === 'lobby' ? '선생님이 시작하면 놀 수 있어요'
-        : state.room?.status === 'paused' ? '선생님이 잠깐 멈췄어요' : '';
-    set('wait', wait, (v) => { el.roomBanner.textContent = v; el.roomBanner.hidden = !v; });
+        : state.room?.status === 'paused' ? '선생님을 봐요' : '';
+    set('wait', wait, (v) => {
+      el.roomBanner.textContent = v; el.roomBanner.hidden = !v;
+      el.roomBanner.classList.toggle('big', v === '선생님을 봐요'); // 멈춤은 크게
+    });
 
     // 5분 도전: 남은 시간
     const endAt = state.room?.endAt;
     set('timerOn', !!endAt, (v) => { el.timer.hidden = !v; });
     if (endAt) {
-      const now = state.room.status === 'paused' ? state.room.pausedAt || Date.now() : Date.now();
+      const now = state.room.status === 'paused' ? state.room.pausedAt || Date.now() : Date.now() + (state.clockOffset || 0);
       const left = Math.max(0, Math.ceil((endAt - now) / 1000));
       set('timer', left, (v) => {
         el.timerText.textContent = `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
@@ -205,7 +212,7 @@ export function createScreens(app) {
   function show(name) {
     screen = name;
     document.body.dataset.screen = name;
-    for (const id of ['title', 'look', 'mode', 'room', 'team', 'notice', 'result']) $(`screen-${id}`).hidden = id !== name;
+    for (const id of ['title', 'look', 'mode', 'room', 'team', 'notice', 'result', 'teamresult']) $(`screen-${id}`).hidden = id !== name;
     $('menu-panel').hidden = name !== 'menu';
     if (name === 'look') preview.start(); else preview.stop();
     if (name !== 'play') $('emote-panel').hidden = true;
@@ -375,12 +382,15 @@ export function createScreens(app) {
     show('play');
   }
   // 선생님이 내보냈거나 방이 닫혔을 때
+  let homeTimer = null;
   function kicked(why) {
     online = false;
     app.leaveGame();
     notice(why === 'closed'
-      ? { title: '선생님이 방을 닫았어요', text: '첫 화면으로 돌아가요.', home: true }
+      ? { title: '오늘 눈마당은 여기까지!', text: '잠시 뒤 첫 화면으로 돌아가요.', home: true }
       : { title: '선생님이 방에서 내보냈어요', text: '첫 화면으로 돌아가요.', home: true });
+    clearTimeout(homeTimer);
+    if (why === 'closed') homeTimer = setTimeout(() => { if (screen === 'notice') show('title'); }, 4000);
   }
   const soloStart = (kind) => { online = false; $('menu-stop').hidden = false; lastMode = kind; show('play'); app.startSolo(kind); };
   $('btn-free').onclick = () => soloStart('free');
@@ -445,8 +455,29 @@ export function createScreens(app) {
     show('result');
   }
   $('btn-again').onclick = () => { show('play'); app.startSolo(lastMode); };
+
+  // 친구들과: 모둠 결과 크게. results = { teams: { 모둠: { snowman, igloo, target, coop, badges } } }
+  // waiting: 아직 선생님 결과가 오지 않아 이 기기에서 먼저 계산한 것
+  function showTeamResult(results, myTeam, waiting) {
+    const teams = results?.teams || {};
+    $('team-result-wait').hidden = !waiting;
+    $('team-result-list').innerHTML = Object.keys(TEAMS).filter((t) => teams[t]).map((t, i) => {
+      const v = teams[t];
+      const badges = Object.values(v.badges || {}).map((id) => {
+        const b = badgeInfo(id);
+        return `<span class="badge"><span class="bi">${ICONS[b.icon] || ''}</span>${b.name}</span>`;
+      }).join('');
+      return `<div class="team-row${t === myTeam ? ' mine' : ''}" style="--team:${TEAMS[t].color};animation-delay:${0.1 + i * 0.12}s">
+        <div class="team-name"><i></i>${TEAMS[t].name}${t === myTeam ? '<em>우리 모둠</em>' : ''}</div>
+        <div class="team-nums"><span>${ICONS.snowman}<b>${v.snowman}cm</b></span><span>${ICONS.igloo}<b>${v.igloo}%</b></span><span>${ICONS.throw}<b>${v.target}점</b></span></div>
+        <div class="team-badges">${badges}</div>
+      </div>`;
+    }).join('') || '<p class="hint">아직 기록이 없어요</p>';
+    if (screen !== 'teamresult') show('teamresult');
+  }
+  $('btn-teamresult-home').onclick = () => { online = false; app.leaveGame(); show('title'); };
   $('btn-result-home').onclick = () => { online = false; app.leaveGame(); show('title'); };
 
   show('title');
-  return { show, showResult, kicked, get screen() { return screen; }, get online() { return online; }, save };
+  return { show, showResult, showTeamResult, kicked, get screen() { return screen; }, get online() { return online; }, save };
 }

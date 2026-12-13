@@ -203,14 +203,39 @@ export function stepSnow(snow, p, input, before, dt, net) {
 }
 
 // net에서 받은 눈덩이 목록을 놀이 데이터에 옮겨요(부드럽게 그리기용 prevX/prevZ는 지켜요).
-export function applyBalls(snow, list) {
+// meId를 주면(친구들과): 내가 움직이지 않는 눈덩이는 받은 자리를 목표(tx, tz, ty)로만 두고
+// smoothBalls가 조금씩 따라가요(1초에 5번 오는 값이 뚝뚝 끊겨 보이지 않게).
+const KEEP = new Set(['prevX', 'prevZ', 'tx', 'tz', 'ty']);
+export function applyBalls(snow, list, meId = null) {
   const old = new Map(snow.balls.map((b) => [b.id, b]));
   snow.balls = list.map((b) => {
     const o = old.get(b.id);
     if (!o) return { ...b, prevX: b.x, prevZ: b.z };
-    for (const k in o) if (!(k in b) && k !== 'prevX' && k !== 'prevZ') delete o[k];
+    for (const k in o) if (!(k in b) && !KEEP.has(k)) delete o[k];
+    const mine = meId && (b.pusher === meId || (b.roll && b.roll.by === meId));
+    if (meId && !mine) {
+      const { x, z, y, ...rest } = b;
+      Object.assign(o, rest);
+      o.tx = x; o.tz = z; o.ty = y || 0;
+      return o;
+    }
+    delete o.tx; delete o.tz; delete o.ty;
     return Object.assign(o, b); // 같은 물건을 고쳐 써요(prevX/prevZ는 그대로)
   });
+}
+
+// 친구가 움직이는 눈덩이를 목표 자리로 부드럽게(그림 그릴 때마다)
+export function smoothBalls(snow, meId, dt) {
+  const k = 1 - Math.exp(-12 * dt);
+  for (const b of snow.balls) {
+    if (b.tx === undefined) continue;
+    const dx = b.tx - b.x, dz = b.tz - b.z;
+    if (dx * dx + dz * dz > 25) { b.x = b.tx; b.z = b.tz; } // 너무 멀면 바로
+    else { b.x += dx * k; b.z += dz * k; }
+    b.y = (b.y || 0) + ((b.ty || 0) - (b.y || 0)) * k;
+    b.prevX = b.x; b.prevZ = b.z;
+    if (Math.abs(dx) < 0.002 && Math.abs(dz) < 0.002) { b.x = b.tx; b.z = b.tz; }
+  }
 }
 
 // ================= 그림 =================

@@ -181,3 +181,80 @@ body {
   .room { grid-template-columns: 1fr; }
   .teams { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- 6단계: 도구·결과·전체 보기 ---------- */
+.btn.green { background: var(--green); color: #fff; }
+.btn small { font-size: 14px; font-family: "Gowun Dodum", sans-serif; }
+.buttons.tools { border-top: 2px dashed #C9D4E2; padding-top: 12px; }
+.settings + .settings { margin-top: 4px; }
+
+.results-list { display: grid; gap: 10px; }
+.result-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+}
+.result-row h3 { grid-row: span 2; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 24px; }
+.result-row h3 i, .ov-team h3 i { width: 22px; height: 22px; border: 3px solid var(--ink); border-radius: 50%; background: var(--team); }
+.result-row p { margin: 0; display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 800; }
+.result-row p svg { width: 28px; height: 28px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 3px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #FFF4D6;
+  font-size: 17px;
+  font-weight: 900;
+}
+.badge .bi { display: inline-flex; width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); }
+.badge .bi svg { width: 100%; height: 100%; }
+
+.overview {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 25vw);
+  background: #CFE6F7;
+}
+.ov-scene { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.ov-scene canvas { display: block; width: 100%; height: 100%; }
+.ov-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-left: 5px solid var(--ink);
+  background: var(--snow);
+  overflow: auto;
+}
+.ov-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 26px; }
+.ov-head b { font-size: 40px; letter-spacing: 0.05em; }
+.ov-time { font-size: 56px !important; font-variant-numeric: tabular-nums; }
+.ov-state { margin: 0; font-size: 24px; color: #56627C; }
+.ov-board { display: grid; gap: 12px; flex: 1; align-content: start; }
+.ov-team {
+  padding: 10px 14px;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 10px 0 0 var(--team);
+}
+.ov-team h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 30px; }
+.ov-team h3 small { font-size: 18px; color: #56627C; }
+.ov-team p { display: inline-flex; align-items: center; gap: 4px; margin: 0 12px 0 0; }
+.ov-team p svg { width: 34px; height: 34px; }
+.ov-team p b { font-size: 30px; }
+@media (max-width: 900px) {
+  .overview { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .ov-side { border-left: 0; border-top: 5px solid var(--ink); max-height: 40vh; }
+}

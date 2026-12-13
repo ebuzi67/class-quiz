@@ -50,6 +50,7 @@ export function stepDraw(state, p, input, dt, zoneId, net, now = Date.now()) {
 
   const allowed = state.room?.settings?.draw !== false; // 방 설정에서 그리기를 끌 수 있어요
   if (zoneId !== 'drawing' || !allowed) { // 눈밭을 나가면 그리기 자동 꺼짐
+    if (p.lineId && net.lineEnd) net.lineEnd(p.lineId); // 다 그린 선은 친구들에게 저장
     p.drawing = false;
     p.lineId = null;
     return;
@@ -62,6 +63,7 @@ export function stepDraw(state, p, input, dt, zoneId, net, now = Date.now()) {
   }
 
   if (input.actionDown) {             // 그리기 켜기/끄기
+    if (p.drawing && p.lineId && net.lineEnd) net.lineEnd(p.lineId); // 끄면 선 저장
     p.drawing = !p.drawing;
     p.lineId = null;
     if (p.drawing) startLine(state, p, now, net);

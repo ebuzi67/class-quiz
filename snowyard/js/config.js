@@ -125,6 +125,7 @@ export const ACTIONS = {
   throw:      { icon: 'throw',   name: '던지기',       help: '남은 눈뭉치 {n}' },
   drawOn:     { icon: 'pencil',  name: '그리기 켜기',  help: '걸으면 선이 생겨요' },
   drawOff:    { icon: 'pencil',  name: '그리기 끄기',  help: '누르면 멈춰요' },
+  drawRest:   { icon: 'pencil',  name: '그리기 쉬는 중', help: '선생님이 잠깐 껐어요' },
 };
 
 // 눈덩이
@@ -138,7 +139,8 @@ export const SNOWBALL = {
   speedMax: 1,
   heavyRadius: 0.9,     // 이보다 크면 혼자서는 아주 느려요
   heavyAloneSpeed: 0.4,
-  togetherBoost: 1.6,   // (나중에) 친구와 함께 밀면 속도 × 1.6
+  togetherBoost: 1.6,   // 친구들과: 큰 눈덩이를 함께 밀면 속도 × 1.6
+  togetherRange: 1.5,   // 눈덩이 가장자리에서 이만큼(m) 안에 있는 친구가 같은 쪽으로 걸으면 '함께 밀기'
   grabReach: 0.7,       // 눈덩이 겉에서 이만큼 안이면 이어서 굴리기(m)
   gap: 0.05,            // 동글이와 눈덩이 사이 틈(m)
   rollOffTime: 0.7,     // 눈사람에서 굴러 내려오는 시간(초)
@@ -160,6 +162,7 @@ export const FRESH_SNOW = {
 // 모둠 눈사람: 눈사람 언덕(북쪽)의 나무 받침 4개
 export const SNOWMAN = {
   stackRange: 2,          // 받침 중심에서 이만큼 안에서 손을 떼면 올라가요(m)
+  maxBalls: 12,           // 눈사람 한 개에 올릴 수 있는 공 수
   hintRange: 4,           // 들고 있는 눈덩이가 이만큼 가까우면 받침 테두리가 초록/빨강으로 빛나요(m)
   baseRadius: 1.2,   // 받침 반지름(m)
   baseHeight: 0.3,   // 받침 높이(m)
@@ -252,6 +255,13 @@ export const BADGES = [
   { id: 'target',  name: '명사수',          icon: 'throw',   check: (r) => r.target >= 15 },   // 과녁 15점 이상
 ];
 export const DEFAULT_BADGE = { id: 'explorer', name: '눈마당 탐험가', icon: 'snowflake' };
+// 친구들과 놀기: 판이 끝나면 모둠끼리 견줘서 주는 배지(같으면 같이 받아요). 못 받은 모둠은 DEFAULT_BADGE.
+export const TEAM_BADGES = [
+  { id: 'snowman', name: '가장 큰 눈사람',       icon: 'snowman' }, // 눈사람 키 1등
+  { id: 'igloo',   name: '가장 먼저 이글루 완성', icon: 'igloo' },   // 이글루 100%를 가장 먼저
+  { id: 'target',  name: '명사수',              icon: 'throw' },   // 과녁 점수 1등
+  { id: 'coop',    name: '협동왕',              icon: 'friends' }, // 큰 눈덩이를 함께 민 시간 1등
+];
 
 // 감정 버튼(키보드 1~4). 머리 위 그림 말풍선 2초
 export const EMOTES = [

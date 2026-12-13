@@ -6,6 +6,14 @@
   <title>펑펑 눈마당 · 선생님</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="css/teacher.css">
+  <!-- 3D 그림 도구(three.js, 버전 고정): '전체 보기'에 써요 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
   <!-- QR 그림 만드는 도구(버전 고정). 못 불러오면 주소 글자만 보여요. -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -48,17 +56,29 @@
             <button type="button" data-v="300">5분</button>
             <button type="button" data-v="600">10분</button>
             <button type="button" data-v="900">15분</button>
-            <button type="button" data-v="1200">20분</button>
           </div>
-          <label class="check"><input id="set-draw" type="checkbox"> 눈 그림 그리기 켜기</label>
-          <label class="check"><input id="set-hit" type="checkbox"> 친구에게 눈뭉치 맞히기 켜기</label>
+        </div>
+        <div class="settings">
+          <label class="check"><input id="set-hit" type="checkbox"> 친구 맞히기 (맞으면 3초 눈 모자, 점수 깎임 없음)</label>
+          <label class="check"><input id="set-draw" type="checkbox"> 그림 눈밭 (끄면 '그리기 쉬는 중')</label>
         </div>
         <div class="buttons">
-          <button id="btn-start" class="btn big" type="button">시작하기</button>
-          <button id="btn-pause" class="btn" type="button" hidden>잠깐 멈춤</button>
-          <button id="btn-resume" class="btn big" type="button" hidden>계속하기</button>
+          <button id="btn-start" class="btn big" type="button">시작</button>
+          <button id="btn-pause" class="btn" type="button" hidden>멈춤</button>
+          <button id="btn-resume" class="btn big" type="button" hidden>다시 시작</button>
           <button id="btn-end" class="btn light" type="button" hidden>끝내기</button>
+          <button id="btn-next" class="btn big" type="button" hidden>다음 판</button>
         </div>
+        <div class="buttons tools">
+          <button id="btn-overview" class="btn green" type="button">전체 보기</button>
+          <button id="btn-snow" class="btn light" type="button">눈 내리기 <small>(그림 모두 지우기)</small></button>
+        </div>
+        <p id="tool-msg" class="small"></p>
+      </div>
+
+      <div id="results" class="card results" hidden>
+        <h2>이번 판 결과</h2>
+        <div id="results-list" class="results-list"></div>
       </div>
 
       <div class="card people">
@@ -75,6 +95,20 @@
       </div>
     </section>
   </main>
+
+  <!-- 전체 보기(전자칠판): 광장 전체 + 모둠 점수판 -->
+  <div id="overview" class="overview" hidden>
+    <div id="ov-scene" class="ov-scene"></div>
+    <aside class="ov-side">
+      <div class="ov-head">
+        <span>방 <b id="ov-code">0000</b></span>
+        <b id="ov-time" class="ov-time"></b>
+      </div>
+      <p id="ov-state" class="ov-state"></p>
+      <div id="ov-board" class="ov-board"></div>
+      <button id="ov-close" class="btn light" type="button">전체 보기 닫기</button>
+    </aside>
+  </div>
 
   <div id="error" class="error" hidden></div>
 

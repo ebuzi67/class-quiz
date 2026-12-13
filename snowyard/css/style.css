@@ -778,3 +778,48 @@ small, .hint, .subtitle, .score-row span, .big-btn em, .action-text small, .rota
 .numpad .ok:disabled { background: #DDE5EE; color: #8794A8; }
 .spin { border-top-color: var(--red); }
 .room-banner { background: #FFF1C9; }
+
+/* ---------- 6단계: 함께 놀기 ---------- */
+/* 선생님이 멈추면 가운데 크게 '선생님을 봐요' */
+.room-banner.big {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 26px 48px;
+  font-size: 46px;
+  border-width: 5px;
+  box-shadow: 0 8px 0 var(--ink);
+  z-index: 8;
+}
+/* 선생님이 그리기를 껐을 때: 행동 버튼이 흐려져요 */
+.action-btn[data-kind="drawRest"] { background: #D9DCE3; opacity: 0.7; filter: grayscale(0.5); }
+
+/* 모둠 결과(크게) */
+.team-result-card { width: min(980px, 100%); }
+.team-results { display: grid; gap: 12px; margin: 6px 0 18px; }
+.team-row {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  grid-template-areas: "name nums" "name badges";
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 18px;
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  text-align: left;
+  animation: pop 0.5s ease-out both;
+}
+.team-row.mine { background: #FFF6D6; box-shadow: 0 0 0 6px var(--team); }
+.team-name { grid-area: name; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: var(--font-round, inherit); font-size: 34px; font-weight: 900; }
+.team-name i { width: 30px; height: 30px; border: 3px solid var(--ink); border-radius: 50%; background: var(--team); }
+.team-name em { font-style: normal; font-size: 16px; padding: 2px 10px; border-radius: 999px; background: var(--team); color: #fff; border: 2px solid var(--ink); }
+.team-nums { grid-area: nums; display: flex; gap: 20px; flex-wrap: wrap; }
+.team-nums span { display: flex; align-items: center; gap: 6px; }
+.team-nums svg { width: 40px; height: 40px; }
+.team-nums b { font-size: 32px; }
+.team-badges { grid-area: badges; display: flex; gap: 8px; flex-wrap: wrap; }
+.team-badges .badge { font-size: 18px; padding: 4px 14px 4px 4px; }
+.team-badges .bi { display: inline-flex; width: 36px; height: 36px; padding: 4px; border-radius: 50%; background: #FFC93C; border: 3px solid var(--ink); }
+.team-badges .bi svg { width: 100%; height: 100%; }
+
+.team-result-card .big-buttons { margin-bottom: 12px; }

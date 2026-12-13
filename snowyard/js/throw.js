@@ -66,6 +66,14 @@ export function stepThrow(state, p, input, dt, zoneId, net) {
   }
 
   // 날아가는 눈뭉치
+  simulateThrows(state, dt, (b, hit) => {
+    if (hit.points && b.owner === p.id) net.targetAdd(b.team, hit.points); // 던진 사람만 점수를 보내요
+  });
+}
+
+// 날아가는 눈뭉치만 움직여요(선생님 '전체 보기'도 써요). onHit(눈뭉치, 맞은 곳)
+export function simulateThrows(state, dt, onHit = () => {}) {
+  const T = state.throwing;
   for (let i = T.throws.length - 1; i >= 0; i--) {
     const b = T.throws[i];
     b.px = b.x; b.py = b.y; b.pz = b.z;
@@ -75,7 +83,7 @@ export function stepThrow(state, p, input, dt, zoneId, net) {
     if (hit) {
       T.throws.splice(i, 1);
       state.events.push({ type: 'splat', x: hit.x, y: hit.y, z: hit.z, points: hit.points || 0, bell: hit.bell });
-      if (hit.points && b.owner === p.id) net.targetAdd(b.team, hit.points); // 던진 사람만 점수를 보내요
+      onHit(b, hit);
     }
   }
 }

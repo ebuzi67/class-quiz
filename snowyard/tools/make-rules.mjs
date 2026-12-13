@@ -17,6 +17,23 @@ const TEACHER = `${ROOM}.child('info/teacher').val() === auth.uid`;
 const INFO_EXISTS = `${ROOM}.child('info').exists()`;
 const num = (lo, hi) => `newData.isNumber() && newData.val() >= ${lo} && newData.val() <= ${hi}`;
 const pick = (words) => `newData.isString() && newData.val().matches(/^(${words.join('|')})$/)`;
+const TEAM_IDS = ['strawberry', 'sea', 'lemon', 'sprout'];
+// 방에 들어와 있는 학생(내 기록이 있어요)
+const MEMBER = `${ROOM}.child('players/' + auth.uid).exists()`;
+const MY_TEAM = `${ROOM}.child('players/' + auth.uid + '/team').val() === $team`;
+const READ = `auth != null && ${INFO_EXISTS}`;           // 방 번호를 아는 로그인한 기기는 볼 수 있어요
+const CLEAR = `auth != null && ${TEACHER}`;              // 다음 판: 선생님이 통째로 지워요
+const UP = '(!data.exists() || newData.val() >= data.val())'; // 줄지 않아요(다음 판에 선생님이 지워요)
+// 모둠 자리(눈사람·이글루·점수): 우리 모둠 학생과 선생님만
+const teamSpot = (validate, extra = {}) => ({
+  '.read': READ,
+  '.write': CLEAR,
+  $team: {
+    '.write': `auth != null && ((${MEMBER} && ${MY_TEAM}) || ${TEACHER})`,
+    '.validate': `$team.matches(/^(${TEAM_IDS.join('|')})$/) && ${validate}`,
+    ...extra,
+  },
+});
 
 const snowyard = {
   // 그 밖의 자리는 위의 ".read": false, ".write": false 로 막혀 있어요.
@@ -32,9 +49,25 @@ const snowyard = {
         '.validate': "newData.hasChildren(['createdAt', 'teacher', 'status', 'settings'])",
         createdAt: { '.validate': '(newData.isNumber() && !data.exists() && newData.val() >= now - 60000 && newData.val() <= now + 60000) || newData.val() === data.val()' },
         teacher: { '.validate': 'newData.val() === auth.uid' },
-        status: { '.validate': pick(['lobby', 'play', 'paused', 'end']) },
+        status: { '.validate': pick(['lobby', 'play', 'paused', 'end', 'closed']) },
         endAt: { '.validate': 'newData.isNumber()' },
         pausedAt: { '.validate': 'newData.isNumber()' },
+        // 판 결과(선생님 기기가 계산): teams/모둠/{ snowman, igloo, target, coop, players, badges[] }
+        results: {
+          teams: {
+            $team: {
+              '.validate': `$team.matches(/^(${TEAM_IDS.join('|')})$/)`,
+              snowman: { '.validate': num(0, 100000) },
+              igloo: { '.validate': num(0, 100) },
+              target: { '.validate': num(0, 1000000) },
+              coop: { '.validate': num(0, 100000) },
+              players: { '.validate': num(0, 100) },
+              badges: { $i: { '.validate': pick(['snowman', 'igloo', 'target', 'coop', 'explorer']) } },
+              $other: { '.validate': false },
+            },
+          },
+          $other: { '.validate': false },
+        },
         settings: {
           '.validate': "newData.hasChildren(['friendHit', 'draw', 'duration'])",
           friendHit: { '.validate': 'newData.isBoolean()' },
@@ -60,6 +93,76 @@ const snowyard = {
           act: { '.validate': 'newData.isString() && newData.val().length <= 10' },
           emote: { '.validate': pick(['wave', 'smile', 'thumb', 'flake']) },
           emoteAt: { '.validate': 'newData.isNumber()' },
+          snowAt: { '.validate': 'newData.isNumber()' },
+          at: { '.validate': 'newData.isNumber() && newData.val() <= now + 60000' },
+          $other: { '.validate': false },
+        },
+      },
+      // 눈덩이: 방 안의 학생 누구나(같이 굴리고, 받침에 올리면 지워요). 미는 사람은 자기만 적을 수 있어요.
+      balls: {
+        '.read': READ,
+        '.write': CLEAR,
+        $id: {
+          '.write': `auth != null && (${MEMBER} || ${TEACHER})`,
+          '.validate': "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['x', 'z', 'r'])",
+          x: { '.validate': num(-40, 40) },
+          z: { '.validate': num(-40, 40) },
+          r: { '.validate': num(0.05, 3) },
+          y: { '.validate': num(0, 30) },
+          pusher: { '.validate': 'newData.val() === auth.uid' },
+          spot: { '.validate': num(0, 50) },
+          roll: {
+            '.validate': "newData.hasChildren(['t', 'by', 'fromX', 'fromZ', 'fromY', 'toX', 'toZ'])",
+            t: { '.validate': num(0, 1) },
+            by: { '.validate': 'newData.val() === auth.uid' },
+            fromX: { '.validate': num(-40, 40) },
+            fromZ: { '.validate': num(-40, 40) },
+            fromY: { '.validate': num(0, 30) },
+            toX: { '.validate': num(-40, 40) },
+            toZ: { '.validate': num(-40, 40) },
+            $other: { '.validate': false },
+          },
+          $other: { '.validate': false },
+        },
+      },
+      // 눈사람: 공 반지름 목록(맨 위보다 작은지는 트랜잭션이 지켜요). 12개까지
+      snowmen: teamSpot('true', { $i: { '.validate': `$i.matches(/^([0-9]|1[01])$/) && ${num(0.05, 3)}` } }),
+      // 이글루 벽돌 수(0~40, 줄지 않아요)
+      igloos: teamSpot(`${num(0, 40)} && ${UP}`),
+      // 이글루 다 지은 시각(한 번만)
+      done: teamSpot(`newData.isNumber() && !data.exists() && newData.val() >= now - 60000 && newData.val() <= now + 60000`),
+      // 과녁 점수·함께 민 시간(초)(줄지 않아요)
+      scores: teamSpot(`${num(0, 1000000)} && ${UP}`),
+      coop: teamSpot(`${num(0, 100000)} && ${UP}`),
+      // 던진 눈뭉치: 던진 사람만 쓰고, 던진 사람·선생님이 지워요(10초 지난 것은 누구나)
+      throws: {
+        '.read': READ,
+        '.write': CLEAR,
+        $id: {
+          '.write': `auth != null && ((${MEMBER} && !data.exists() && newData.child('owner').val() === auth.uid) || (!newData.exists() && (data.child('owner').val() === auth.uid || ${TEACHER} || data.child('at').val() < now - 10000)))`,
+          '.validate': "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['owner', 'team', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'at'])",
+          owner: { '.validate': 'newData.val() === auth.uid' },
+          team: { '.validate': pick(TEAM_IDS) },
+          x: { '.validate': num(-40, 40) },
+          y: { '.validate': num(0, 10) },
+          z: { '.validate': num(-40, 40) },
+          vx: { '.validate': num(-30, 30) },
+          vy: { '.validate': num(-30, 30) },
+          vz: { '.validate': num(-30, 30) },
+          at: { '.validate': 'newData.isNumber() && newData.val() <= now + 60000' },
+          $other: { '.validate': false },
+        },
+      },
+      // 그림 선: 그린 사람만 쓰고 지워요(선생님 '눈 내리기'는 통째로). 그림 눈밭이 꺼져 있으면 새로 못 써요.
+      strokes: {
+        '.read': READ,
+        '.write': CLEAR,
+        $id: {
+          '.write': `auth != null && ((newData.exists() && ${MEMBER} && ${ROOM}.child('info/settings/draw').val() !== false && (!data.exists() || data.child('owner').val() === auth.uid)) || (!newData.exists() && (data.child('owner').val() === auth.uid || ${TEACHER})))`,
+          '.validate': "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['owner', 'width', 'points', 'at'])",
+          owner: { '.validate': 'newData.val() === auth.uid' },
+          width: { '.validate': pick(['thin', 'thick']) },
+          points: { $i: { '.validate': `$i.matches(/^[0-9]{1,3}$/) && ${num(-40, 40)}` } },
           at: { '.validate': 'newData.isNumber() && newData.val() <= now + 60000' },
           $other: { '.validate': false },
         },

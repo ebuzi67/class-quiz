@@ -19,6 +19,7 @@ export function createInput({ joystickEl, actionEl, altEl }) {
 
   const state = { moveX: 0, moveZ: 0, action: false, actionDown: false, alt: false };
   let altPresses = 0;
+  let actionPresses = 0; // 아주 짧게 톡 눌러도(한 화면 사이에 눌렀다 뗌) 한 번은 눌린 걸로
 
   // ---------- 키보드 ----------
   const KEY_MAP = {
@@ -34,6 +35,7 @@ export function createInput({ joystickEl, actionEl, altEl }) {
     if (!k) return;
     e.preventDefault();
     if (k === 'alt') { if (!e.repeat) altPresses++; return; }
+    if (k === 'action' && !e.repeat && !keys.has('action')) actionPresses++;
     keys.add(k);
   });
   addEventListener('keyup', (e) => {
@@ -101,6 +103,7 @@ export function createInput({ joystickEl, actionEl, altEl }) {
   actionEl.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     actionPointers.add(e.pointerId);
+    actionPresses++;
     try { actionEl.setPointerCapture(e.pointerId); } catch (_) { /* 무시 */ }
     actionEl.classList.add('pressed');
   });
@@ -153,8 +156,9 @@ export function createInput({ joystickEl, actionEl, altEl }) {
     state.moveX = x;
     state.moveZ = z;
     const action = keys.has('action') || actionPointers.size > 0;
-    state.actionDown = action && !state.action;
+    state.actionDown = (action && !state.action) || actionPresses > 0;
     state.action = action;
+    actionPresses = 0;
     state.alt = altPresses > 0;
     altPresses = 0;
     return state;

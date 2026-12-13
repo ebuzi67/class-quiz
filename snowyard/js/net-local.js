@@ -6,9 +6,9 @@
 //  눈덩이  ballCreate(ball) · ballMove(id, 바뀐것) · ballDrop(id, 바뀐것) · ballRemove(id) · onBalls(cb)
 //  눈사람  snowmanAdd(모둠, 반지름) → Promise<true/false> (맨 위보다 작을 때만) · onSnowmen(cb)
 //  이글루  iglooAdd(모둠, 개수=1) → Promise<true/false> (40개까지) · onIgloos(cb)
-//  과녁    targetAdd(모둠, 점수) · onTargets(cb)
+//  과녁    targetAdd(모둠, 점수) · onTargets(cb) · coopAdd(모둠, 초) · onCoop(cb) · onDone(cb)
 //  눈뭉치  throwSnow(data) · onThrow(cb)
-//  선      lineAdd(line) · lineUpdate(id, points) · lineRemove(id) · clearLines() · onLines(cb)
+//  선      lineAdd(line) · lineUpdate(id, points) · lineEnd(id) · lineRemove(id) · clearLines() · onLines(cb)
 import { TEAMS, IGLOO, SNOWBALL } from './config.js';
 
 const IGLOO_TOTAL = IGLOO.layers.reduce((a, b) => a + b, 0);
@@ -136,6 +136,9 @@ export function createLocalNet() {
       emit('targets', copy(store.targets));
     },
     onTargets: on('targets'),
+    coopAdd() {},           // 함께 밀기는 친구들과 놀 때만
+    onCoop: on('coop'),
+    onDone: on('done'),
 
     // ---------- 눈뭉치 ----------
     throwSnow(data) { emit('throw', copy(data)); },
@@ -152,6 +155,7 @@ export function createLocalNet() {
       if (i >= 0) { store.lines.splice(i, 1); sendLines(); }
     },
     clearLines() { store.lines.length = 0; sendLines(); },
+    lineEnd() {},           // 혼자일 땐 바로 저장돼 있어요
     onLines: on('lines'),
   };
 }
