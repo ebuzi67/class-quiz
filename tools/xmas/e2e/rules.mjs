@@ -156,6 +156,36 @@ await t('채워주기 알림은 받는 학생만 봐요', async () => {
 });
 await t('선생님은 결석 표시를 해요', () => assertSucceeds(set(ref(T, `${R}/roster/s03/absent`), true)));
 await t('학생은 결석 표시를 못 해요', () => assertFails(set(ref(A, `${R}/roster/s02/absent`), true)));
+const IMG = 'data:image/jpeg;base64,/9j/AAAA';
+await t('학생은 자기 갤러리 칸에 사진을 올려요(덮어쓰기도 돼요)', async () => {
+  await assertSucceeds(set(ref(A, `${R}/gallery/s01/1`), { img: IMG, at: serverTimestamp() }));
+  await assertSucceeds(set(ref(A, `${R}/gallery/s01/1`), { img: IMG + 'B', at: serverTimestamp() }));
+  await assertSucceeds(set(ref(A, `${R}/gallery/s01/10`), { img: IMG, at: 1 }));
+});
+await t('남의 칸·11번 칸·사진이 아닌 것은 못 올려요', async () => {
+  await assertFails(set(ref(A, `${R}/gallery/s02/1`), { img: IMG, at: 1 }));
+  await assertFails(set(ref(A, `${R}/gallery/s01/11`), { img: IMG, at: 1 }));
+  await assertFails(set(ref(A, `${R}/gallery/s01/2`), { img: 'hello', at: 1 }));
+  await assertFails(set(ref(A, `${R}/gallery/s01/2`), { img: IMG + 'x'.repeat(300001), at: 1 }));
+});
+await t('갤러리는 선생님만 모아 보고, 학생은 지우지 못해요', async () => {
+  await assertFails(get(ref(B, `${R}/gallery`)));
+  await assertFails(get(ref(A, `${R}/gallery/s01`)));
+  await assertFails(remove(ref(A, `${R}/gallery/s01/1`)));
+  await assertSucceeds(get(ref(T, `${R}/gallery`)));
+  await assertSucceeds(remove(ref(T, `${R}/gallery/s01/10`)));
+});
+await t('선생님은 고른 것만 지워요(편지 글·선물·명단)', async () => {
+  await assertSucceeds(update(ref(T), { [`${R}/letters/santa1/text`]: null, [`${R}/letters/santa1/drawing`]: null }));
+  await assertSucceeds(update(ref(T), {
+    [`${R}/gifts`]: null, [`${R}/letters`]: null, [`${R}/sentBy`]: null, [`${R}/recv`]: null, [`${R}/nudges`]: null,
+    [`${R}/meta/phase`]: 'play', [`${R}/meta/countAt`]: null, [`${R}/meta/openedAt`]: null,
+  }));
+  await assertSucceeds(update(ref(T), {
+    [`${R}/roster`]: null, [`${R}/claims`]: null, [`${R}/members`]: null, [`${R}/looks`]: null, [`${R}/presence`]: null, [`${R}/assign`]: null, [`${R}/gallery`]: null,
+  }));
+  await assertSucceeds(set(ref(T, `${R}/roster`), { s01: { name: '한별' }, s02: { name: '두리' } }));
+});
 await assertSucceeds(remove(ref(T, R)));
 
 await t('학생은 학급을 지우지 못해요', () => assertFails(remove(ref(A, C))));

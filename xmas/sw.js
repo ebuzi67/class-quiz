@@ -1,7 +1,7 @@
 // 우리 반 눈꽃마을 오프라인 지원 (빌드할 때 자동으로 만들어져요. tools/xmas/vite.config.js)
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 실시간 데이터(Firebase)는 다른 주소라서 여기서 맡지 않아요.
-const CACHE = "xmas-3600667d";
+const CACHE = "xmas-28833f80";
 const FILES = [
   "./",
   "./index.html",
@@ -10,17 +10,17 @@ const FILES = [
   "./assets/board-Bk7hy3iD.css",
   "./assets/main-CjT2TJXy.css",
   "./assets/giftArt-CxqBCL8l.css",
-  "./assets/teacher-D0_IDetb.css",
-  "./assets/gifts-Dl457jHQ.css",
+  "./assets/teacher-B89wBT3z.css",
+  "./assets/gifts-DdQIfFp8.css",
   "./assets/three--k3qEutB.js",
-  "./assets/board-kaoAmpeP.js",
-  "./assets/main-D6LH6Bks.js",
-  "./assets/giftArt-YbQ8T6Rs.js",
-  "./assets/teacher-e1eUr-RX.js",
-  "./assets/openwarn-BM-C49rH.js",
+  "./assets/board-DCGMvcDo.js",
+  "./assets/main-C3mD1ILB.js",
+  "./assets/giftArt-Bd4qZYc0.js",
+  "./assets/teacher-vxRUyHQN.js",
+  "./assets/openwarn-B10JvkU2.js",
   "./assets/assign-CNaBFJq5.js",
-  "./assets/gifts-BxfO4F9m.js",
-  "./assets/firebase-DO2RzfFb.js",
+  "./assets/gifts-CQ8n-Y3c.js",
+  "./assets/firebase-Dl14oq4t.js",
   "./assets/index.esm-BzPkMHsd.js",
   "./assets/index.esm-Cy8Jhct9.js",
   "./assets/index.esm-sKtSey4d.js",

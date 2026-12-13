@@ -9,6 +9,7 @@
 //  · 학생은 자기 이름(sid)으로만 위치·색·선물을 써요. 보낸 선물은 고칠 수 없어요.
 //  · 편지 내용은 보낸 사람과 선생님만 읽고, 받는 사람은 "선물 열기"(phase=opened) 뒤에만 읽어요.
 //    선생님이 숨긴 편지(hidden)는 받는 사람도 못 읽어요.
+//  · 포토존 사진은 학생이 자기 칸(1~10)에만 올리고, 선생님만 모아 봐요.
 //  · 선생님은 학급 전체를 읽고 고치고 지울 수 있어요(편지 숨기기, 학급 데이터 지우기).
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -181,6 +182,19 @@ const rules = {
         // 선생님의 "채워주기" 추천 알림
         nudges: {
           $sid: { '.read': `${isMember} && ${mySid} === $sid` },
+        },
+        // 포토존 학급 갤러리: 학생마다 사진 칸 1~10(가득 차면 가장 오래된 칸에 덮어써요).
+        // 학생은 자기 칸에만 쓰고 지울 수 없어요. 모아 보기·지우기는 선생님만 해요.
+        gallery: {
+          $sid: {
+            $k: {
+              '.write': `${isMember} && ${mySid} === $sid && newData.exists() && $k.matches(/^([1-9]|10)$/)`,
+              '.validate': "newData.hasChildren(['img', 'at'])",
+              img: { '.validate': `${str(300000)} && newData.val().beginsWith('data:image/jpeg;base64,')` },
+              at: { '.validate': num },
+              $other: { '.validate': false },
+            },
+          },
         },
       },
     },

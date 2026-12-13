@@ -169,6 +169,11 @@ function dashboard(code) {
             lockBtn)),
         h('div.t-card', {}, h('div.eyebrow', {}, 'Who Gets What'), h('h2.title', {}, '받는 친구 방식'), ruleEl),
         h('div.t-card', {}, h('div.eyebrow', {}, 'Open the Gifts'), h('h2.title', {}, '선물 열기'), openEl),
+        h('div.t-card', {},
+          h('div.eyebrow', {}, 'Class Gallery'),
+          h('h2.title', {}, '📷 학급 갤러리'),
+          h('p.sub', {}, '학생이 포토존에서 찍은 사진을 저장하면 여기에 모여요. 한 학생당 최근 10장까지 남아요.'),
+          h('button.cta', { onclick: () => openGallery() }, '📷 갤러리 모아 보기')),
         h('div.t-card', {}, h('div.eyebrow', {}, 'Class Settings'), h('h2.title', {}, '학급 설정'), setEl)),
       h('div', { style: { display: 'grid', gap: '16px' } },
         h('div.t-card', {},
@@ -183,14 +188,74 @@ function dashboard(code) {
           h('p.sub', {}, '"선물 열기" 전에 편지를 읽어 볼 수 있어요. 숨긴 편지는 받는 친구에게 보이지 않아요(선물은 그대로 받아요).'),
           lettersEl)))));
 
-  // 수업이 끝나면 이 학급의 모든 데이터(명단·선물·편지)를 한 번에 지워요
-  async function wipe() {
-    if (prompt(`이 학급의 명단·선물·편지를 모두 지워요. 되돌릴 수 없어요.\n지우려면 입장 코드 ${code}를 적어 주세요.`) !== code) return;
-    for (const off of unsubs) off?.();
-    await db.remove(c);
-    saveT(null);
-    startView('new', '');
-    alert('학급 데이터를 모두 지웠어요.');
+  // 학급 데이터 지우기: 전체 삭제(학급 통째로) 또는 선택 삭제(명단·선물·편지)
+  function wipe() {
+    let kind = 'pick';
+    const box = (name, label, note) => h('label.wipe-opt', {},
+      h('input', { type: 'checkbox', name, onchange: sync }), h('span', {}, h('b', {}, label), h('small', {}, note)));
+    const optR = box('roster', '명단', '학생 이름·접속·짝·갤러리 사진을 지워요. 선물·편지도 함께 지워져요.');
+    const optG = box('gifts', '선물', '트리 아래 선물을 모두 지워요. 편지도 함께 지워져요.');
+    const optL = box('letters', '편지', '편지 글과 그림만 지워요. 선물 상자는 남아요.');
+    const [cbR, cbG, cbL] = [optR, optG, optL].map((o) => o.querySelector('input'));
+    const pickEl = h('div.wipe-opts', {}, optR, optG, optL);
+    const descEl = h('p.sub');
+    const codeIn = h('input', { type: 'text', inputmode: 'numeric', maxlength: '4', placeholder: code, oninput: sync, 'aria-label': '입장 코드 확인' });
+    const errEl = h('div');
+    const goBtn = h('button.cta', { style: { flex: 1 }, onclick: go });
+    const tabs = h('div.pills', { style: { marginBottom: '10px' } },
+      [['pick', '선택 삭제'], ['all', '전체 삭제']].map(([v, t]) => h('button.pill', { 'data-kind': v, onclick: () => { kind = v; sync(); } }, t)));
+    function sync() {
+      for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+      // 명단을 지우면 선물·편지도, 선물을 지우면 편지도 함께 지워져요
+      if (cbR.checked) cbG.checked = true;
+      if (cbG.checked) cbL.checked = true;
+      cbG.disabled = cbR.checked;
+      cbL.disabled = cbG.checked;
+      pickEl.hidden = kind !== 'pick';
+      descEl.textContent = kind === 'all'
+        ? '이 학급의 명단·선물·편지·설정을 모두 지우고 학급을 없애요. 입장 코드도 더 쓸 수 없어요.'
+        : '지울 것을 골라 주세요. 학급 코드와 PIN, 학급 설정은 그대로 남아요.';
+      const any = kind === 'all' || cbL.checked;
+      goBtn.textContent = kind === 'all' ? '🗑 학급 전체 지우기' : '🗑 고른 것 지우기';
+      goBtn.disabled = !any || codeIn.value.trim() !== code;
+    }
+    async function go() {
+      if (codeIn.value.trim() !== code) return;
+      goBtn.disabled = true;
+      try {
+        if (kind === 'all') {
+          o.remove();
+          for (const off of unsubs) off?.();
+          await db.remove(c);
+          saveT(null);
+          startView('new', '');
+          alert('학급 데이터를 모두 지웠어요.');
+          return;
+        }
+        const pick = { roster: cbR.checked, gifts: cbG.checked, letters: cbL.checked };
+        await net.wipeParts(db, code, pick);
+        o.remove();
+        const done = [pick.roster && '명단', pick.gifts && '선물', pick.letters && '편지'].filter(Boolean).join('·');
+        alert(`${done}을(를) 지웠어요.${pick.roster ? '\n"우리 반 친구들"에서 새 명단을 넣으면 같은 입장 코드로 다시 쓸 수 있어요.' : ''}`);
+      } catch (er) {
+        console.error(er);
+        errEl.replaceChildren(h('div.t-error', {}, `지우지 못했어요: ${er.message || er}`));
+        sync();
+      }
+    }
+    const o = h('div.modal-back.wipe-modal', { onclick: (e) => e.target === o && o.remove() },
+      h('div.t-card.modal.t-form', {},
+        h('div.eyebrow', {}, 'Delete Class Data'),
+        h('h2.title', {}, '🗑 학급 데이터 지우기'),
+        tabs, descEl, pickEl,
+        h('label', {}, `지우려면 입장 코드 ${code}를 적어 주세요 (되돌릴 수 없어요)`), codeIn,
+        errEl,
+        h('div.t-actions', {},
+          h('button.btn-line', { onclick: () => o.remove() }, '취소'),
+          goBtn)));
+    sync();
+    document.body.append(o);
+    codeIn.focus();
   }
   const unsubs = [];
 
@@ -303,7 +368,10 @@ function dashboard(code) {
       ? h('div.zero-banner', {}, h('b', {}, `🔴 아직 선물이 없는 친구 ${f.zero.length}명: `), f.zero.map(nameOf).join(', '),
         h('span', {}, mode === 'choose' ? ' — 카드의 "채워주기"로 다른 친구에게 알리거나 🎅 선생님 선물을 보내 주세요.' : ' — 짝이 아직 안 보냈거나 결석했을 수 있어요. 필요하면 🎅 선생님 선물을 보내 주세요.'))
       : '');
-    kidsEl.replaceChildren(...f.ids.map((sid) => {
+    // 명단이 비면 새 명단 넣는 칸을 보여 줘요(다시 그려도 쓰던 글이 남게 한 번만 만들어요)
+    if (f.ids.length) rosterEl = null;
+    if (!f.ids.length) kidsEl.replaceChildren(rosterEl ||= rosterForm());
+    else kidsEl.replaceChildren(...f.ids.map((sid) => {
       const r = roster[sid];
       const isZero = !r.absent && !f.recv[sid];
       const acts = h('div.acts', {},
@@ -377,6 +445,96 @@ function dashboard(code) {
         findBad(L.text, parseExtra(live.meta.extraWords)).length ? h('div.lr-note', {}, `⚠️ 확인이 필요한 말: ${findBad(L.text, parseExtra(live.meta.extraWords)).join(', ')}`) : null,
         g.hidden ? h('div.lr-note', {}, '숨김 — 받는 친구에게 이 편지가 보이지 않아요') : null);
     }));
+  }
+
+  // ── 명단이 비었을 때: 새 명단 넣기(같은 입장 코드로 다시 쓰기)
+  let rosterEl = null;
+  function rosterForm() {
+    const ta = h('textarea', { rows: '6', placeholder: '1. 김하늘\n2. 이바다\n3. 박구름' });
+    const err = h('div');
+    return h('div.t-form.roster-new', { style: { gridColumn: '1 / -1' } },
+      h('p.sub', {}, '명단이 비어 있어요. 학생 이름을 한 줄에 한 명씩 넣어 주세요.'),
+      ta, err,
+      h('button.cta', {
+        style: { marginTop: '10px' },
+        onclick: async (e) => {
+          const list = net.parseRoster(ta.value);
+          if (list.length < 2) return err.replaceChildren(h('div.t-error', {}, '이름을 두 명 이상 넣어 주세요.'));
+          e.currentTarget.disabled = true;
+          await net.setRoster(db, code, list);
+        },
+      }, `📋 명단 넣기`));
+  }
+
+  // ── 학급 갤러리: 사진이 많으면 무거워서, 열 때만 한 번 읽어요
+  async function openGallery() {
+    const grid = h('div.gal-grid');
+    const countEl = h('span.gal-count');
+    const fileName = (p) => {
+      const d = new Date(p.at || Date.now()), z = (n) => String(n).padStart(2, '0');
+      return `class-photo-${code}-${p.sid}-${d.getMonth() + 1}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`;
+    };
+    const download = async (p) => {
+      const blob = await (await fetch(p.img)).blob();
+      const href = URL.createObjectURL(blob);
+      const a = h('a', { href, download: fileName(p) });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 10000);
+    };
+    const when = (at) => (at ? new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+    let photos = [];
+    const big = (p) => {
+      const b = h('div.gal-big', { onclick: (e) => e.target === b && b.remove() },
+        h('img', { src: p.img, alt: `${nameOf(p.sid)}의 사진` }),
+        h('div.gal-big-bar', {},
+          h('b', {}, `${nameOf(p.sid)} · ${when(p.at)}`),
+          h('button.pill', { onclick: () => download(p) }, '💾 내려받기'),
+          h('button.pill', { onclick: () => b.remove() }, '닫기')));
+      document.body.append(b);
+    };
+    async function load() {
+      grid.replaceChildren(h('p.t-note', {}, '사진을 불러오는 중…'));
+      try { photos = await net.readGallery(db, code); } catch (er) { grid.replaceChildren(h('div.t-error', {}, `불러오지 못했어요: ${er.message || er}`)); return; }
+      countEl.textContent = `${photos.length}장`;
+      if (!photos.length) return grid.replaceChildren(h('p.t-note', {}, '아직 올라온 사진이 없어요. 학생이 포토존에서 사진을 찍고 "사진 저장하기"를 누르면 여기에 모여요.'));
+      grid.replaceChildren(...photos.map((p) => h('figure.gal-item', {},
+        h('img', { src: p.img, alt: `${nameOf(p.sid)}의 사진`, loading: 'lazy', onclick: () => big(p) }),
+        h('figcaption', {}, h('b', {}, nameOf(p.sid)), h('small', {}, when(p.at))),
+        h('div.gal-acts', {},
+          h('button.mini2', { onclick: () => download(p) }, '💾 내려받기'),
+          h('button.mini2', {
+            onclick: async () => {
+              if (!confirm(`${nameOf(p.sid)}의 사진을 갤러리에서 지울까요?`)) return;
+              await net.removePhoto(db, code, p.sid, p.slot);
+              load();
+            },
+          }, '🗑 지우기')))));
+    }
+    const o = h('div.gal-back', {},
+      h('div.gal-head', {},
+        h('div', {}, h('div.eyebrow', {}, 'Class Gallery'), h('h2', {}, '📷 학급 갤러리 ', countEl)),
+        h('div.gal-tools', {},
+          h('button.pill', { onclick: load }, '🔄 새로고침'),
+          h('button.pill', {
+            onclick: async (e) => {
+              const btn = e.currentTarget;
+              if (!photos.length) return;
+              btn.disabled = true;
+              for (const p of photos) { await download(p); await new Promise((r) => setTimeout(r, 350)); }
+              btn.disabled = false;
+            },
+          }, '💾 모두 내려받기'),
+          h('button.pill', {
+            onclick: async () => {
+              if (!photos.length || !confirm('갤러리 사진을 모두 지울까요? 되돌릴 수 없어요.')) return;
+              await net.clearGallery(db, code);
+              load();
+            },
+          }, '🗑 모두 지우기'),
+          h('button.pill', { onclick: () => o.remove() }, '닫기'))),
+      grid);
+    document.body.append(o);
+    load();
   }
 
   // ── 산타 선생님 선물

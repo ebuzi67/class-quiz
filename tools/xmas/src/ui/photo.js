@@ -1,5 +1,5 @@
 // 포토존 사진: 3D 화면을 찍어서 크리스마스 액자에 넣고, 기기에 저장할 수 있게 보여 줘요.
-// 사진은 서버로 보내지 않고 이 기기 안에서만 만들어요.
+// "사진 저장하기"를 누르면 작게 줄인 사진이 학급 갤러리(선생님 화면에서 모아 봄)에도 올라가요.
 import { h } from './dom.js';
 import { Sheet, sheetHead } from './sheet.js';
 import { sfx } from '../sound/sfx.js';
@@ -48,6 +48,16 @@ export async function framePhoto(shotUrl, { name = '', className = '' } = {}) {
   return c.toDataURL('image/jpeg', 0.9);
 }
 
+/** 갤러리에 올릴 작은 사진(가로 800px JPEG) */
+export async function smallPhoto(url, w = 800, q = 0.72) {
+  const im = await loadImage(url);
+  const k = Math.min(1, w / im.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', q);
+}
+
 export class PhotoPanel {
   constructor() {
     this.sheet = new Sheet({ className: 'photo-sheet' });
@@ -63,14 +73,26 @@ export class PhotoPanel {
     this.flash.classList.add('on');
   }
 
+  /** info.upload(작은 사진 dataURL): 학급 갤러리에 올리는 함수(없으면 기기에만 저장) */
   async show(shotUrl, info) {
     let url;
     try { url = await framePhoto(shotUrl, info); } catch (e) { console.error(e); url = shotUrl; }
     // 파일 이름은 영어·숫자로 (한글 이름은 기기에 따라 "download"로 바뀌거나 깨져요)
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const file = `snowflake-village-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`;
+    // 학급 갤러리에 한 번만 올려요(저장하기를 여러 번 눌러도)
+    let sent = null;
+    const status = h('p.photo-tip', {}, info.upload ? '사진을 저장하면 학급 갤러리에도 올라가요' : '사진을 꾹 눌러도 저장할 수 있어요');
+    const upload = () => {
+      if (!info.upload || sent) return;
+      status.textContent = '학급 갤러리에 올리는 중…';
+      sent = smallPhoto(url).then((s) => info.upload(s)).then(
+        () => { status.textContent = '✅ 학급 갤러리에 올렸어요!'; status.classList.add('ok'); },
+        (e) => { console.warn('갤러리 올리기 실패', e); sent = null; status.textContent = '갤러리에 올리지 못했어요. 저장하기를 한 번 더 눌러 주세요.'; });
+    };
     const save = async () => {
       sfx.click();
+      upload();
       // 태블릿은 공유 창(사진 앱에 저장)을, 노트북은 내려받기를 써요
       let blob = null;
       try {
@@ -92,7 +114,7 @@ export class PhotoPanel {
     this.sheet.set(
       ...sheetHead('Photo Zone', '찰칵! 사진이 나왔어요', '친구들을 포토존에 불러 모아 다시 찍을 수도 있어요.'),
       h('img.photo-print', { src: url, alt: '눈꽃마을에서 찍은 사진' }),
-      h('p.photo-tip', {}, '사진을 꾹 눌러도 저장할 수 있어요'),
+      status,
       h('div.photo-btns', {},
         h('button.ghost', { onclick: () => this.sheet.close() }, '다시 찍기'),
         h('button.cta', { onclick: save }, '💾 사진 저장하기')));

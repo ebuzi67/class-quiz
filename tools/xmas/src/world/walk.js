@@ -112,18 +112,34 @@ export class TapToWalk {
     this.enabled = true;
     this.drag = null; // 끄는 중이면 걷는 방향 {x, z}
     this.canDrag = () => true;
+    this.onZoom = null; // 두 손가락 벌리기·오므리기, 마우스 휠 → onZoom(배율)
     // 끌기 표시(손가락 아래 동그라미)
     this.stick = document.createElement('div');
     this.stick.className = 'drag-stick hidden';
     this.stick.innerHTML = '<i></i>';
     document.body.append(this.stick);
     let down = null;
+    // 두 손가락(핀치) 줌: 손가락 두 개가 닿으면 걷기를 멈추고 거리 변화로 확대·축소해요
+    const fingers = new Map();
+    let pinch = 0;
+    const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    const stopWalk = () => { down = null; this.drag = null; this.stick.classList.add('hidden'); };
     dom.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) { stopWalk(); pinch = spread(); return; }
+      if (fingers.size > 2 || pinch) return;
       if (down) return; // 두 번째 손가락은 무시
       down = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
       try { dom.setPointerCapture(e.pointerId); } catch { /* */ }
     });
     dom.addEventListener('pointermove', (e) => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && fingers.size === 2) {
+        const d = spread();
+        if (this.enabled) this.onZoom?.(pinch / d); // 벌리면(d가 커지면) 가까이
+        pinch = d;
+        return;
+      }
       if (!down || e.pointerId !== down.id || !this.enabled) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       const d = Math.hypot(dx, dy);
@@ -141,6 +157,8 @@ export class TapToWalk {
       }
     });
     const end = (e) => {
+      fingers.delete(e.pointerId);
+      if (pinch) { if (!fingers.size) pinch = 0; return; }
       if (!down || e.pointerId !== down.id) return;
       const wasDrag = down.dragging;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -153,6 +171,13 @@ export class TapToWalk {
     };
     dom.addEventListener('pointerup', end);
     dom.addEventListener('pointercancel', end);
+    // 마우스 휠: 아래로 굴리면 멀리, 위로 굴리면 가까이
+    dom.addEventListener('wheel', (e) => {
+      if (!this.enabled || !this.onZoom) return;
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      this.onZoom(Math.exp(Math.max(-120, Math.min(120, dy)) * 0.0018));
+    }, { passive: false });
   }
 
   pick(cx, cy, dom) {

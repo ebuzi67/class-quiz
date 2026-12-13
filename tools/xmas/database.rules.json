@@ -210,6 +210,23 @@
           "$sid": {
             ".read": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && root.child('classes').child($c).child('members').child(auth.uid).val() === $sid"
           }
+        },
+        "gallery": {
+          "$sid": {
+            "$k": {
+              ".write": "(auth != null && root.child('classes').child($c).child('members').child(auth.uid).exists()) && root.child('classes').child($c).child('members').child(auth.uid).val() === $sid && newData.exists() && $k.matches(/^([1-9]|10)$/)",
+              ".validate": "newData.hasChildren(['img', 'at'])",
+              "img": {
+                ".validate": "newData.isString() && newData.val().length <= 300000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
         }
       }
     }

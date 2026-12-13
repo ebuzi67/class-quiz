@@ -212,16 +212,22 @@ function takePhoto() {
   me.heading = 0;
   walker.goTo?.(me.group.position.x, me.group.position.z);
   hud.bubble('✌️', () => screenOf(me.group, 2.9), 1400);
+  // 무대 가운데를 보도록 카메라를 잠깐 옮겨요(여러 명이 함께 찍혀요)
+  rig.focus = new THREE.Vector3(LAYOUT.photo.x, 0, LAYOUT.photo.z - 1.2);
   setTimeout(() => {
     snapWanted = (url) => {
+      setTimeout(() => { rig.focus = null; }, 600);
       photo.blink();
       const first = stamp('photo');
       setTimeout(() => {
-        photo.show(url, { name: ME.name, className: room.meta.name || '' });
+        photo.show(url, {
+          name: ME.name, className: room.meta.name || '',
+          upload: db && ME.code && ME.sid ? (img) => net.uploadPhoto(db, ME.code, ME.sid, img) : null,
+        });
         if (first) setTimeout(() => hud.stampToast('photo'), 700);
       }, 450);
     };
-  }, 650);
+  }, 1000);
 }
 
 // 가까이 있는 장소에 따라 하단 버튼이 바뀌어요
@@ -235,7 +241,7 @@ function updateAction() {
   else if (nearShop()) hud.setAction('shop', '🧺 선물 고르러 가기');
   else if (dist(PO.x + PO.w / 2 + 1.2, PO.z) < 4) hud.setAction('post', '✉️ 우체국 들어가기', state.basket.length > 0);
   else if (dist(LAYOUT.bell.x, LAYOUT.bell.z) < 3) hud.setAction('bell', '🔔 종 울리기');
-  else if (dist(LAYOUT.photo.x + 2.2, LAYOUT.photo.z - 1.6) < 2.6) hud.setAction('photo', '📸 포토존에서 사진 찍기');
+  else if (dist(LAYOUT.photo.x, LAYOUT.photo.z) < LAYOUT.photo.r + 0.4) hud.setAction('photo', '📸 포토존에서 사진 찍기');
   else if (state.basket.length) hud.setAction('gopost', `✉️ 포장하러 가기 · 선물 ${state.basket.length}개`, true);
   else hud.setAction('shop', '🧺 선물 고르러 가기');
 }
@@ -285,6 +291,8 @@ const keys = new KeyWalk({
   },
 });
 tap.canDrag = () => canMove(); // 손가락으로 누른 채 끌면 그 방향으로 계속 걸어요
+// 마우스 휠·두 손가락으로 마을을 가까이·멀리 봐요
+tap.onZoom = (k) => { if (place === 'village' && !anySheetOpen()) rig.zoomBy(k); };
 
 // 우체국 안에서는 "나가는 문"을 누르면 마을로 나가요
 const ray = new THREE.Raycaster();

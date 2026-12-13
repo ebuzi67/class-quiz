@@ -213,13 +213,27 @@ export function buildVillage(scene, { shadows = true } = {}) {
   addProp(root, M.postboxGeometry(), pb.x, pb.z, 0.3);
   colliders.push({ x: pb.x, z: pb.z, r: 0.55 });
 
+  // 포토존: 넓은 무대(바닥 고리) + 북쪽 배경판 + 옆 사진기 기둥
   const ph = LAYOUT.photo;
-  addProp(root, M.photoPoleGeometry(), ph.x, ph.z, -0.4);
-  colliders.push({ x: ph.x, z: ph.z, r: 0.6 });
-  // 포토존 바닥 금색 고리
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#F2E3B5', transparent: true, opacity: 0.85 }));
-  ring.position.set(ph.x + 2.2, 0.04, ph.z - 1.6);
+  const bdZ = ph.z - ph.r - 0.2, bdW = ph.r * 2 + 0.6;
+  addProp(root, M.photoBackdropGeometry(bdW), ph.x, bdZ, 0);
+  const bdSign = signBoard('우리 반 포토존', { w: 2.4, h: 0.5, bg: '#B92D27', fg: '#FBF6EC', border: '#7A1E1A' });
+  bdSign.position.set(ph.x, 2.95, bdZ + 0.2);
+  root.add(bdSign);
+  const bdBulbs = [];
+  for (let i = 0; i <= 14; i++) bdBulbs.push({ x: ph.x - bdW / 2 + (i / 14) * bdW, y: 2.38 - Math.sin((i / 14) * Math.PI) * 0.18, z: bdZ + 0.22 });
+  root.add(instances(new THREE.IcosahedronGeometry(0.09, 0), glowMat('#FFE7A8'), bdBulbs));
+  colliders.push({ box: [ph.x - bdW / 2 - 0.2, bdZ - 0.3, ph.x + bdW / 2 + 0.2, bdZ + 0.3] });
+  addProp(root, M.photoPoleGeometry(), ph.x - ph.r - 0.9, ph.z + 1.8, -0.4);
+  colliders.push({ x: ph.x - ph.r - 0.9, z: ph.z + 1.8, r: 0.6 });
+  const stageMat = new THREE.MeshBasicMaterial({ color: '#F2E3B5', transparent: true, opacity: 0.85, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(ph.r - 0.22, ph.r, 48).rotateX(-Math.PI / 2), stageMat);
+  ring.position.set(ph.x, 0.04, ph.z);
   root.add(ring);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(ph.r - 0.22, 48).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#FFF6DD', transparent: true, opacity: 0.16, depthWrite: false }));
+  floor.position.set(ph.x, 0.035, ph.z);
+  root.add(floor);
 
   // 연못 북쪽 장식 전구 기둥
   const poleItems = [], poleBulbs = [];
@@ -382,7 +396,7 @@ function forestLayout() {
     items.push({ x, z, s, ry: rand() * 6 });
   }
   // ref2처럼 화면 앞쪽 양옆에 커다란 나무
-  for (const [x, z, s] of [[-8.6, 13.5, 1.5], [9.2, 12.8, 1.55], [-9.2, 2.4, 1.5], [9.4, 3.0, 1.55], [16, 7.5, 1.45], [-8.2, 19, 1.45], [8.8, 18.5, 1.5], [-12.5, 16.5, 1.5], [13, 16, 1.5], [-9, -14, 1.3], [8.5, -15, 1.35]]) {
+  for (const [x, z, s] of [[-8.6, 13.5, 1.5], [9.2, 12.8, 1.55], [-9.2, 2.4, 1.5], [20.5, 3.5, 1.5], [16, 7.5, 1.45], [-8.2, 19, 1.45], [8.8, 18.5, 1.5], [-12.5, 16.5, 1.5], [13, 16, 1.5], [-9, -14, 1.3], [8.5, -15, 1.35]]) {
     items.push({ x, z, s, ry: x });
   }
   return items;

@@ -193,5 +193,6 @@ body.sheet-open .hud.bc { opacity: 0; pointer-events: none; }
 @keyframes photo-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
 .photo-print { display: block; width: 100%; max-width: 520px; max-height: 46vh; object-fit: contain; margin: 4px auto 6px; border-radius: 6px; box-shadow: 0 6px 18px rgba(42, 36, 32, .18); transform: rotate(-1deg); -webkit-touch-callout: default; }
 .photo-tip { text-align: center; font-size: 12px; color: var(--ink-soft); margin: 2px 0 10px; }
+.photo-tip.ok { color: #2E6B45; font-weight: 700; }
 .photo-btns { display: flex; gap: 8px; }
 .photo-btns > * { flex: 1; }
