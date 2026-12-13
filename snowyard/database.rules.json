@@ -520,6 +520,60 @@
               }
             }
           },
+          "figures": {
+            ".read": "auth != null && root.child('snowyard/rooms/' + $code).child('info').exists()",
+            ".write": "auth != null && root.child('snowyard/rooms/' + $code).child('info/teacher').val() === auth.uid",
+            "$id": {
+              ".write": "auth != null && (root.child('snowyard/rooms/' + $code).child('players/' + auth.uid).exists() || root.child('snowyard/rooms/' + $code).child('info/teacher').val() === auth.uid)",
+              ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['x', 'z', 'balls'])",
+              "x": {
+                ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 40"
+              },
+              "z": {
+                ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 40"
+              },
+              "balls": {
+                ".validate": "newData.hasChild('0') && newData.hasChild('1')",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-2]$/) && newData.isNumber() && newData.val() >= 0.05 && newData.val() <= 3"
+                }
+              },
+              "deco": {
+                "nose": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(carrot)$/)"
+                },
+                "arms": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(arms)$/)"
+                },
+                "neck": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(scarf)$/)"
+                },
+                "hat": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(knit|can)$/)"
+                },
+                "buttons": {
+                  ".validate": "newData.isString() && newData.val().matches(/^(buttons)$/)"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "items": {
+            ".read": "auth != null && root.child('snowyard/rooms/' + $code).child('info').exists()",
+            ".write": "auth != null && root.child('snowyard/rooms/' + $code).child('info/teacher').val() === auth.uid",
+            "$i": {
+              ".write": "auth != null && root.child('snowyard/rooms/' + $code).child('players/' + auth.uid).exists()",
+              ".validate": "$i.matches(/^([0-9]|1[0-5])$/) && newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000 && (!data.exists() || data.val() <= now - 15000)"
+            }
+          },
           "kicked": {
             "$uid": {
               ".read": "auth != null && (auth.uid === $uid || root.child('snowyard/rooms/' + $code).child('info/teacher').val() === auth.uid)",

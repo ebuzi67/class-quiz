@@ -170,6 +170,40 @@ const snowyard = {
           $other: { '.validate': false },
         },
       },
+      // 광장 눈사람: 방 안의 학생 누구나 같이 만들고 꾸며요(공 3개까지, 소품은 정해진 것만)
+      figures: {
+        '.read': READ,
+        '.write': CLEAR,
+        $id: {
+          '.write': `auth != null && (${MEMBER} || ${TEACHER})`,
+          '.validate': "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['x', 'z', 'balls'])",
+          x: { '.validate': num(-40, 40) },
+          z: { '.validate': num(-40, 40) },
+          balls: {
+            '.validate': "newData.hasChild('0') && newData.hasChild('1')",
+            $i: { '.validate': `$i.matches(/^[0-2]$/) && ${num(0.05, 3)}` },
+          },
+          deco: {
+            nose: { '.validate': pick(['carrot']) },
+            arms: { '.validate': pick(['arms']) },
+            neck: { '.validate': pick(['scarf']) },
+            hat: { '.validate': pick(['knit', 'can']) },
+            buttons: { '.validate': pick(['buttons']) },
+            $other: { '.validate': false },
+          },
+          at: { '.validate': 'newData.isNumber() && newData.val() <= now + 60000' },
+          $other: { '.validate': false },
+        },
+      },
+      // 소품 자리 16곳: 주운 시각. 20초에 한 번만(서버 시계로 15초 넘게 지나야 다시 써져요)
+      items: {
+        '.read': READ,
+        '.write': CLEAR,
+        $i: {
+          '.write': `auth != null && ${MEMBER}`,
+          '.validate': '$i.matches(/^([0-9]|1[0-5])$/) && newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000 && (!data.exists() || data.val() <= now - 15000)',
+        },
+      },
       kicked: {
         $uid: {
           '.read': `auth != null && (auth.uid === $uid || ${TEACHER})`,

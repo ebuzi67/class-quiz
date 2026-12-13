@@ -30,6 +30,7 @@
   <div id="timer" class="timer" hidden><span data-icon="timer"></span><b id="timer-text">5:00</b></div>
   <div class="top-right">
     <div class="top-row">
+      <button id="bag-btn" class="round-btn bag-btn" type="button" aria-label="가방" data-icon="bag"><b id="bag-count" hidden>0</b></button>
       <button id="emote-btn" class="round-btn" type="button" aria-label="감정 표현" data-icon="face"></button>
       <div id="status" class="status">혼자 놀기</div>
     </div>
@@ -38,6 +39,11 @@
       <button type="button" data-emote="smile" data-icon="smile"><span>2</span></button>
       <button type="button" data-emote="thumb" data-icon="thumb"><span>3</span></button>
       <button type="button" data-emote="flake" data-icon="flake"><span>4</span></button>
+    </div>
+    <div id="bag-panel" class="bag-panel" hidden>
+      <div class="bag-head"><b>내 가방</b><button id="bag-close" type="button" aria-label="가방 닫기">닫기</button></div>
+      <div id="bag-slots" class="bag-slots"></div>
+      <p class="bag-help">소품을 누르면 꾸밀 것으로 골라요 · 눈덩이를 누르면 앞에 꺼내 놓아요</p>
     </div>
     <div id="score" class="score">
       <div id="score-team" class="score-team">딸기 모둠</div>
@@ -48,7 +54,7 @@
   </div>
   <div id="zone-banner" class="zone-banner"></div>
   <div id="room-banner" class="room-banner" hidden></div>
-  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = <b id="key-action">둘러보기</b><span id="key-extra"></span></p>
+  <p class="key-help">방향키 · W A S D 로 걸어요 &nbsp;|&nbsp; 스페이스 = <b id="key-action">둘러보기</b><span id="key-extra"></span> &nbsp;|&nbsp; E = 가방</p>
   <p class="touch-help"><b>왼쪽</b>을 눌러 움직여요<br>큰 버튼으로 놀아요</p>
 
   <!-- 벽돌 만드는 중: 머리 위에 차오르는 원 -->
@@ -58,6 +64,12 @@
   <button id="width-btn" class="width-btn" type="button" data-width="thin">
     <span class="width-line" aria-hidden="true"></span>
     <span id="width-name">가는 선</span>
+  </button>
+
+  <!-- 맨 위 꺼내기 버튼(눈사람 옆, 터치 기기에서만) -->
+  <button id="pop-btn" class="width-btn pop-btn" type="button">
+    <span class="pop-icon" data-icon="takeOut" aria-hidden="true"></span>
+    <span>꺼내기</span>
   </button>
 
   <!-- 화면 왼쪽 절반에 손가락을 대면 그 자리에 나타나는 조이스틱 -->

@@ -4,10 +4,11 @@
 //   moveZ: -1(위쪽·북쪽) ~ 1(아래쪽·남쪽)
 //   action: 행동 버튼(스페이스)을 누르고 있으면 true
 //   actionDown: 행동 버튼을 막 누른 순간 한 번만 true
-//   alt: 선 굵기 버튼(B)을 누른 순간 한 번만 true
+//   alt: 작은 버튼(B: 선 굵기·맨 위 꺼내기)을 누른 순간 한 번만 true
 import { INPUT } from './config.js';
 
 export function createInput({ joystickEl, actionEl, altEl }) {
+  const altEls = (Array.isArray(altEl) ? altEl : [altEl]).filter(Boolean); // 선 굵기·맨 위 꺼내기 버튼
   const keys = new Set();
   const knobEl = joystickEl.querySelector('.knob');
   const R = INPUT.joystickRadius;
@@ -72,7 +73,7 @@ export function createInput({ joystickEl, actionEl, altEl }) {
     if (document.body.classList.contains('touch-off')) return;  // 메뉴에서 터치 버튼을 껐을 때
     if (e.target.closest && e.target.closest('button')) return; // 버튼은 버튼대로
     if (actionEl.contains(e.target)) return; // 행동 버튼은 따로 처리
-    if (altEl && altEl.contains(e.target)) return;
+    if (altEls.some((a) => a.contains(e.target))) return;
     if (stick.id !== null) return;           // 조이스틱은 손가락 하나만
     if (e.clientX > innerWidth / 2) return;  // 왼쪽 절반만
     e.preventDefault();
@@ -122,17 +123,17 @@ export function createInput({ joystickEl, actionEl, altEl }) {
   actionEl.addEventListener('pointercancel', endAction);
   actionEl.addEventListener('lostpointercapture', endAction);
 
-  // 선 굵기 버튼
-  if (altEl) {
-    altEl.addEventListener('pointerdown', (e) => {
+  // 선 굵기·맨 위 꺼내기 버튼
+  for (const a of altEls) {
+    a.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       altPresses++;
-      altEl.classList.add('pressed');
+      a.classList.add('pressed');
     });
-    const up = () => altEl.classList.remove('pressed');
-    altEl.addEventListener('pointerup', up);
-    altEl.addEventListener('pointercancel', up);
-    altEl.addEventListener('pointerleave', up);
+    const up = () => a.classList.remove('pressed');
+    a.addEventListener('pointerup', up);
+    a.addEventListener('pointercancel', up);
+    a.addEventListener('pointerleave', up);
   }
 
   function releaseAll() {

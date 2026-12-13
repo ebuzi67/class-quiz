@@ -11,7 +11,9 @@
 //   scores/{모둠}      과녁 점수(트랜잭션으로 더하기) · coop/{모둠} 함께 민 시간(초)
 //   throws/{번호}      던진 눈뭉치(시작 위치·빠르기·던진 사람·시각, 3초 뒤 지워요)
 //   strokes/{번호}     다 그린 그림 선(그리기를 끄거나 2초 멈추면 한 번에 저장)
-import { FIREBASE, ONLINE, TEAMS, IGLOO, SNOWBALL, SNOWMAN } from './config.js';
+//   figures/{번호}     광장 눈사람(자리·공 반지름 목록·소품), 트랜잭션으로 고쳐요
+//   items/{자리번호}   소품을 주운 시각(20초 지나면 다시 생겨요)
+import { FIREBASE, ONLINE, TEAMS, IGLOO, SNOWBALL, SNOWMAN, FIGURE, ITEMS, DECO_SLOTS } from './config.js';
 
 // ---------- Firebase 불러오기(친구들과 놀 때만, 한 번만) ----------
 let fbPromise = null;
@@ -137,8 +139,21 @@ function subscribeWorld(fb, base, me, mirror, emit, isMine) {
     mirror.strokes = snap.val() || {};
     emit('lines', mergeLines(mirror));
   }));
+  offs.push(d.onValue(ref('figures'), (snap) => {
+    const v = snap.val() || {};
+    mirror.figures = Object.keys(v).map((id) => fromFigure(id, v[id]));
+    emit('figures', mirror.figures.map(copy));
+  }));
+  offs.push(d.onValue(ref('items'), (snap) => emit('items', snap.val() || {})));
   offs.push(d.onValue(d.ref(db, '.info/serverTimeOffset'), (snap) => { mirror.offset = snap.val() || 0; }));
   return offs;
+}
+
+// 광장 눈사람: 받은 것 → 놀이 데이터 모양
+function fromFigure(id, v) {
+  const deco = {};
+  for (const k of DECO_SLOTS) if (v.deco && v.deco[k]) deco[k] = v.deco[k];
+  return { id, x: v.x, z: v.z, balls: toArray(v.balls), deco };
 }
 
 // 받은 그림 선 + 아직 저장 안 한 내 선
@@ -156,7 +171,7 @@ function mergeLines(mirror) {
 function newMirror() {
   return {
     balls: new Map(), unsent: new Set(), lastWrite: new Map(), timers: new Map(),
-    strokes: {}, myLines: new Map(), lineTouch: new Map(), offset: 0,
+    strokes: {}, myLines: new Map(), lineTouch: new Map(), offset: 0, figures: [],
   };
 }
 
@@ -473,6 +488,89 @@ export function createFirebaseNet() {
       } catch (_) { return false; }
     },
     onSnowmen: on('snowmen'),
+    // 맨 위 공 꺼내기 → 꺼낸 반지름(없으면 null)
+    async snowmanPop(team) {
+      if (!joined) return null;
+      let got = null;
+      try {
+        const res = await fb.d.runTransaction(path(`snowmen/${team}`), (cur) => {
+          const arr = toArray(cur);
+          got = arr.length ? arr[arr.length - 1] : null;
+          if (!arr.length) return undefined;
+          return arr.slice(0, -1);
+        });
+        return res.committed ? got : null;
+      } catch (_) { return null; }
+    },
+
+    // ---------- 광장 눈사람: 여럿이 같이 만져도 꼬이지 않게 트랜잭션 ----------
+    async figureCreate(id, data) {
+      if (!joined || mirror.figures.length >= FIGURE.max) return false;
+      try {
+        const res = await fb.d.runTransaction(path(`figures/${id}`), (cur) => {
+          if (cur) return undefined;
+          return { x: r2(data.x), z: r2(data.z), balls: data.balls.map((r) => Math.round(r * 1000) / 1000), at: Date.now() + mirror.offset };
+        });
+        return res.committed;
+      } catch (_) { return false; }
+    },
+    async figureAddBall(id, r) {
+      if (!joined) return false;
+      try {
+        const res = await fb.d.runTransaction(path(`figures/${id}/balls`), (cur) => {
+          const arr = toArray(cur);
+          if (!arr.length || arr.length >= FIGURE.maxBalls || !(r < arr[arr.length - 1])) return undefined;
+          return [...arr, Math.round(r * 1000) / 1000];
+        });
+        return res.committed;
+      } catch (_) { return false; }
+    },
+    async figurePop(id) {
+      if (!joined) return null;
+      let out = null;
+      try {
+        const res = await fb.d.runTransaction(path(`figures/${id}`), (cur) => {
+          out = null;
+          if (!cur) return cur === null ? null : undefined; // 처음엔 null일 수 있어요(받은 값이 없을 때)
+          const arr = toArray(cur.balls);
+          if (arr.length < 2) return undefined;
+          const r = arr[arr.length - 1];
+          if (arr.length === 2) { out = { r, rest: { bottom: arr[0], deco: cur.deco || {} } }; return null; } // 풀려요
+          out = { r, rest: null };
+          return { ...cur, balls: arr.slice(0, -1) };
+        });
+        return res.committed ? out : null;
+      } catch (_) { return null; }
+    },
+    async figureDeco(id, slot, kind) {
+      if (!joined) return { ok: false, prev: null };
+      let prev = null;
+      try {
+        const res = await fb.d.runTransaction(path(`figures/${id}`), (cur) => {
+          prev = null;
+          if (!cur) return cur === null ? null : undefined;
+          prev = (cur.deco && cur.deco[slot]) || null;
+          return { ...cur, deco: { ...(cur.deco || {}), [slot]: kind } };
+        });
+        const ok = res.committed && !!res.snapshot.val();
+        return { ok, prev: ok ? prev : null };
+      } catch (_) { return { ok: false, prev: null }; }
+    },
+    onFigures: on('figures'),
+
+    // ---------- 소품: 20초에 한 번만 주울 수 있어요(트랜잭션) ----------
+    async itemTake(i) {
+      if (!joined) return false;
+      try {
+        const res = await fb.d.runTransaction(path(`items/${i}`), (cur) => {
+          const now = Date.now() + mirror.offset;
+          if (cur && now - cur < ITEMS.respawn * 1000) return undefined;
+          return now;
+        });
+        return res.committed;
+      } catch (_) { return false; }
+    },
+    onItems: on('items'),
 
     // ---------- 이글루: 40칸을 넘지 않게 트랜잭션 ----------
     async iglooAdd(team, count = 1) {

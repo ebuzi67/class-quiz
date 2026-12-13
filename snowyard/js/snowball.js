@@ -9,6 +9,7 @@ import { SNOWBALL, FRESH_SNOW, SNOWMAN, TEAMS, WORLD, PLAYER, COLORS, FONTS } fr
 import { zoneAt } from './world.js';
 import { keepInside, pushOutOf } from './player.js';
 import { lambert, addOutline, makeShadow } from './look.js';
+import { createBag, releaseOnFigure } from './figure.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -22,6 +23,9 @@ export function createSnowData() {
     nextBallId: 1,
     snowmen,
     spots: FRESH_SNOW.spots.map((s, i) => ({ id: i, x: s.x, z: s.z, cooldown: 0 })),
+    figures: [],        // 광장 눈사람(figure.js)
+    items: {},          // 소품 자리 → 주운 시각
+    bag: createBag(),   // 내 가방(나만)
   };
 }
 
@@ -105,7 +109,7 @@ function grab(ball, p, net) {
 // 손을 뗐을 때: 내 받침 근처면 올리기(맨 위보다 작을 때만), 아니면 그 자리에 두기
 function release(snow, ball, p, net) {
   net.ballDrop(ball.id, { x: ball.x, z: ball.z });
-  if (!nearMyBase(ball, p.team)) return;
+  if (!nearMyBase(ball, p.team)) { releaseOnFigure(snow, ball, net); return; } // 광장 눈사람에 올리기·합체
   const { id, r, spot } = ball;
   net.snowmanAdd(p.team, r).then((ok) => {
     if (ok) {                                   // 맨 위로 올라가요.

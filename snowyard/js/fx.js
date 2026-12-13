@@ -26,15 +26,18 @@ function starTexture() {
 
 function textTexture(text, color) {
   const c = document.createElement('canvas');
-  c.width = 192; c.height = 80;
-  const g = c.getContext('2d');
+  let g = c.getContext('2d');
+  g.font = `64px ${FONTS.round}`;
+  c.width = Math.max(192, Math.ceil(g.measureText(text).width) + 40); c.height = 80; // 긴 글자는 넓게
+  g = c.getContext('2d');
   g.font = `64px ${FONTS.round}`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round';
-  g.lineWidth = 10; g.strokeStyle = COLORS.ink; g.strokeText(text, 96, 44);
-  g.fillStyle = color; g.fillText(text, 96, 44);
+  g.lineWidth = 10; g.strokeStyle = COLORS.ink; g.strokeText(text, c.width / 2, 44);
+  g.fillStyle = color; g.fillText(text, c.width / 2, 44);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.aspect = c.width / c.height;
   return tex;
 }
 
@@ -65,7 +68,7 @@ export function createFx(scene) {
     s.position.set(x, y + 0.3, z + 0.3);
     s.userData.y0 = s.position.y;
     s.scale.set(0.01, 0.01, 1);
-    items.push({ s, kind: 'text', t: 0, life: 1.4 });
+    items.push({ s, kind: 'text', t: 0, life: 1.4, w: 0.96 * s.material.map.userData.aspect });
     scene.add(s);
   }
 
@@ -87,7 +90,7 @@ export function createFx(scene) {
       } else {
         // 0~0.2초: 0 → 1.35배로 톡, 0.2~0.35초: 1배로 돌아오기, 그 뒤 천천히 떠올라요.
         const p = it.t < 0.2 ? (it.t / 0.2) * 1.35 : it.t < 0.35 ? 1.35 - ((it.t - 0.2) / 0.15) * 0.35 : 1;
-        it.s.scale.set(2.3 * p, 0.96 * p, 1);
+        it.s.scale.set(it.w * p, 0.96 * p, 1);
         it.s.position.y = it.s.userData.y0 + Math.max(0, it.t - 0.1) * 0.9;
         it.s.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
       }

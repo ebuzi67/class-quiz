@@ -9,7 +9,12 @@
 //  과녁    targetAdd(모둠, 점수) · onTargets(cb) · coopAdd(모둠, 초) · onCoop(cb) · onDone(cb)
 //  눈뭉치  throwSnow(data) · onThrow(cb)
 //  선      lineAdd(line) · lineUpdate(id, points) · lineEnd(id) · lineRemove(id) · clearLines() · onLines(cb)
-import { TEAMS, IGLOO, SNOWBALL } from './config.js';
+//  눈사람 꺼내기  snowmanPop(모둠) → Promise<반지름|null>
+//  광장 눈사람  figureCreate(id, data) → Promise<true/false> · figureAddBall(id, r) → Promise<true/false>
+//              figurePop(id) → Promise<{ r, rest }|null> (rest: 공 하나만 남아 풀리면 { bottom, deco })
+//              figureDeco(id, 자리, 소품) → Promise<{ ok, prev }> · onFigures(cb)
+//  소품    itemTake(자리번호) → Promise<true/false> (20초에 한 번) · onItems(cb)
+import { TEAMS, IGLOO, SNOWBALL, FIGURE, ITEMS } from './config.js';
 
 const IGLOO_TOTAL = IGLOO.layers.reduce((a, b) => a + b, 0);
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -39,12 +44,15 @@ export function createLocalNet() {
       igloos: perTeam(() => 0),
       targets: perTeam(() => 0),
       lines: [],
+      figures: [],
+      items: {},
     };
   }
 
   const sendBalls = () => emit('balls', copy(store.balls));
   const sendLines = () => emit('lines', copy(store.lines));
   const sendRoom = () => emit('room', copy(store.room));
+  const sendFigures = () => emit('figures', copy(store.figures));
 
   return {
     kind: 'local',
@@ -60,6 +68,8 @@ export function createLocalNet() {
       emit('igloos', copy(store.igloos));
       emit('targets', copy(store.targets));
       sendLines();
+      sendFigures();
+      emit('items', {});
       return { ok: true };
     },
     leave() { store = null; },
@@ -120,6 +130,59 @@ export function createLocalNet() {
       return true;
     },
     onSnowmen: on('snowmen'),
+    async snowmanPop(team) {
+      const stack = store?.snowmen[team];
+      if (!stack || !stack.length) return null;
+      const r = stack.pop();
+      emit('snowmen', copy(store.snowmen));
+      return r;
+    },
+
+    // ---------- 광장 눈사람 ----------
+    async figureCreate(id, data) {
+      if (!store || store.figures.length >= FIGURE.max || store.figures.some((f) => f.id === id)) return false;
+      store.figures.push({ id, ...copy(data) });
+      sendFigures();
+      return true;
+    },
+    async figureAddBall(id, r) {
+      const f = store?.figures.find((x) => x.id === id);
+      if (!f || f.balls.length >= FIGURE.maxBalls || !(r < f.balls[f.balls.length - 1])) return false;
+      f.balls.push(r);
+      sendFigures();
+      return true;
+    },
+    async figurePop(id) {
+      const i = store ? store.figures.findIndex((x) => x.id === id) : -1;
+      if (i < 0) return null;
+      const f = store.figures[i];
+      const r = f.balls.pop();
+      let rest = null;
+      if (f.balls.length <= 1) { rest = { bottom: f.balls[0], deco: f.deco || {} }; store.figures.splice(i, 1); }
+      sendFigures();
+      return { r, rest };
+    },
+    async figureDeco(id, slot, kind) {
+      const f = store?.figures.find((x) => x.id === id);
+      if (!f) return { ok: false, prev: null };
+      f.deco ||= {};
+      const prev = f.deco[slot] || null;
+      f.deco[slot] = kind;
+      sendFigures();
+      return { ok: true, prev };
+    },
+    onFigures: on('figures'),
+
+    // ---------- 소품 ----------
+    async itemTake(i) {
+      if (!store) return false;
+      const now = Date.now();
+      if (store.items[i] && now - store.items[i] < ITEMS.respawn * 1000) return false;
+      store.items[i] = now;
+      emit('items', copy(store.items));
+      return true;
+    },
+    onItems: on('items'),
 
     // ---------- 이글루 ----------
     async iglooAdd(team, count = 1) {

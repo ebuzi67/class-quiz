@@ -127,6 +127,17 @@ export const ACTIONS = {
   drawOn:     { icon: 'pencil',  name: '그리기 켜기',  help: '걸으면 선이 생겨요' },
   drawOff:    { icon: 'pencil',  name: '그리기 끄기',  help: '누르면 멈춰요' },
   drawRest:   { icon: 'pencil',  name: '그리기 쉬는 중', help: '선생님이 잠깐 껐어요' },
+  // 광장 눈사람 만들기·꾸미기({item}은 소품 이름으로 바뀌어요)
+  merge:      { icon: 'snowman', name: '눈사람 합체!',   help: '손을 떼면 위로 퐁' },
+  figureStack:{ icon: 'snowman', name: '눈사람에 올리기', help: '손을 떼면 올라가요' },
+  pick:       { icon: 'star',    name: '소품 줍기',      help: '{item}' },
+  bagFull:    { icon: 'bag',     name: '가방이 가득',    help: '눈사람을 꾸며 봐요' },
+  decorate:   { icon: 'star',    name: '눈사람 꾸미기',  help: '{item}' },
+};
+
+// 작은 버튼(행동 버튼 오른쪽, 키보드 B): 그림 눈밭에서는 선 굵기, 눈사람 옆에서는 맨 위 꺼내기
+export const POP = {
+  reach: 1.4,          // 눈사람(받침) 가장자리에서 이만큼 안이면 꺼낼 수 있어요(m)
 };
 
 // 눈덩이
@@ -192,6 +203,42 @@ export const IGLOO = {
     lemon:      { x: 17.5, z: 5 },
     sprout:     { x: 26.5, z: 5 },
   },
+};
+
+// 광장 눈사람: 놀이 구역 밖 빈 광장 어디서나, 놓인 눈덩이 옆에 더 작은 눈덩이를 밀고 가서 손을 떼면 합체!
+export const FIGURE = {
+  mergeGap: 0.6,       // 두 눈덩이 가장자리 사이가 이만큼 안이면 합체(m)
+  maxBalls: 3,         // 한 눈사람에 공 3개까지
+  max: 20,             // 광장 눈사람 수(넘으면 더 못 만들어요)
+  decoReach: 1.3,      // 눈사람 가장자리에서 이만큼 안이면 꾸밀 수 있어요(m)
+};
+
+// 눈사람 꾸미기 소품. slot: 눈사람의 어느 자리에 붙는지(같은 자리는 하나만, 바꾸면 전 것은 내 가방으로)
+export const DECO = {
+  carrot:  { name: '당근 코',     slot: 'nose' },
+  arms:    { name: '나뭇가지 팔', slot: 'arms' },
+  scarf:   { name: '목도리',      slot: 'neck' },
+  knit:    { name: '털모자',      slot: 'hat' },
+  can:     { name: '깡통 모자',   slot: 'hat' },
+  buttons: { name: '단추',        slot: 'buttons' },
+};
+export const DECO_SLOTS = ['nose', 'arms', 'neck', 'hat', 'buttons'];
+
+// 광장 곳곳의 소품 자리 16곳(놀이 구역 사이, 트리 가까이 8곳 + 울타리 가까이 8곳)
+export const ITEMS = {
+  reach: 1.3,          // 이만큼 안이면 주워요(m)
+  respawn: 20,         // 주운 뒤 다시 생길 때까지(초)
+  spots: [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].flatMap((deg, i) => [12, 30].map((dist, k) => ({
+    x: Math.round(Math.cos(deg * Math.PI / 180) * dist * 10) / 10,
+    z: Math.round(Math.sin(deg * Math.PI / 180) * dist * 10) / 10,
+    kind: Object.keys(DECO)[(i * 2 + k) % Object.keys(DECO).length],
+  }))),
+};
+
+// 가방: 소품과 꺼낸 눈덩이를 넣어 둬요(나만 보여요, 다음 판이 되면 비워요)
+export const BAG = {
+  maxItems: 6,
+  maxBalls: 2,
 };
 
 // 눈뭉치 과녁장(남쪽)

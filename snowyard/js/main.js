@@ -19,6 +19,7 @@ import { createFirebaseNet } from './net-firebase.js';
 import { sound } from './sound.js';
 import { createFx } from './fx.js';
 import { computeResults } from './results.js';
+import { createBag, stepFigures, createFigureView, dropBagBall } from './figure.js';
 
 // 둥근 글꼴을 먼저 불러 둬요(팻말·이름표 그림에 써요). 1.5초가 넘으면 기본 글꼴로 그려요.
 await Promise.race([
@@ -64,6 +65,9 @@ function resetWorld() {
   state.throwing.throws = [];
   state.throwing.targetScores = t.targetScores;
   state.drawing.lines = [];
+  state.snow.figures = [];
+  state.snow.items = {};
+  state.snow.bag = createBag();
   state.events.length = 0;
   state.teamStats = { done: {}, coop: {} };
   coopAcc = 0;
@@ -75,7 +79,7 @@ function resetWorld() {
   state.throwing.nextThrowId = start;
   for (const id in state.players) {
     const p = state.players[id];
-    p.drawing = false; p.lineId = null; p.bricks = 0;
+    p.drawing = false; p.lineId = null; p.bricks = 0; p.holdUsed = false;
   }
 }
 let coopAcc = 0; // 아직 보내지 않은 함께 민 시간(초)
@@ -122,7 +126,16 @@ for (const n of [localNet, onlineNet]) {
   n.onLines((list) => { state.drawing.lines = list; });
   n.onCoop((m) => { state.teamStats.coop = m; });
   n.onDone((m) => { state.teamStats.done = m; });
+  n.onFigures((list) => { state.snow.figures = list; });
+  n.onItems((m) => {
+    // 내가 방금 주운 것(아직 기록이 안 왔어요)은 그대로 둬요.
+    const now = serverNow();
+    const out = { ...m };
+    for (const i in state.snow.items) if (!(out[i] > state.snow.items[i]) && now - state.snow.items[i] < 3000) out[i] = state.snow.items[i];
+    state.snow.items = out;
+  });
 }
+function serverNow() { return Date.now() + (state.mode === 'online' ? state.clockOffset : 0); }
 
 // 친구들: 받은 위치는 목표(tx, tz)로 두고, 그림을 그릴 때 부드럽게 따라가요.
 onlineNet.onPlayers((others) => {
@@ -247,13 +260,14 @@ const snowView = createSnowView(scene, state.snow, fx);
 const iglooView = createIglooView(scene);
 const throwView = createThrowView(scene, fx);
 const drawView = createDrawView(scene);
+const figureView = createFigureView(scene, state.snow, fx, serverNow);
 
 // ---------- 화면 글자(HTML)와 조작 ----------
 const ui = createUI();
 const input = createInput({
   joystickEl: document.getElementById('joystick'),
   actionEl: document.getElementById('action'),
-  altEl: document.getElementById('width-btn'),
+  altEl: [document.getElementById('width-btn'), document.getElementById('pop-btn')],
 });
 
 // ---------- 화면 흐름 ----------
@@ -315,6 +329,14 @@ const app = {
     state.players[state.me].emote = { id, at: Date.now() };
     sound.pop();
   },
+  // 가방: 눈덩이 꺼내 놓기 · 꾸밀 소품 고르기
+  get bag() { return state.snow.bag; },
+  bagDrop(i) {
+    if (!playing || state.room?.status !== 'play') return;
+    const why = dropBagBall(state, state.players[state.me], i, net);
+    if (why) say(why);
+  },
+  bagSelect(i) { const bag = state.snow.bag; if (i < bag.items.length) { bag.sel = i; sound.pop(); } },
 };
 const screens = createScreens(app);
 
@@ -390,7 +412,9 @@ function step(dt) {
     state.tick++;
     return;
   }
-  stepSnow(state.snow, me, inp, before, dt, net);
+  stepFigures(state, me, inp, net, serverNow(), say);   // 소품 줍기·꾸미기·맨 위 꺼내기
+  // 행동 버튼을 소품에 썼으면 손을 뗄 때까지 눈을 굴리지 않아요.
+  stepSnow(state.snow, me, me.holdUsed ? { ...inp, action: false, actionDown: false } : inp, before, dt, net);
   stepIgloo(state, me, inp, dt, state.zone, net);
   const hatBefore = me.snowHat || 0;
   stepThrow(state, me, inp, dt, state.zone, net);
@@ -404,7 +428,7 @@ function step(dt) {
 
 // 소리·효과 알림 처리
 // 소리: 내 것은 또렷하게, 친구 것은 작게(sound.friend가 거리·횟수를 봐서 줄이거나 빼요)
-const EVENT_SOUND = { brick: 'brick', brickMade: 'pop', draw: 'pop', width: 'pop', throw: 'whoosh' };
+const EVENT_SOUND = { brick: 'brick', brickMade: 'pop', draw: 'pop', width: 'pop', throw: 'whoosh', pick: 'ding', decorate: 'stack', popBall: 'puff' };
 function handleEvents() {
   const me = state.players[state.me];
   for (const e of state.events) {
@@ -424,6 +448,16 @@ function teamSound(name, team, base) {
   const me = state.players[state.me];
   if (team === me.team) sound.play(name);
   else sound.friend(name, base ? Math.hypot(base.x - me.x, base.z - me.z) : 99);
+}
+
+// 내 머리 위에 짧은 말(가방이 가득해요 등)
+let sayT = 0;
+function say(text) {
+  const now = performance.now();
+  if (now - sayT < 800) return;
+  sayT = now;
+  const me = state.players[state.me];
+  fx.pop(text, me.x, 2.2, me.z, '#FFFFFF');
 }
 
 // 화면 좌표 구하기(머리 위 원 등)
@@ -474,6 +508,7 @@ function frame(now) {
   iglooView.draw(state, state.players[state.me].team, state.action.kind === 'brickPlace' && live, elapsed, dt);
   throwView.draw(state, alpha, elapsed, dt);
   drawView.draw(state);
+  figureView.draw(elapsed);
   handleEvents();
   world.update(dt, elapsed);
   if (screens.screen === 'play' || screens.screen === 'menu') ui.update(state, toScreen);

@@ -69,5 +69,31 @@ export const ICONS = {
   mute: `<svg viewBox="0 0 48 48"><g ${S}><path d="M8 19h8l10-8v26l-10-8H8z" fill="#fff"/><path d="M33 19l9 10M42 19l-9 10" fill="none"/></g></svg>`,
   feather: `<svg viewBox="0 0 48 48"><g ${S}><path d="M38 8C22 8 12 20 12 36l6-6c10 0 20-8 20-22z" fill="#fff"/><path d="M8 40l14-14M18 30h9M24 22h8" fill="none"/></g></svg>`,
   medal: `<svg viewBox="0 0 48 48"><g ${S}><path d="M16 4l8 14 8-14" fill="none"/><circle cx="24" cy="30" r="13" fill="#FFC93C"/><path d="M24 23l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#fff"/></g></svg>`,
+  // 가방·눈사람 꾸미기 소품
+  bag: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M17 15v-3a7 7 0 0 1 14 0v3" fill="none"/>
+    <rect x="8" y="15" width="32" height="27" rx="8" fill="#E2B77E"/>
+    <path d="M8 26h32" fill="none"/><rect x="20" y="23" width="8" height="7" rx="2" fill="#F2C14E"/></g></svg>`,
+  carrot: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M36 12L8 40l6-16 14-14z" fill="#FF9A3C"/>
+    <path d="M34 14l8-8M36 12l9 1M34 14l-1-9" fill="none" stroke="#2F7D5B"/>
+    <path d="M17 27l4 4M22 22l3 3" fill="none"/></g></svg>`,
+  arms: `<svg viewBox="0 0 48 48"><g ${S} fill="none" stroke="#7A5638">
+    <path d="M6 40L40 8M26 22l10 2M18 30l-2-9M34 14l6-1"/></g></svg>`,
+  scarf: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M6 16c10 6 26 6 36 0v10c-10 6-26 6-36 0z" fill="#D94B4B"/>
+    <path d="M30 26v16h8V24" fill="#D94B4B"/><path d="M30 37h8" fill="none"/></g></svg>`,
+  knit: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M9 34a15 15 0 0 1 30 0z" fill="#3D8BFD"/>
+    <rect x="7" y="32" width="34" height="8" rx="4" fill="#fff"/>
+    <circle cx="24" cy="13" r="5" fill="#fff"/></g></svg>`,
+  can: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M12 14h24l-3 24H15z" fill="#D94B4B"/>
+    <ellipse cx="24" cy="14" rx="12" ry="4" fill="#F2A0A0"/>
+    <path d="M14 24h20" fill="none"/></g></svg>`,
+  buttons: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="24" cy="10" r="5" fill="#283655"/><circle cx="24" cy="24" r="5" fill="#283655"/><circle cx="24" cy="38" r="5" fill="#283655"/></g></svg>`,
+  takeOut: `<svg viewBox="0 0 48 48"><g ${S}>
+    <circle cx="24" cy="34" r="9" fill="#fff"/>
+    <path d="M24 20V4M16 11l8-8 8 8" fill="none"/></g></svg>`,
 };
-

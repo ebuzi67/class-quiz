@@ -5,6 +5,8 @@ import { zoneAt } from './world.js';
 import { ballPushedBy, nearbyFreeBall, nearMyBase, canMakeSnow, snowmanHeightCm } from './snowball.js';
 import { canPlaceBrick, nearMyPlot, iglooPercent, IGLOO_TOTAL } from './igloo.js';
 import { ICONS } from './icons.js';
+import { stackTarget, mergeTarget, nearItem, nearFigure, bagItem, popTarget } from './figure.js';
+import { DECO, BAG, ITEMS } from './config.js';
 import { LOOK, STORAGE_KEY, BADGES, DEFAULT_BADGE, EMOTES } from './config.js';
 import { badgeInfo } from './results.js';
 import { sound } from './sound.js';
@@ -18,6 +20,8 @@ export function actionHint(state) {
   const zone = state.zone;
   const ball = ballPushedBy(state.snow, me.id);
   if (ball && nearMyBase(ball, me.team)) return 'stack';
+  if (ball && stackTarget(state.snow, ball)) return 'figureStack';
+  if (ball && mergeTarget(state.snow, ball)) return 'merge';
   if (ball) return 'pushing';
   if (zone === 'igloo') {
     if (state.igloos[me.team] >= IGLOO_TOTAL && nearMyPlot(me)) return 'iglooDone';
@@ -30,6 +34,9 @@ export function actionHint(state) {
     if (state.room?.settings?.draw === false) return 'drawRest'; // 선생님이 그리기를 껐어요
     return me.drawing ? 'drawOff' : 'drawOn';
   }
+  const now = Date.now() + (state.mode === 'online' ? state.clockOffset || 0 : 0);
+  if (nearItem(state.snow, me, now) >= 0) return state.snow.bag.items.length >= BAG.maxItems ? 'bagFull' : 'pick';
+  if (nearFigure(state.snow, me) && bagItem(state.snow.bag)) return 'decorate';
   if (nearbyFreeBall(state.snow, me)) return 'roll';
   if (canMakeSnow(me.x, me.z)) return 'roll';
   return 'explore';
@@ -38,7 +45,24 @@ export function actionHint(state) {
 // 도움말 속 {n} 같은 빈칸 채우기
 function helpText(kind, state) {
   const me = state.players[state.me];
-  return ACTIONS[kind].help.replace('{n}', me.ammo);
+  let item = '';
+  if (kind === 'pick') {
+    const now = Date.now() + (state.mode === 'online' ? state.clockOffset || 0 : 0);
+    const i = nearItem(state.snow, me, now);
+    item = i >= 0 ? DECO[ITEMS.spots[i].kind].name : '';
+  } else if (kind === 'decorate') {
+    const it = bagItem(state.snow.bag);
+    item = it ? DECO[it.kind].name : '';
+  }
+  return ACTIONS[kind].help.replace('{n}', me.ammo).replace('{item}', item);
+}
+
+// 맨 위 꺼내기 버튼을 보여 줄까요?(눈덩이를 굴리지 않고, 그림 눈밭 밖에서 눈사람 옆)
+export function canPop(state) {
+  const me = state.players[state.me];
+  if (state.zone === 'drawing' || state.zone === 'igloo' || state.zone === 'target') return false;
+  if (ballPushedBy(state.snow, me.id)) return false;
+  return !!popTarget(state.snow, me);
 }
 
 export function createUI() {
@@ -62,6 +86,9 @@ export function createUI() {
     timer: document.getElementById('timer'),
     timerText: document.getElementById('timer-text'),
     roomBanner: document.getElementById('room-banner'),
+    pop: document.getElementById('pop-btn'),
+    bagCount: document.getElementById('bag-count'),
+    bagPanel: document.getElementById('bag-panel'),
   };
   const shown = {};
   const set = (key, value, fn) => { if (shown[key] !== value) { shown[key] = value; fn(value); } };
@@ -145,6 +172,19 @@ export function createUI() {
       el.widthName.textContent = v === 'thin' ? '가는 선' : '굵은 선';
     });
 
+    // 눈사람 옆: 맨 위 꺼내기 버튼(터치)과 B 키 도움말
+    const pop = !inDraw && state.room?.status === 'play' && canPop(state);
+    set('pop', pop, (v) => {
+      el.pop.classList.toggle('show', v);
+      if (!inDraw) el.keyExtra.textContent = v ? ' | B = 맨 위 꺼내기' : '';
+    });
+
+    // 가방: 든 것 수, 열려 있으면 칸 다시 그리기
+    const bag = state.snow.bag;
+    const n = bag.items.length + bag.balls.length;
+    set('bagN', n, (v) => { el.bagCount.textContent = v; el.bagCount.hidden = !v; });
+    set('bag', `${bag.balls.join(',')}|${bag.items.join(',')}|${bag.sel}|${el.bagPanel.hidden}`, () => { if (!el.bagPanel.hidden) drawBag(bag); });
+
     // 벽돌 만드는 중: 동글이 머리 위에 차오르는 원
     const charging = me.brickCharge > 0;
     set('charging', charging, (v) => { el.charge.hidden = !v; });
@@ -156,6 +196,27 @@ export function createUI() {
   }
 
   return { update };
+}
+
+// 가방 칸: 눈덩이(누르면 앞에 꺼내 놓기)와 소품(누르면 꾸밀 것으로 골라요)
+let bagApp = null;
+function drawBag(bag) {
+  const box = document.getElementById('bag-slots');
+  const cells = [];
+  bag.balls.forEach((r, i) => {
+    cells.push(`<button type="button" class="bag-slot ball" data-ball="${i}" aria-label="눈덩이 꺼내 놓기">
+      <i style="--s:${Math.round(22 + Math.min(1.5, r) * 24)}px"></i><span>${Math.round(r * 200)}cm<br>꺼내기</span></button>`);
+  });
+  for (let i = bag.balls.length; i < BAG.maxBalls; i++) cells.push('<div class="bag-slot empty ball"></div>');
+  const sel = bag.items.length ? (bag.sel !== null && bag.sel < bag.items.length ? bag.sel : 0) : -1;
+  bag.items.forEach((k, i) => {
+    cells.push(`<button type="button" class="bag-slot item${i === sel ? ' on' : ''}" data-item="${i}" aria-label="${DECO[k].name}">
+      ${ICONS[k]}<span>${DECO[k].name}</span></button>`);
+  });
+  for (let i = bag.items.length; i < BAG.maxItems; i++) cells.push('<div class="bag-slot empty"></div>');
+  box.innerHTML = cells.join('');
+  box.querySelectorAll('[data-ball]').forEach((b) => { b.onclick = () => bagApp?.bagDrop(+b.dataset.ball); });
+  box.querySelectorAll('[data-item]').forEach((b) => { b.onclick = () => bagApp?.bagSelect(+b.dataset.item); });
 }
 
 // ================= 화면 흐름(첫 화면 → 동글이 고르기 → 놀이 → 결과) =================
@@ -241,7 +302,7 @@ export function createScreens(app) {
     for (const id of ['title', 'look', 'mode', 'room', 'team', 'notice', 'result', 'teamresult']) $(`screen-${id}`).hidden = id !== name;
     $('menu-panel').hidden = name !== 'menu';
     if (name === 'look') preview.start(); else preview.stop();
-    if (name !== 'play') $('emote-panel').hidden = true;
+    if (name !== 'play') { $('emote-panel').hidden = true; $('bag-panel').hidden = true; }
   }
 
   // ---------- 동글이 고르기 ----------
@@ -478,7 +539,18 @@ export function createScreens(app) {
   $('install-ok').onclick = () => { $('install-tip').hidden = true; };
 
   // ---------- 감정 버튼(오른쪽 위, 키보드 1~4) ----------
-  $('emote-btn').onclick = () => { $('emote-panel').hidden = !$('emote-panel').hidden; };
+  $('emote-btn').onclick = () => { $('emote-panel').hidden = !$('emote-panel').hidden; $('bag-panel').hidden = true; };
+  // 가방(키보드 E)
+  bagApp = app;
+  const toggleBag = () => {
+    const p = $('bag-panel');
+    p.hidden = !p.hidden;
+    $('emote-panel').hidden = true;
+    if (!p.hidden) drawBag(app.bag);
+  };
+  $('bag-btn').onclick = toggleBag;
+  $('bag-close').onclick = () => { $('bag-panel').hidden = true; };
+  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat && screen === 'play') toggleBag(); });
   $('emote-panel').querySelectorAll('button').forEach((b) => {
     b.onclick = () => { app.emote(b.dataset.emote); $('emote-panel').hidden = true; };
   });

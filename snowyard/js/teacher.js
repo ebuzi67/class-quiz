@@ -471,7 +471,7 @@ $('btn-end').onclick = () => { if (confirm('놀이를 끝낼까요? 학생 화�
 // 다음 판: 학생은 그대로, 눈덩이·눈사람·이글루·점수·눈뭉치·그림은 지우고 기다리는 중으로
 $('btn-next').onclick = () => {
   const clear = {};
-  for (const k of ['balls', 'snowmen', 'igloos', 'done', 'scores', 'coop', 'throws', 'strokes']) clear[k] = null;
+  for (const k of ['balls', 'snowmen', 'igloos', 'done', 'scores', 'coop', 'throws', 'strokes', 'figures', 'items']) clear[k] = null;
   Object.assign(clear, { 'info/status': 'lobby', 'info/endAt': null, 'info/pausedAt': null, 'info/results': null });
   d.update(d.ref(db, roomPath(code)), clear).catch((e) => { showError('다음 판을 준비하지 못했어요. 인터넷 연결을 확인해 주세요.'); console.warn(e); });
 };
