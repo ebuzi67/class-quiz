@@ -28,7 +28,7 @@
   <button id="btn-pause" type="button" aria-label="멈춤"><span></span><span></span></button>
 
   <!-- 스테이지 이름 띠, 새싹 모드 힌트 말풍선 -->
-  <div id="stage-title" class="banner hidden"></div>
+  <div id="stage-title" class="banner hidden"><canvas id="stage-title-id" width="1" height="5"></canvas><span id="stage-title-name"></span></div>
   <div id="hint" class="hint hidden"></div>
 
   <!-- 시작 화면 -->
@@ -143,18 +143,29 @@
   </div>
 
   <!-- 하트가 0일 때 안내 (잠깐 보였다가 깃발에서 다시 시작) -->
-  <div id="oops" class="overlay hidden">
-    <div class="card">
-      <p class="oops-title">다시 해 볼까?</p>
-      <p class="oops-sub" id="oops-sub">깃발에서 다시 시작해요</p>
+  <div id="oops" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="OOPS!" width="1" height="5" aria-label="앗"></canvas></div>
+        <div class="retro-plain">
+          <p class="retro-title still">다시 해 볼까?</p>
+          <p class="retro-sub" id="oops-sub">깃발에서 다시 시작해요</p>
+          <canvas class="retro-hearts" id="oops-hearts" width="1" height="1" aria-hidden="true"></canvas>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- 세로 화면 안내 -->
-  <div id="rotate" class="overlay hidden">
-    <div class="card">
-      <p class="rotate-icon">↻</p>
-      <p class="rotate-text">가로로 돌려 주세요</p>
+  <div id="rotate" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="ROTATE" width="1" height="5" aria-label="돌리기"></canvas></div>
+        <div class="retro-plain">
+          <canvas class="retro-phone" data-sprite="phone" width="12" height="16" aria-hidden="true"></canvas>
+          <p class="retro-sub big">가로로 돌려 주세요</p>
+        </div>
+      </div>
     </div>
   </div>
 
