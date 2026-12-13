@@ -31,9 +31,14 @@ function freshDb() {
   };
 }
 
+// 마지막으로 읽거나 쓴 저장 내용. 다른 창(같은 기기의 다른 탭, 홈 화면 앱)이 바꿨는지 알아보는 데 써요.
+let lastRaw = null;
+
 function loadDb() {
   try {
-    const d = JSON.parse(localStorage.getItem(STORE));
+    const raw = localStorage.getItem(STORE);
+    lastRaw = raw;
+    const d = JSON.parse(raw);
     if (d && d.v === 1 && Array.isArray(d.profiles)) {
       const base = freshDb();
       return normalizeDb(d);
@@ -55,10 +60,32 @@ function normalizeDb(d) {
 
 let db = loadDb();
 function saveDb() {
-  try { localStorage.setItem(STORE, JSON.stringify(db)); } catch (e) { toast("저장 공간이 부족해요."); }
+  try {
+    const now = localStorage.getItem(STORE);
+    if (now && lastRaw !== null && now !== lastRaw) mergeOther(now);
+    const raw = JSON.stringify(db);
+    localStorage.setItem(STORE, raw);
+    lastRaw = raw;
+  } catch (e) { toast("저장 공간이 부족해요."); }
 }
 
-const emptyPriv = () => ({ receipts: [], no: 0, session: null });
+// 다른 창이 그사이에 저장했으면, 지금 들어와 있는 사람 것 말고는 그쪽 기록을 살려요.
+function mergeOther(raw) {
+  let o;
+  try { o = normalizeDb(JSON.parse(raw)); } catch (e) { return; }
+  Object.keys(o.vault).forEach((pid) => { if (pid !== cur.pid) db.vault[pid] = o.vault[pid]; });
+  const mine = new Map(db.mail.map((m) => [m.id, m]));
+  o.mail.forEach((m) => {
+    const a = mine.get(m.id);
+    if (!a) { db.mail.push(m); return; }
+    a.read = a.read || m.read;
+    if (!a.drink && m.drink) { a.drink = m.drink; a.drinkAt = m.drinkAt; }
+    a.drinkSeen = a.drinkSeen || m.drinkSeen;
+  });
+  Object.keys(o.status).forEach((pid) => { if (pid !== cur.pid) db.status[pid] = o.status[pid]; });
+}
+
+const emptyPriv = () => ({ receipts: [], no: 0, session: null, diary: [], diaryDraft: null });
 
 // 지금 들어와 있는 사람
 let cur = { pid: null, key: null, salt: null, priv: null };
@@ -343,6 +370,15 @@ const DECOS = {
     ? [34, 48, 62, 76].map((y) => `<circle cx="54" cy="${y}" r="2.6" fill="#fff" stroke="${d}" stroke-width="1.2"/>`).join("")
     : [[54, 36], [46, 50], [54, 64], [46, 78]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="${d}" stroke-width="1.2"/>`).join("")),
   stars: (c, d) => [36, 52, 68].map((y) => star4(50, y, 4.5, "#fff")).join(""),
+  tight: (c, d, clean) => clean ? "" : L("M4 50 h7 m-3 -4 l3 4 l-3 4 M96 50 h-7 m3 -4 l-3 4 l3 4", d, 2),
+  hole: (c, d, clean) => clean
+    ? P("M42 46 h16 v14 h-16z", shade(c, 0.4), d, 1.5) + L("M44 44 v-3 M50 44 v-3 M56 44 v-3 M44 62 v3 M50 62 v3 M56 62 v3", d, 1.3)
+    : `<ellipse cx="50" cy="53" rx="7" ry="6" fill="#F4FAFF" stroke="${d}" stroke-width="1.5"/>`,
+  droop: (c, d, clean) => L(clean ? "M43 52 q7 6 14 0" : "M43 56 q7 -6 14 0", d, 2),
+  shake: (c, d, clean) => clean ? "" : L("M8 34 l-4 4 l4 4 M8 50 l-4 4 l4 4 M92 34 l4 4 l-4 4 M92 50 l4 4 l-4 4", d, 1.8),
+  loose: (c, d, clean) => clean
+    ? `<circle cx="44" cy="31" r="4" fill="${shade(c, 0.4)}" stroke="${d}" stroke-width="1.5"/><circle cx="56" cy="31" r="4" fill="${shade(c, 0.4)}" stroke="${d}" stroke-width="1.5"/>`
+    : L("M22 42 Q12 60 18 80 M78 42 Q88 60 82 80", d, 1.8, 'stroke-dasharray="3 3"'),
   sun: (c, d) => `<circle cx="38" cy="52" r="6" fill="#FFD66B"/>` + L("M38 41 v-3 M38 63 v3 M27 52 h-3 M49 52 h3", "#FFD66B", 2),
   flowers: () => [[40, 50], [60, 62], [47, 72]].map(([x, y]) =>
     [[0, -3.5], [3.5, 0], [0, 3.5], [-3.5, 0]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="2.8" fill="#fff"/>`).join("") + `<circle cx="${x}" cy="${y}" r="2.2" fill="#FFD66B"/>`).join(""),
@@ -391,6 +427,18 @@ function canSVG(d, cls = "") {
   </svg>`;
 }
 
+// 카카오톡·네이버·인스타그램 같은 앱 안에서 열린 창 (기록이 따로 저장돼요)
+const IN_APP = (() => {
+  const ua = navigator.userAgent;
+  if (/KAKAOTALK/i.test(ua)) return "카카오톡";
+  if (/NAVER\(inapp/i.test(ua)) return "네이버 앱";
+  if (/Instagram/i.test(ua)) return "인스타그램";
+  if (/FBAN|FBAV/i.test(ua)) return "페이스북";
+  if (/\bLine\//i.test(ua)) return "라인";
+  if (/DaumApps/i.test(ua)) return "다음 앱";
+  return "";
+})();
+
 /* ───────────── 화면 그리기 ───────────── */
 
 let lastKey = "", lastModal = "";
@@ -427,6 +475,8 @@ function view() {
     case "settings": return settingsView();
     case "inbox": return inboxView();
     case "letter": return letterView();
+    case "diary": return diaryView();
+    case "diaryEdit": return diaryEditView();
   }
   return "";
 }
@@ -462,6 +512,7 @@ function whoView() {
         </button>`;
       }).join("")}
     </div>
+    ${IN_APP ? `<div class="warn-card">⚠️ 지금은 <b>${IN_APP}</b> 안에서 열렸어요. 여기서 한 기록은 크롬·사파리와 <b>따로</b> 저장돼서, 다음에 다른 곳에서 열면 안 보일 수 있어요.<br>오른쪽 위 메뉴에서 <b>"다른 브라우저로 열기"</b>를 누르고, 홈 화면에 앱으로 설치해서 써 주세요.</div>` : ""}
     <p class="note">기록은 이 기기에만 저장돼요. 인터넷으로 보내지 않아요.</p>
   </main>`;
 }
@@ -527,6 +578,7 @@ function homeView() {
     <div class="row wrap">
       ${unread ? `<button class="soft letter-new" data-act="inbox">💌 새 편지 ${unread}</button>` : mails ? `<button class="soft" data-act="inbox">📮 우편함</button>` : ""}
       <button class="soft" data-act="archive">📒 보관함${n ? ` (${n})` : ""}</button>
+      <button class="soft" data-act="diary">📔 마음 수첩</button>
       ${s ? `<button class="soft" data-act="restart">처음부터 다시</button>` : ""}
     </div>
     <section class="status-card">
@@ -908,17 +960,38 @@ function makeReceipt() {
   };
 }
 
-function receiptView() {
+// 확인증은 나오는 순간 보관함에 저장해요. "다 했어요"를 누르지 않고 앱을 닫아도 기록이 남아요.
+function sessionReceipt() {
   const s = sess();
-  if (!s.receipt) { s.receipt = makeReceipt(); savePriv(); }
-  const r = s.receipt;
-  const care = heavyDays(r) >= 5 ? `<div class="care-note">${mongSVG("tiny")}<p>${careText(CARE.heavy)}</p></div>` : "";
+  if (!s) return null;
+  const list = cur.priv.receipts;
+  if (s.receipt && !s.receiptNo) { // 예전 방식(확인증을 빨래 안에만 들고 있던 것)
+    if (!list.some((x) => x.no === s.receipt.no)) { list.push(s.receipt); cur.priv.no = Math.max(cur.priv.no, s.receipt.no); }
+    s.receiptNo = s.receipt.no;
+    delete s.receipt;
+    savePriv();
+  }
+  let r = s.receiptNo && list.find((x) => x.no === s.receiptNo);
+  if (!r) {
+    r = makeReceipt();
+    list.push(r);
+    cur.priv.no = r.no;
+    s.receiptNo = r.no;
+    savePriv();
+  }
+  return r;
+}
+
+function receiptView() {
+  const r = sessionReceipt();
+  const care = heavyDays() >= 5 ? `<div class="care-note">${mongSVG("tiny")}<p>${careText(CARE.heavy)}</p></div>` : "";
   return `<main class="flow two receipt-step">
     <section class="center">${receiptCard(r)}${care}</section>
     <aside class="side">
       ${mongSays(GUIDE.receipt)}
+      <p class="saved-note">📒 보관함에 저장했어요</p>
       ${sentBox(r)}
-      <button class="big" data-act="keep" data-autofocus>보관함에 넣기</button>
+      <button class="big" data-act="keep" data-autofocus>다 했어요</button>
       <button class="soft" data-act="openSend" data-where="session">💌 가족에게 보내기</button>
       <button class="soft" data-act="saveImage" data-where="session">🖼️ 이미지로 저장</button>
     </aside>
@@ -999,6 +1072,7 @@ function calendarView() {
       counts[it.id] = (counts[it.id] || 0) + 1;
     });
   });
+  const diaryDays = new Set((cur.priv.diary || []).filter((e) => { const d = new Date(e.at); return d.getFullYear() === y && d.getMonth() === m; }).map((e) => new Date(e.at).getDate()));
   const isThis = y === now.getFullYear() && m === now.getMonth();
   const cells = [];
   for (let i = 0; i < startDay; i++) cells.push(`<div class="cal-day blank"></div>`);
@@ -1006,7 +1080,7 @@ function calendarView() {
     const ids = byDay[d] || [];
     const shown = ids.slice(0, 6);
     cells.push(`<div class="cal-day ${isThis && d === now.getDate() ? "today" : ""}" ${ids.length ? `aria-label="${d}일: ${ids.map((id) => EMO[id].name).join(", ")}"` : ""}>
-      <span class="num">${d}</span>
+      <span class="num">${d}${diaryDays.has(d) ? `<span class="pen" title="마음 수첩">✏️</span>` : ""}</span>
       <span class="drops">${shown.map((id) => `<i style="--c:${EMO[id].color}"></i>`).join("")}${ids.length > 6 ? "<em>+</em>" : ""}</span>
     </div>`);
   }
@@ -1081,6 +1155,62 @@ function letterView() {
   </main>`;
 }
 
+/* 마음 수첩 (빨래와 따로, 마음을 적어 두는 곳) */
+const DIARY_Q = [
+  { k: "what", q: "오늘 어떤 일이 있었어?", ph: "생각나는 대로 적어도 돼." },
+  { k: "feel", q: "그때 내 마음은 어땠어?", ph: "한 단어만 적어도 괜찮아." },
+  { k: "say", q: "나에게 해 주고 싶은 말", ph: "친구한테 말하듯이 다정하게." }
+];
+
+function emoSticker(id) {
+  const e = EMO[id];
+  return e ? `<span class="sticker" style="--c:${e.color}"><i></i>${esc(e.name)}</span>` : "";
+}
+
+function diaryView() {
+  const list = (cur.priv.diary || []).slice().reverse();
+  const locked = !!cur.key;
+  return topBar("<b class='top-title'>📔 마음 수첩</b>", meChip()) + `
+  <main class="narrow diary">
+    ${mongSays(list.length ? "지금까지 적은 마음들이야." : "빨래랑 따로, 마음을 적어 두는 수첩이야. 짧게 써도 돼.", "center")}
+    <button class="big" data-act="diaryNew" data-autofocus>✏️ ${cur.priv.diaryDraft && !cur.priv.diaryDraft.id ? "쓰던 쪽 이어 쓰기" : "새로 쓰기"}</button>
+    <p class="note">${locked ? "🔒 보관함이 잠겨 있어서 수첩도 나만 볼 수 있어요." : "보관함을 그림 비밀번호로 잠그면 수첩도 같이 잠겨요."}</p>
+    <div class="pages">
+      ${list.map((e) => `<article class="page">
+        <header><b>${fmtDate(e.at)}</b>
+          <span class="page-btns"><button class="soft small" data-act="diaryEdit" data-id="${e.id}">고치기</button><button class="soft small danger" data-act="diaryDel" data-id="${e.id}">지우기</button></span>
+        </header>
+        ${e.emos && e.emos.length ? `<div class="stickers">${e.emos.map(emoSticker).join("")}</div>` : ""}
+        ${DIARY_Q.filter((q) => e[q.k]).map((q) => `<p class="q">${q.q}</p><p class="a">${esc(e[q.k])}</p>`).join("")}
+      </article>`).join("")}
+    </div>
+    <div class="row"><button class="soft" data-act="home">← 돌아가기</button></div>
+  </main>`;
+}
+
+function diaryEditView() {
+  const d = cur.priv.diaryDraft;
+  if (!d) return diaryView();
+  const chips = (group) => EMOTIONS.filter((e) => e.group === group).map((e) => {
+    const on = d.emos.includes(e.id);
+    return `<button class="emo-chip ${on ? "on" : ""}" style="--c:${e.color}" data-act="diaryEmo" data-id="${e.id}" aria-pressed="${on}"><i></i>${esc(e.name)}</button>`;
+  }).join("");
+  return topBar(`<b class='top-title'>📔 ${d.id ? "수첩 고치기" : "새로 쓰기"}</b>`, meChip()) + `
+  <main class="narrow diary-edit">
+    <section class="page paper">
+      <header><b>${fmtDate(d.at || Date.now())}</b></header>
+      <p class="q">오늘의 마음 스티커 <small>(3개까지, 안 붙여도 돼요)</small></p>
+      <div class="chips"><span class="chip-label">무거운 마음</span>${chips("heavy")}</div>
+      <div class="chips"><span class="chip-label">아끼는 마음</span>${chips("keep")}</div>
+      ${DIARY_Q.map((q) => `<label class="q-block"><span class="q">${q.q}</span>
+        <textarea data-input="diary" data-k="${q.k}" maxlength="300" rows="3" placeholder="${q.ph}">${esc(d[q.k] || "")}</textarea></label>`).join("")}
+      <p class="note left">다 비워 둬도 괜찮아요. 쓰고 싶은 것만 써요.</p>
+    </section>
+    <button class="big" data-act="diarySave">수첩에 넣기</button>
+    <div class="row"><button class="soft" data-act="diaryCancel">${d.id ? "고치지 않을래" : "나중에 쓸래"}</button></div>
+  </main>`;
+}
+
 /* 그림 비밀번호 만들기 */
 function setLockView() {
   const t = ui.tmp;
@@ -1120,6 +1250,15 @@ function settingsView() {
       <h3>기록 지우기</h3>
       <p>지우면 그 사람의 확인증, 하던 빨래, 받은 편지, 그림 비밀번호가 모두 사라져요. 되돌릴 수 없어요.</p>
       <div class="row wrap">${db.profiles.map((p) => `<button class="soft danger" data-act="askWipe" data-id="${p.id}">${p.animal} ${esc(p.name)} 기록 지우기</button>`).join("")}</div>
+    </section>
+    <section class="card">
+      <h3>이 기기에 저장된 기록</h3>
+      <ul class="store-list">${db.profiles.map((p) => {
+        const v = db.vault[p.id];
+        const txt = !v ? "아직 없어요" : v.locked ? "🔒 잠겨 있어요" : `확인증 ${(v.data.receipts || []).length}장 · 수첩 ${(v.data.diary || []).length}쪽`;
+        return `<li><span>${p.animal} ${esc(p.name)}</span><b>${txt}</b></li>`;
+      }).join("")}</ul>
+      <p class="note left">기록은 앱을 연 곳마다 따로 저장돼요. 카카오톡 안 창, 크롬, 홈 화면 앱(아이폰은 사파리와 홈 화면 앱도)이 서로 달라요. <b>늘 같은 곳(홈 화면 앱 추천)에서 열어 주세요.</b></p>
     </section>
     <section class="card">
       <h3>기기 바꾸기</h3>
@@ -1301,11 +1440,11 @@ async function saveImage(r) {
 // 보내기 팝업이 어떤 확인증을 보내는지
 function sendTarget() {
   const m = ui.modal;
-  return m.where === "archive" ? cur.priv.receipts[m.i] : sess().receipt;
+  return m.where === "archive" ? cur.priv.receipts[m.i] : sessionReceipt();
 }
 
 function receiptFor(d) {
-  return d.where === "archive" ? cur.priv.receipts[Number(d.i)] : sess() && sess().receipt;
+  return d.where === "archive" ? cur.priv.receipts[Number(d.i)] : sessionReceipt();
 }
 
 /* ───────────── 동작 ───────────── */
@@ -1437,14 +1576,11 @@ const ACTIONS = {
   toReceipt: () => { const s = sess(); s.step = 5; savePriv(); render(); },
   memo: ({ open }) => { ui.tmp.memoOpen = open === "1"; render(); if (open === "1") $("textarea[data-input=memo]")?.focus(); },
   keep: () => {
-    const s = sess();
-    cur.priv.receipts.push(s.receipt);
-    cur.priv.no = s.receipt.no;
-    ui.tmp.finishAct = s.receipt.act;
+    const r = sessionReceipt();
+    ui.tmp.finishAct = r ? r.act : "";
     cur.priv.session = null;
     savePriv();
     Sound.chime();
-    toast("보관함에 넣었어요");
     ui.screen = "finish";
     render();
   },
@@ -1492,6 +1628,60 @@ const ACTIONS = {
     const p = profile(id);
     p.animal = ANIMALS[(ANIMALS.indexOf(p.animal) + 1) % ANIMALS.length];
     saveDb();
+    render();
+  },
+  diary: () => { flushMemo(); ui.screen = "diary"; render(); },
+  diaryNew: () => {
+    const dr = cur.priv.diaryDraft;
+    if (!dr || dr.id) cur.priv.diaryDraft = { id: null, at: null, emos: [], what: "", feel: "", say: "" };
+    ui.screen = "diaryEdit";
+    render();
+  },
+  diaryEdit: ({ id }) => {
+    const e = cur.priv.diary.find((x) => x.id === id);
+    if (!e) return;
+    cur.priv.diaryDraft = JSON.parse(JSON.stringify(e));
+    ui.screen = "diaryEdit";
+    render();
+  },
+  diaryEmo: ({ id }) => {
+    const d = cur.priv.diaryDraft;
+    if (d.emos.includes(id)) d.emos = d.emos.filter((x) => x !== id);
+    else if (d.emos.length >= 3) { toast("스티커는 3개까지 붙일 수 있어요"); return; }
+    else d.emos.push(id);
+    savePriv();
+    render();
+  },
+  diarySave: () => {
+    const d = cur.priv.diaryDraft;
+    if (!d) return;
+    const text = DIARY_Q.some((q) => (d[q.k] || "").trim());
+    if (!text && !d.emos.length) { toast("스티커 하나나 한 줄만 있어도 넣을 수 있어요"); return; }
+    clearTimeout(memoTimer); memoTimer = 0;
+    const entry = { id: d.id || rid(), at: d.at || Date.now(), emos: d.emos.slice(0, 3) };
+    DIARY_Q.forEach((q) => { entry[q.k] = (d[q.k] || "").trim(); });
+    const list = cur.priv.diary;
+    const i = list.findIndex((x) => x.id === entry.id);
+    if (i >= 0) list[i] = entry; else list.push(entry);
+    cur.priv.diaryDraft = null;
+    savePriv();
+    Sound.chime();
+    toast("수첩에 넣었어요 📔");
+    ui.screen = "diary";
+    render();
+  },
+  diaryCancel: () => {
+    flushMemo();
+    if (cur.priv.diaryDraft && cur.priv.diaryDraft.id) { cur.priv.diaryDraft = null; savePriv(); }
+    ui.screen = "diary";
+    render();
+  },
+  diaryDel: ({ id }) => {
+    ui.modal = { type: "confirm", text: "이 쪽을 지울까요? 되돌릴 수 없어요.", yes: "지우기", run: () => {
+      cur.priv.diary = cur.priv.diary.filter((x) => x.id !== id);
+      savePriv();
+      render();
+    } };
     render();
   },
   setStatus: ({ id }) => {
@@ -1603,7 +1793,11 @@ app.addEventListener("click", (ev) => {
 
 app.addEventListener("input", (ev) => {
   const el = ev.target;
-  if (el.dataset.input === "memo" && sess()) {
+  if (el.dataset.input === "diary" && cur.priv && cur.priv.diaryDraft) {
+    cur.priv.diaryDraft[el.dataset.k] = el.value.slice(0, 300);
+    clearTimeout(memoTimer);
+    memoTimer = setTimeout(() => { memoTimer = 0; savePriv(); }, 400);
+  } else if (el.dataset.input === "memo" && sess()) {
     sess().memo = el.value.slice(0, 60);
     clearTimeout(memoTimer);
     memoTimer = setTimeout(() => { memoTimer = 0; savePriv(); }, 400);
@@ -1670,5 +1864,36 @@ addEventListener("pagehide", flushMemo);
 if (!localStorage.getItem(STORE) && matchMedia("(prefers-reduced-motion: reduce)").matches) db.settings.calm = true;
 
 render();
+
+// 다른 창에서 기록이 바뀌면 다시 읽어요.
+async function syncFromStorage() {
+  const pid = cur.pid, key = cur.key;
+  db = loadDb();
+  if (pid) {
+    const v = db.vault[pid];
+    try {
+      if (!v) cur.priv = cur.priv || emptyPriv(); // 아직 저장한 적 없는 사람
+      else if (v.locked) {
+        if (!key) throw new Error("locked");
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(v.iv) }, key, fromB64(v.ct));
+        cur.priv = { ...emptyPriv(), ...JSON.parse(td.decode(plain)) };
+        cur.salt = fromB64(v.salt);
+      } else {
+        cur.key = null; cur.salt = null;
+        cur.priv = { ...emptyPriv(), ...v.data };
+      }
+    } catch (e) { leaveProfile(); return; }
+  }
+  const typing = document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
+  const folding = ui.screen === "flow" && sess() && sess().step === 4;
+  if (!typing && !folding && !ui.modal) render();
+}
+addEventListener("storage", (ev) => { if (ev.key === STORE || ev.key === null) syncFromStorage(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && localStorage.getItem(STORE) !== lastRaw) syncFromStorage();
+});
+
+// 브라우저가 저장 공간이 부족할 때 이 앱 기록을 지우지 않게 부탁해요.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

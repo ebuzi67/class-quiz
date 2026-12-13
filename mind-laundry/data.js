@@ -18,6 +18,14 @@ const EMOTIONS = [
   { id: "shy", group: "heavy", name: "창피함", cloth: "실밥 터진 치마", after: "살살 꿰맨 치마", example: "모두 앞에서 실수했을 때", color: "#F5C0CF", shape: "skirt", deco: "rip" },
   { id: "envy", group: "heavy", name: "부러움", cloth: "남의 옷이 비친 거울", after: "내 옷이 비친 거울", example: "친구와 자꾸 비교될 때", color: "#BADDCA", shape: "mirror", deco: "" },
   { id: "aware", group: "heavy", name: "눈치", cloth: "단추 하나 잘못 끼운 셔츠", after: "단추를 다시 끼운 셔츠", example: "단톡방이나 무리에서 신경 쓰일 때", color: "#E8DEB2", shape: "shirt", deco: "buttons" },
+  { id: "stuffy", group: "heavy", name: "답답함", cloth: "꽉 끼는 스웨터", after: "넉넉해진 스웨터", example: "하고 싶은 말을 못 했을 때", color: "#C5CDE0", shape: "sweater", deco: "tight" },
+  { id: "upset", group: "heavy", name: "속상함", cloth: "구멍 난 장갑", after: "구멍을 기운 장갑", example: "마음대로 안 돼서 울적할 때", color: "#B9CCE6", shape: "mitten", deco: "hole" },
+  { id: "letdown", group: "heavy", name: "실망", cloth: "축 처진 원피스", after: "다시 살랑이는 원피스", example: "기대했던 일이 잘 안 됐을 때", color: "#D9C7E8", shape: "dress", deco: "droop" },
+  { id: "nervous", group: "heavy", name: "긴장", cloth: "빳빳하게 굳은 셔츠", after: "부드러워진 셔츠", example: "발표나 시험 전에 떨릴 때", color: "#F1D8A8", shape: "shirt", deco: "shake" },
+  { id: "bored", group: "heavy", name: "지루함", cloth: "늘어난 양말", after: "탱탱해진 양말", example: "시간이 너무 안 갈 때", color: "#D3D8C2", shape: "sock", deco: "heavy" },
+  { id: "lazy", group: "heavy", name: "귀찮음", cloth: "아무렇게나 벗어 둔 잠옷", after: "반듯하게 갠 잠옷", example: "아무것도 하기 싫을 때", color: "#CBD4DF", shape: "pajama", deco: "wrinkle" },
+  { id: "miss", group: "heavy", name: "그리움", cloth: "오래된 손수건", after: "포근해진 손수건", example: "보고 싶은 사람이 있을 때", color: "#E6D5C4", shape: "hanky", deco: "drops" },
+  { id: "regret", group: "heavy", name: "후회", cloth: "끈이 풀린 앞치마", after: "끈을 다시 묶은 앞치마", example: "그때 다르게 할걸 싶을 때", color: "#D1C6BB", shape: "apron", deco: "loose" },
   { id: "unknown", group: "heavy", name: "나도 모르겠는 마음", cloth: "정체 모를 얼룩", after: "옅어진 얼룩", example: "이유 없이 짜증 나고 울컥할 때", color: "#CFD0DC", shape: "blob", deco: "" },
 
   { id: "proud", group: "keep", name: "뿌듯함", cloth: "반짝이 단추 셔츠", after: "향기 입은 반짝이 셔츠", example: "내가 해냈을 때", color: "#FFE19A", shape: "shirt", deco: "stars" },
@@ -31,6 +39,10 @@ const EMOTIONS = [
   { id: "brave", group: "keep", name: "용기", cloth: "든든한 앞치마", after: "더 든든해진 앞치마", example: "무서워도 한번 해 봤을 때", color: "#C9E3B6", shape: "apron", deco: "stars" },
   { id: "light", group: "keep", name: "홀가분함", cloth: "바람 탄 손수건", after: "산들바람 향 손수건", example: "걱정이 휙 날아갔을 때", color: "#D3E8F8", shape: "hanky", deco: "breeze" },
   { id: "curious", group: "keep", name: "호기심", cloth: "별무늬 스웨터", after: "반짝 향기 스웨터", example: "궁금한 게 생겼을 때", color: "#DAD3F5", shape: "sweater", deco: "stars" },
+  { id: "moved", group: "keep", name: "감동", cloth: "반짝이는 손수건", after: "향기 입은 반짝 손수건", example: "마음이 찡하게 좋았을 때", color: "#FCE1EB", shape: "hanky", deco: "stars" },
+  { id: "free", group: "keep", name: "자유로움", cloth: "펄럭이는 치마", after: "바람 향 치마", example: "마음껏 뛰어놀 때", color: "#CFEDE2", shape: "skirt", deco: "breeze" },
+  { id: "warm", group: "keep", name: "따뜻함", cloth: "하트 털실 스웨터", after: "더 따뜻해진 스웨터", example: "가족이랑 함께 있을 때", color: "#F8D5C2", shape: "sweater", deco: "hearts" },
+  { id: "satisfied", group: "keep", name: "만족", cloth: "꽃무늬 셔츠", after: "향기 입은 꽃무늬 셔츠", example: "하고 싶던 걸 다 해냈을 때", color: "#E4EDB8", shape: "shirt", deco: "flowers" },
   { id: "hope", group: "keep", name: "희망", cloth: "무지개 우산", after: "향기 입은 무지개 우산", example: "잘될 것 같은 느낌이 들 때", color: "#CFE2FF", shape: "umbrella", deco: "rainbow" }
 ];
 
@@ -87,6 +99,14 @@ const WORDS = {
   shy: ["누구나 실밥이 터지는 날이 있어.", "살살 꿰맸어. 이제 괜찮아.", "그날의 나도 소중해."],
   envy: ["거울에 이제 네 옷이 비쳐.", "부러운 마음도 그럴 수 있어.", "너만의 옷도 참 예뻐."],
   aware: ["신경 쓰이는 게 많았구나.", "단추는 다시 끼우면 돼.", "눈치 보느라 애썼어."],
+  stuffy: ["꽉 막힌 느낌이었구나. 이제 조금 넉넉해졌어.", "말 못 한 마음도 여기 잘 맡겨 줬어.", "답답했던 거, 그럴 수 있어."],
+  upset: ["속상했구나. 구멍은 몽이가 살살 기웠어.", "마음대로 안 되는 날도 있어.", "울적한 마음, 잘 맡겨 줬어."],
+  letdown: ["기대했던 만큼 아쉬웠겠다.", "축 처진 마음도 다시 살랑일 거야.", "실망한 건 그만큼 바랐다는 거야."],
+  nervous: ["떨리는 건 열심히 하고 싶어서야.", "빳빳했던 마음이 조금 풀렸어.", "숨 한 번 크게 쉬어 보자."],
+  bored: ["지루한 날도 있어.", "시간이 느릿느릿했구나.", "심심한 마음도 쉬어 가는 시간이야."],
+  lazy: ["아무것도 하기 싫은 날도 있어.", "오늘은 천천히 가도 괜찮아.", "쉬고 싶은 마음, 그럴 수 있어."],
+  miss: ["보고 싶은 마음은 소중한 마음이야.", "그리운 사람이 있구나.", "그 마음, 포근하게 개어 둘게."],
+  regret: ["다르게 하고 싶었구나. 그만큼 생각이 깊은 거야.", "풀린 끈은 다시 묶으면 돼.", "지난 일은 여기 잘 맡겨 두자."],
   unknown: ["이름을 몰라도 괜찮아. 넣어 준 것만으로 충분해.", "몰라도 빨려. 진짜야.", "알쏭달쏭한 날도 있어."],
   proud: ["이 향기, 오래 간직하자.", "해냈구나! 반짝반짝해.", "이 기분 잘 개어 둘게."],
   excited: ["두근두근, 향기가 퍼진다.", "기다리는 마음도 참 예뻐.", "이 설렘 오래 간직하자."],
@@ -99,6 +119,10 @@ const WORDS = {
   brave: ["무서웠는데 해 봤구나. 멋지다.", "그 용기, 든든하게 개어 둘게.", "한 걸음 내디딘 거야."],
   light: ["걱정이 날아가니 가볍지?", "산들바람 향기가 나.", "홀가분한 마음, 오래 가자."],
   curious: ["궁금한 마음은 반짝반짝해.", "무엇이 궁금했을까? 멋진 마음이야.", "호기심은 좋은 향기가 나."],
+  moved: ["찡한 마음, 반짝반짝 빛나.", "이 감동, 오래 간직하자.", "마음이 크게 움직였구나."],
+  free: ["바람처럼 가벼웠구나!", "마음껏 뛰어논 날이야.", "이 자유로운 기분 기억하자."],
+  warm: ["함께라서 따뜻했구나.", "이 온기, 잘 개어 둘게.", "포근한 시간이었네."],
+  satisfied: ["다 해냈구나! 꽃이 피었어.", "이 만족스러운 기분, 간직하자.", "오늘 참 잘 보냈다."],
   hope: ["무지개가 떴어!", "잘될 거라는 마음, 소중해.", "이 희망, 꼭 간직하자."],
   common: ["그럴 수 있어.", "잘 다녀왔어.", "오늘도 와 줘서 고마워."]
 };
