@@ -325,6 +325,50 @@ export function createScreens(app) {
   let lastMode = 'free';
   let screen = 'title';
 
+  // ---------- 화면 크기에 맞추기 ----------
+  // 카드가 화면보다 크면 통째로 줄여서 한눈에 다 보이게 해요 (휴대폰 가로·세로 모두)
+  const SCREEN_IDS = ['title', 'look', 'mode', 'room', 'team', 'notice', 'result', 'teamresult'];
+  function fitScreen() {
+    const box = [...SCREEN_IDS.map((id) => $(`screen-${id}`)), $('menu-panel')].find((s) => !s.hidden);
+    if (!box) return;
+    const kids = [...box.children].filter((k) => !k.hidden && k.tagName !== 'SCRIPT');
+    if (!kids.length) return;
+    const cs = getComputedStyle(box);
+    const hasH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const hasW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const gap = parseFloat(cs.rowGap) || 0;
+    // 화면에 실제로 그려진 크기(줌 포함)를 재서 넘치면 그만큼 줄여요. 가운데 정렬이라 위로 넘친 부분은 스크롤로 안 잡혀서 직접 재요
+    const measure = () => {
+      let h = gap * (kids.length - 1), w = 0;
+      for (const k of kids) { const r = k.getBoundingClientRect(); h += r.height; w = Math.max(w, r.width); }
+      return [h, w];
+    };
+    let z = 1;
+    // 스크롤되는 카드(결과·메뉴)도 길이를 다 재서 되도록 한 화면에 보여 줘요
+    kids.forEach((k) => { k.style.zoom = ''; k.style.maxHeight = 'none'; });
+    for (let i = 0; i < 4; i++) {
+      const [h, w] = measure();
+      const r = Math.min(hasH / h, hasW / w);
+      if (r >= 0.995 && r <= 1.005) break;
+      const nz = Math.max(0.45, Math.min(1, z * r));
+      if (Math.abs(nz - z) < 0.002) break;
+      z = nz;
+      kids.forEach((k) => { k.style.zoom = z === 1 ? '' : z.toFixed(3); });
+    }
+    // 반올림으로 살짝 넘치면 한 번 더 조금 줄여요
+    if (z < 1 && measure()[0] > hasH) { z = Math.max(0.45, z * 0.98); kids.forEach((k) => { k.style.zoom = z.toFixed(3); }); }
+    // 줄여도 넘치는 아주 작은 화면이면 그 안에서 스크롤해요 (줌이 들어간 길이라 z로 나눠요)
+    kids.forEach((k) => { k.style.maxHeight = z < 1 ? `${Math.floor(hasH / z)}px` : ''; });
+  }
+  let fitAsk = 0;
+  const askFit = () => { cancelAnimationFrame(fitAsk); fitAsk = requestAnimationFrame(fitScreen); };
+  addEventListener('resize', askFit);
+  addEventListener('orientationchange', () => setTimeout(askFit, 200));
+  if (window.visualViewport) visualViewport.addEventListener('resize', askFit);
+  // 글자·버튼이 바뀌어 카드 크기가 달라져도 다시 맞춰요
+  new MutationObserver(askFit).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'], characterData: true });
+  document.fonts?.ready?.then(askFit);
+
   function show(name) {
     screen = name;
     document.body.dataset.screen = name;
@@ -332,6 +376,7 @@ export function createScreens(app) {
     $('menu-panel').hidden = name !== 'menu';
     if (name === 'look') preview.start(); else preview.stop();
     if (name !== 'play') { $('emote-panel').hidden = true; $('bag-panel').hidden = true; }
+    askFit();
   }
 
   // ---------- 동글이 고르기 ----------

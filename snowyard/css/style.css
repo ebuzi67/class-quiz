@@ -15,6 +15,11 @@
 
 * { box-sizing: border-box; }
 
+html {
+  /* 안드로이드 크롬이 글자를 멋대로 키우지 않게 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 html, body {
   margin: 0;
   height: 100%;
@@ -1019,3 +1024,20 @@ small, .hint, .subtitle, .score-row span, .big-btn em, .action-text small, .rota
 /* 터치가 아닐 때(노트북)는 오른쪽 아래에 */
 body:not(.touch) .draw-tools { left: auto; right: 20px; bottom: 90px; }
 body.touch-off .draw-tools { left: auto; right: 20px; bottom: 90px; }
+
+/* 휴대폰처럼 낮은 화면: 덮는 화면의 여백을 줄여요 (카드 크기는 ui.js의 fitScreen이 맞춰요) */
+@media (max-height: 500px), (max-width: 420px) {
+  .screen { padding: 8px; }
+}
+
+/* 휴대폰 가로처럼 키가 낮은 화면: 놀이 중 버튼·가방을 조금 작게 */
+@media (max-height: 430px) {
+  .action-btn { width: 220px; height: 72px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .width-btn { left: calc(50% + 122px); width: 84px; height: 72px; gap: 4px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .draw-tools { left: calc(50% + 122px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px); gap: 6px; }
+  .draw-tools button { width: 136px; min-height: 40px; }
+  .round-btn { width: 46px; height: 46px; padding: 6px; }
+  .score { zoom: 0.85; }
+  .bag-panel, .emote-panel { zoom: 0.8; }
+  .bag-panel { max-height: calc((100vh - 70px) / 0.8); overflow-y: auto; touch-action: pan-y; }
+}
