@@ -364,6 +364,7 @@ export function createSnowView(scene, snow, fx) {
     if (v.key === key) return;
     v.key = key;
     v.balls.clear();
+    v.bounce = null;
     let y = SNOWMAN.baseHeight, centerY = 0;
     radii.forEach((r, i) => {
       if (i > 0) y -= r * SNOWMAN.sink;
@@ -391,12 +392,32 @@ export function createSnowView(scene, snow, fx) {
     if (v.count !== null && radii.length > v.count && fx) {
       fx.stars(v.root.position.x, topY - 0.3, v.root.position.z + 0.4, 9);
       fx.pop('+1층', v.root.position.x, topY, v.root.position.z);
+      // 새 공이 위에서 '통' 떨어져 살짝 찌그러졌다 돌아와요.
+      const m = v.balls.children[v.balls.children.length - 1];
+      v.bounce = { t: 0, mesh: m, y: m.position.y, r: top, hatY: v.hat.position.y };
     }
     v.count = radii.length;
   }
 
   // hint: { team, ok } 받침 테두리 빛(없으면 null)
+  let lastElapsed = null;
+  const BOUNCE = 0.55; // 통 튀는 시간(초)
+  function bounceSnowman(v, dt) {
+    const b = v.bounce;
+    b.t += dt;
+    const p = Math.min(1, b.t / BOUNCE);
+    let dy = 0, sq = 0;
+    if (p < 0.35) dy = (1 - p / 0.35) ** 2 * b.r * 1.4;                   // 위에서 떨어지고
+    else sq = Math.sin(Math.PI * (p - 0.35) / 0.65) * (1 - p) * 0.55;     // 찌그러졌다 돌아와요
+    b.mesh.position.y = b.y + dy - sq * b.r * 0.5;
+    b.mesh.scale.set(b.r * (1 + sq * 0.5), b.r * (1 - sq), b.r * (1 + sq * 0.5));
+    v.hat.position.y = b.hatY + dy - sq * b.r;
+    if (p >= 1) { b.mesh.position.y = b.y; b.mesh.scale.setScalar(b.r); v.hat.position.y = b.hatY; v.bounce = null; }
+  }
+
   function draw(alpha, elapsed, hint = null) {
+    const dt = lastElapsed === null ? 0 : Math.min(0.1, elapsed - lastElapsed);
+    lastElapsed = elapsed;
     for (const team in snowmanViews) {
       const v = snowmanViews[team];
       const on = !!hint && hint.team === team;
@@ -421,7 +442,10 @@ export function createSnowView(scene, snow, fx) {
       });
     });
 
-    for (const team in snowmanViews) drawSnowman(team, snow.snowmen[team]);
+    for (const team in snowmanViews) {
+      drawSnowman(team, snow.snowmen[team]);
+      if (snowmanViews[team].bounce) bounceSnowman(snowmanViews[team], dt);
+    }
 
     // 굴러다니는 눈덩이
     const alive = new Set();

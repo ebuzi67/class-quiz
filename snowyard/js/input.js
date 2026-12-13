@@ -44,6 +44,13 @@ export function createInput({ joystickEl, actionEl, altEl }) {
     e.preventDefault();
     keys.delete(k);
   });
+  // 태블릿: 두 손가락 확대·두 번 눌러 확대·길게 눌러 메뉴 막기(아이패드는 viewport 설정만으로는 안 막혀요)
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault());
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1 || !e.target.closest('.scroll-ok')) e.preventDefault(); // 결과·메뉴 카드만 위아래로 밀 수 있어요
+  }, { passive: false });
   // 창을 벗어나면 눌린 키를 모두 놓아요(계속 걸어가는 것 막기).
   addEventListener('blur', () => { keys.clear(); releaseAll(); });
   document.addEventListener('visibilitychange', () => {

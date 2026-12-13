@@ -104,6 +104,7 @@ export const INPUT = {
 export const GAME = {
   tickRate: 60,          // 움직임 계산 횟수(초당)
   maxPixelRatio: 1.5,
+  slowFps: 40,          // 놀이 화면이 3초 동안 1초에 이만큼보다 적게 그려지면 '가볍게 보기'를 켜요
 };
 
 export const MODE_LABEL = {

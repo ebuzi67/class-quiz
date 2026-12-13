@@ -4,11 +4,11 @@
 // 함께 쓰는 데이터(눈덩이·눈사람·이글루·과녁·선·방)는 놀이 코드가 직접 바꾸지 않고 net을 거쳐요.
 // 혼자 놀 때는 net-local.js, 친구들과 놀 때는 같은 모양의 net-firebase.js를 끼워요.
 import * as THREE from 'three';
-import { GAME, SOLO, DEFAULTS, ONLINE, SNOWBALL, THROW } from './config.js';
+import { GAME, SOLO, DEFAULTS, ONLINE, SNOWBALL, THROW, SNOWMAN, IGLOO } from './config.js';
 import { createWorld, zoneAt } from './world.js';
 import { createPlayerData, stepPlayer, createPlayerView, drawPlayer } from './player.js';
 import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed, applyBalls, smoothBalls, snowmanHeightCm, stackHint } from './snowball.js';
-import { createIglooData, stepIgloo, createIglooView, iglooPercent } from './igloo.js';
+import { createIglooData, stepIgloo, createIglooView, iglooPercent, IGLOO_TOTAL } from './igloo.js';
 import { createThrowData, stepThrow, createThrowView, receiveThrow } from './throw.js';
 import { createDrawData, stepDraw, createDrawView } from './draw.js';
 import { createInput } from './input.js';
@@ -67,6 +67,7 @@ function resetWorld() {
   state.events.length = 0;
   state.teamStats = { done: {}, coop: {} };
   coopAcc = 0;
+  soundQuietUntil = performance.now() + 1500;
   // 번호가 친구들과 겹치지 않게 시작 번호를 섞어요(id = 기기번호-번호).
   const start = Date.now() % 1e7;
   state.snow.nextBallId = start;
@@ -79,6 +80,8 @@ function resetWorld() {
 }
 let coopAcc = 0; // 아직 보내지 않은 함께 민 시간(초)
 let helpGrace = 0, lastHelpers = 1; // 함께 밀기 봐주는 시간
+let soundQuietUntil = 0; // 들어가자마자 받은 기록에는 소리를 내지 않아요
+let rollSoundT = 0;      // 굴리기 사각사각 간격
 let lastStatus = null;
 resetState();
 
@@ -106,8 +109,14 @@ for (const n of [localNet, onlineNet]) {
     }
   });
   n.onBalls((list) => applyBalls(state.snow, list, n === onlineNet ? state.me : null));
-  n.onSnowmen((m) => { state.snow.snowmen = m; });
-  n.onIgloos((m) => { state.igloos = m; });
+  n.onSnowmen((m) => {
+    for (const t in m) if ((m[t]?.length || 0) > (state.snow.snowmen[t]?.length || 0)) teamSound('stack', t, SNOWMAN.bases[t]);
+    state.snow.snowmen = m;
+  });
+  n.onIgloos((m) => {
+    for (const t in m) if (m[t] >= IGLOO_TOTAL && (state.igloos[t] || 0) < IGLOO_TOTAL) teamSound('iglooDone', t, IGLOO.plots?.[t]);
+    state.igloos = m;
+  });
   n.onTargets((m) => { state.throwing.targetScores = m; });
   n.onThrow((d) => receiveThrow(state, d));
   n.onLines((list) => { state.drawing.lines = list; });
@@ -180,13 +189,44 @@ function publicMe(p) {
 // ---------- 그림 준비 ----------
 const container = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, GAME.maxPixelRatio));
+const savedLight = (() => { try { return ['on', 'auto'].includes(localStorage.getItem('snowyard-light')); } catch (_) { return false; } })();
+renderer.setPixelRatio(savedLight ? 1 : Math.min(devicePixelRatio || 1, GAME.maxPixelRatio));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false; // 그림자 끔
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const world = createWorld(scene);
+
+// ---------- 가볍게 보기(느린 기기) ----------
+// 켜면: 내리는 눈 절반, 픽셀 비율 1, 가장자리 나무는 단순하게.
+// 놀이 화면에서 3초 동안 1초에 40장보다 적게 그려지면 저절로 켜져요(메뉴에서 직접 고르면 그대로 둬요).
+const LIGHT_KEY = 'snowyard-light';
+let light = false;
+let lightLocked = false; // 직접 고른 뒤에는 저절로 바꾸지 않아요
+try {
+  const v = localStorage.getItem(LIGHT_KEY);
+  light = v === 'on' || v === 'auto';
+  lightLocked = v === 'on' || v === 'off';
+} catch (_) { /* 괜찮아요 */ }
+function setLight(on, byHand = false) {
+  light = !!on;
+  if (byHand) lightLocked = true;
+  world.setLight(light);
+  renderer.setPixelRatio(light ? 1 : Math.min(devicePixelRatio || 1, GAME.maxPixelRatio));
+  renderer.setSize(innerWidth, innerHeight);
+  try { localStorage.setItem(LIGHT_KEY, byHand ? (light ? 'on' : 'off') : 'auto'); } catch (_) { /* 괜찮아요 */ }
+}
+if (light) world.setLight(true);
+const fps = { frames: 0, time: 0, slow: 0 };
+function watchSpeed(dt) {
+  if (light || lightLocked || screens.screen !== 'play') { fps.frames = 0; fps.time = 0; fps.slow = 0; return; }
+  fps.frames++; fps.time += dt;
+  if (fps.time < 1) return;
+  fps.slow = fps.frames / fps.time < GAME.slowFps ? fps.slow + 1 : 0;
+  fps.frames = 0; fps.time = 0;
+  if (fps.slow >= 3) { setLight(true); screens.drawLight(); }
+}
 const cam = createCamera();
 const views = {}; // id → 동글이 그림
 
@@ -269,6 +309,8 @@ const app = {
     look = { hatColor: l.hatColor, hatTop: l.hatTop, name: l.name };
     Object.assign(state.players[state.me], look);
   },
+  get light() { return light; },
+  setLight(on, byHand) { setLight(on, byHand); },
   emote(id) {
     state.players[state.me].emote = { id, at: Date.now() };
     sound.pop();
@@ -278,6 +320,7 @@ const screens = createScreens(app);
 
 function finish(timeUp) {
   playing = false;
+  sound.play('cheer');
   const team = state.players[state.me].team;
   screens.showResult({
     snowman: snowmanHeightCm(state.snow.snowmen[team] || []),
@@ -288,6 +331,7 @@ function finish(timeUp) {
 
 // 친구들과: 판 끝 → 모둠 결과(선생님 기기가 계산한 결과가 오면 그걸로 바꿔요)
 function teamFinish(results) {
+  if (playing) sound.play('cheer');
   playing = false;
   if (coopAcc > 0) flushCoop();
   const mine = results || computeResults({
@@ -330,6 +374,10 @@ function step(dt) {
   else if (pushing && helpGrace > 0) { helpGrace -= dt; helpers = lastHelpers; }
   else helpGrace = 0;
   stepPlayer(me, inp, dt, pushing ? pushSpeed(pushing.r, helpers) : 1);
+  if (pushing && me.moving && state.room.status === 'play') { // 사각사각(작게)
+    rollSoundT -= dt;
+    if (rollSoundT <= 0) { sound.play('roll'); rollSoundT = 0.3 / Math.max(0.5, pushSpeed(pushing.r, helpers)); }
+  }
   const together = helpers > 1 && me.moving && state.room.status === 'play';
   if (together) coopAcc += dt;                     // 협동왕 배지용 시간
   if (coopAcc >= 1 || (!together && coopAcc > 0)) flushCoop(); // 1초마다, 또는 함께 밀기가 끝나면 보내요
@@ -355,12 +403,27 @@ function step(dt) {
 }
 
 // 소리·효과 알림 처리
+// 소리: 내 것은 또렷하게, 친구 것은 작게(sound.friend가 거리·횟수를 봐서 줄이거나 빼요)
+const EVENT_SOUND = { brick: 'brick', brickMade: 'pop', draw: 'pop', width: 'pop', throw: 'whoosh' };
 function handleEvents() {
+  const me = state.players[state.me];
   for (const e of state.events) {
     throwView.onEvent(e);
-    if (e.type === 'brick' || e.type === 'brickMade' || e.type === 'draw' || e.type === 'width') sound.pop();
+    const mine = e.owner === undefined || e.owner === state.me;
+    const name = e.type === 'splat' ? (e.bell !== undefined ? 'ding' : e.points ? 'hit' : 'puff') : EVENT_SOUND[e.type];
+    if (!name) continue;
+    if (mine) sound.play(name);
+    else sound.friend(name, Math.hypot((e.x ?? me.x) - me.x, (e.z ?? me.z) - me.z));
   }
   state.events.length = 0;
+}
+
+// 눈사람 한 층·이글루 완성 소리: 우리 모둠은 또렷하게, 다른 모둠은 작게
+function teamSound(name, team, base) {
+  if (performance.now() < soundQuietUntil || !playing) return;
+  const me = state.players[state.me];
+  if (team === me.team) sound.play(name);
+  else sound.friend(name, base ? Math.hypot(base.x - me.x, base.z - me.z) : 99);
 }
 
 // 화면 좌표 구하기(머리 위 원 등)
@@ -379,6 +442,7 @@ function frame(now) {
   last = now;
   if (dt > 0.25) dt = 0.25; // 오래 멈췄다 돌아오면 한꺼번에 많이 계산하지 않기
   elapsed += dt;
+  watchSpeed(dt);
   const status = state.room?.status;
   const live = playing && screens.screen === 'play' && (status === 'play' || (status === 'lobby' && state.mode === 'online'));
   if (live) {
@@ -426,4 +490,6 @@ addEventListener('resize', () => {
 window.snowyard = { state, get net() { return net; }, app, get screen() { return screens.screen; } };
 
 document.getElementById('loading')?.remove();
+// 홈 화면에 추가해 쓸 수 있게(이 폴더의 sw.js만, 파일 더블클릭으로 열었을 때는 빼요)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 requestAnimationFrame(frame);

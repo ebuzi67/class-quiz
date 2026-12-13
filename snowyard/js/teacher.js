@@ -1,7 +1,7 @@
 // 선생님 화면: 방 만들기 · 방 번호와 QR · 시작/멈춤/다시 시작 · 학생 목록 · 내보내기 · 모둠 나누기
 //              친구 맞히기·그림 눈밭 켜고 끄기 · 눈 내리기 · 전체 보기 · 결과와 배지 · 다음 판 · 방 닫기
 // 학생 화면에는 이 페이지로 가는 링크가 없어요(주소 끝을 teacher.html로 바꿔서 열어요).
-import { ONLINE, TEAMS } from './config.js';
+import { ONLINE, TEAMS, LOOK, DRAW, SNOWBALL, WORLD } from './config.js';
 import { loadFirebase, signIn, roomPath } from './net-firebase.js';
 import { computeResults, badgeInfo } from './results.js';
 import { ICONS } from './icons.js';
@@ -161,10 +161,134 @@ function openRoom(c) {
       drawPlayers();
     }),
   ];
+  clearInterval(sweepTimer);
+  sweepTimer = setInterval(sweep, 20000);
+  if (TEST) startFakes(c);
+}
+
+// ---------- 데이터 정리(선생님 기기가 20초마다) ----------
+// - 10초 지난 눈뭉치(던진 친구가 창을 닫아 못 지운 것)
+// - 사라질 때가 지난 그림 선(3분 + 1분)
+// - 나간 친구가 밀던 눈덩이는 '미는 사람'을 비워 다른 친구가 굴릴 수 있게
+let sweepTimer = null;
+async function sweep() {
+  if (!code || !info) return;
+  const base = roomPath(code);
+  const now = serverNow();
+  const old = async (p, ms) => {
+    const q = d.query(d.ref(db, `${base}/${p}`), d.orderByChild('at'), d.endAt(now - ms));
+    const snap = await d.get(q).catch(() => null);
+    const out = {};
+    snap?.forEach((c) => { out[`${p}/${c.key}`] = null; });
+    return out;
+  };
+  const changes = {
+    ...(await old('throws', 10000)),
+    ...(await old('strokes', (DRAW.keepTime + DRAW.fadeTime) * 1000)),
+  };
+  const balls = (await d.get(d.ref(db, `${base}/balls`)).catch(() => null))?.val() || {};
+  for (const id in balls) {
+    const b = balls[id];
+    if (b.pusher && !players[b.pusher]) changes[`balls/${id}/pusher`] = null;
+    if (b.roll && !players[b.roll.by]) { changes[`balls/${id}/roll`] = null; changes[`balls/${id}/y`] = null; }
+  }
+  if (Object.keys(changes).length) await d.update(d.ref(db, base), changes).catch((e) => console.warn(e));
+  return changes;
+}
+
+// ---------- 30명 시험: teacher.html?test=25 → 가짜 친구 25명 ----------
+// 가짜 친구는 이 선생님 기기가 써요(1초에 5번, 한 번에 모아서). 방을 닫거나 창을 닫으면 함께 사라져요.
+const TEST = Math.max(0, Math.min(29, Number(new URLSearchParams(location.search).get('test')) || 0));
+let fakes = [];
+let fakeTimer = null;
+const rnd = (a, b) => a + Math.random() * (b - a);
+function startFakes(c) {
+  stopFakes();
+  const teams = Object.keys(TEAMS);
+  const base = roomPath(c);
+  fakes = Array.from({ length: TEST }, (_, i) => {
+    const a = rnd(0, Math.PI * 2), r = rnd(6, 28);
+    return {
+      id: `test-${i + 1}`, x: Math.cos(a) * r, z: Math.sin(a) * r, dir: 0,
+      tx: 0, tz: 0, pause: rnd(0, 2), roller: i % 3 === 0, ball: null, n: 0,
+      rec: {
+        name: `시험 친구 ${i + 1}`, hat: LOOK.hatColors[i % LOOK.hatColors.length],
+        top: LOOK.hatTops[i % LOOK.hatTops.length].id || LOOK.hatTops[i % LOOK.hatTops.length],
+        team: teams[i % teams.length],
+      },
+    };
+  });
+  const first = {};
+  for (const f of fakes) {
+    pickTarget(f);
+    first[`players/${f.id}`] = { ...f.rec, x: r2(f.x), z: r2(f.z), dir: 0, act: 'idle', at: d.serverTimestamp() };
+    d.onDisconnect(d.ref(db, `${base}/players/${f.id}`)).remove().catch(() => {});
+  }
+  d.update(d.ref(db, base), first).catch((e) => showError('가짜 친구를 넣지 못했어요. 새 보안 규칙을 게시했는지 확인해 주세요.') || console.warn(e));
+  $('test-note').hidden = false;
+  $('test-note').textContent = `시험 모드: 가짜 친구 ${TEST}명이 돌아다녀요(방을 닫으면 사라져요).`;
+  let last = performance.now();
+  fakeTimer = setInterval(() => {
+    const now = performance.now();
+    const dt = Math.min(0.5, (now - last) / 1000);
+    last = now;
+    const changes = {};
+    const play = info?.status === 'play';
+    for (const f of fakes) stepFake(f, dt, play, changes);
+    if (Object.keys(changes).length) d.update(d.ref(db, base), changes).catch(() => {});
+  }, 1000 / ONLINE.sendPerSec);
+}
+const r2 = (v) => Math.round(v * 100) / 100;
+function pickTarget(f) {
+  const a = rnd(0, Math.PI * 2), r = rnd(5, WORLD.walkRadius - 4);
+  f.tx = Math.cos(a) * r; f.tz = Math.sin(a) * r;
+}
+function stepFake(f, dt, play, out) {
+  const P = `players/${f.id}`;
+  if (f.pause > 0) {                     // 잠깐 서 있기(서 있으면 안 보내요)
+    f.pause -= dt;
+    if (f.pause <= 0) out[`${P}/act`] = 'walk';
+    return;
+  }
+  const dx = f.tx - f.x, dz = f.tz - f.z, dist = Math.hypot(dx, dz);
+  const speed = f.ball ? 2 : 3.5;
+  if (dist < 0.5) {
+    pickTarget(f);
+    f.pause = rnd(0.5, 3);
+    out[`${P}/act`] = 'idle';
+    if (f.ball) { // 눈덩이를 두고 가요(한 명이 남기는 눈덩이는 1개까지: 앞의 것은 녹아요)
+      out[`balls/${f.ball.id}/pusher`] = null;
+      if (f.left) out[`balls/${f.left}`] = null;
+      f.left = f.ball.id;
+      f.ball = null;
+    }
+    return;
+  }
+  const step = Math.min(dist, speed * dt);
+  f.x += dx / dist * step; f.z += dz / dist * step;
+  f.dir = Math.atan2(dx, dz);
+  Object.assign(out, { [`${P}/x`]: r2(f.x), [`${P}/z`]: r2(f.z), [`${P}/dir`]: r2(f.dir) });
+  // 세 명 중 한 명은 놀이 중에 눈덩이를 굴려요.
+  if (play && f.roller) {
+    if (!f.ball) f.ball = { id: `${f.id}-b${++f.n}`, r: SNOWBALL.startRadius };
+    f.ball.r = Math.min(1.2, f.ball.r + step * SNOWBALL.growPerMeter);
+    const front = 0.55 + f.ball.r;
+    out[`balls/${f.ball.id}`] = {
+      x: r2(f.x + Math.sin(f.dir) * front), z: r2(f.z + Math.cos(f.dir) * front),
+      r: Math.round(f.ball.r * 1000) / 1000, pusher: f.id,
+    };
+  }
+}
+function stopFakes() {
+  clearInterval(fakeTimer);
+  fakeTimer = null;
+  fakes = [];
 }
 
 function closeView() {
   closeOverview();
+  stopFakes();
+  clearInterval(sweepTimer);
   offs.forEach((o) => o());
   offs = [];
   code = null;
@@ -399,7 +523,7 @@ $('btn-close').onclick = async () => {
 // 시험용으로 꺼내 둬요(개발자 도구에서 snowyardTeacher).
 window.snowyardTeacher = {
   get code() { return code; }, get info() { return info; }, get players() { return players; },
-  get overview() { return ov; }, balanceTeams, endRound, setInfo, serverNow,
+  get overview() { return ov; }, balanceTeams, endRound, setInfo, serverNow, sweep, get fakes() { return fakes; },
 };
 
 boot();

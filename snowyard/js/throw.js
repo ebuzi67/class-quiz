@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { THROW, TEAMS, ZONES, COLORS, WORLD, FONTS } from './config.js';
 import { lambert, addOutline, makeShadow } from './look.js';
 import { pushOutOf } from './player.js';
-import { sound } from './sound.js';
 
 const ZONE = ZONES.find((z) => z.id === 'target');
 const W = THROW.wall;
@@ -31,7 +30,7 @@ export function targetPoints(hx, hy) {
 // net에서 받은 눈뭉치: 날아가기 시작해요(날아가는 계산은 기기마다 해요).
 export function receiveThrow(state, data) {
   state.throwing.throws.push({ ...data, px: data.x, py: data.y, pz: data.z });
-  state.events.push({ type: 'throw' });
+  state.events.push({ type: 'throw', owner: data.owner, x: data.x, z: data.z });
 }
 
 function bellPos(b) { return { x: W.x + b.x, y: b.y, z: W.z }; }
@@ -82,7 +81,7 @@ export function simulateThrows(state, dt, onHit = () => {}) {
     const hit = checkHit(state, b);
     if (hit) {
       T.throws.splice(i, 1);
-      state.events.push({ type: 'splat', x: hit.x, y: hit.y, z: hit.z, points: hit.points || 0, bell: hit.bell });
+      state.events.push({ type: 'splat', owner: b.owner, x: hit.x, y: hit.y, z: hit.z, points: hit.points || 0, bell: hit.bell });
       onHit(b, hit);
     }
   }
@@ -237,14 +236,10 @@ export function createThrowView(scene, fx) {
     if (e.type === 'throw') return;
     if (e.type !== 'splat') return;
     splat(e.x, e.y, e.z);
-    if (e.bell !== undefined) {
-      bells[e.bell].swing = 0.7;
-      sound.ding();
-    } else sound.puff();
+    if (e.bell !== undefined) bells[e.bell].swing = 0.7; // 소리는 main.js가 내요(내 것은 또렷, 친구 것은 작게)
     if (e.points) { // 별이 반짝, '+3'이 톡
       fx.stars(e.x, e.y, e.z + 0.3);
       fx.pop(`+${e.points}`, e.x, e.y, e.z);
-      if (e.bell === undefined) sound.point();
     }
   }
 

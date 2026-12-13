@@ -7,6 +7,7 @@ import { canPlaceBrick, nearMyPlot, iglooPercent, IGLOO_TOTAL } from './igloo.js
 import { ICONS } from './icons.js';
 import { LOOK, STORAGE_KEY, BADGES, DEFAULT_BADGE, EMOTES } from './config.js';
 import { badgeInfo } from './results.js';
+import { sound } from './sound.js';
 import { randomNickname, isValidNickname } from './nickname.js';
 import { createPreview } from './player.js';
 
@@ -192,6 +193,31 @@ export function makeResult(values, best = {}) {
 }
 
 const $ = (id) => document.getElementById(id);
+
+// 결과 화면 눈송이 폭죽: 가운데 아래에서 펑 터져 올라갔다가 살랑살랑 내려와요.
+export function snowConfetti(n = 36) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  const colors = ['#FFFFFF', '#CFE6F7', '#F2C14E', '#F6CFD3'];
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('i');
+    const a = (Math.random() - 0.5) * 1.6;        // 퍼지는 방향
+    const up = 45 + Math.random() * 35;           // 얼마나 높이(vh)
+    f.style.setProperty('--x', `${Math.sin(a) * (25 + Math.random() * 25)}vw`);
+    f.style.setProperty('--up', `-${up}vh`);
+    f.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
+    f.style.setProperty('--d', `${2.6 + Math.random() * 1.6}s`);
+    f.style.setProperty('--delay', `${Math.random() * 0.25}s`);
+    f.style.setProperty('--s', `${18 + Math.random() * 22}px`);
+    f.style.color = colors[i % colors.length];
+    f.innerHTML = ICONS.snowflake;
+    box.appendChild(f);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 5000);
+}
 
 // app: main.js가 주는 기능 { startSolo(mode), checkRoom(code), startOnline(code, team), stopGame(), leaveGame(),
 //        pause(), resume(), setLook(look), emote(id) }
@@ -419,6 +445,38 @@ export function createScreens(app) {
   };
   applyTouch();
 
+  // ---------- 소리 켜고 끄기(첫 화면·메뉴), 기기에 저장 ----------
+  function drawSound() {
+    const on = sound.enabled;
+    for (const id of ['title-sound', 'menu-sound']) {
+      const b = $(id);
+      b.querySelector('.ic').innerHTML = ICONS[on ? 'sound' : 'mute'];
+      b.querySelector('em').textContent = id === 'title-sound' ? (on ? '소리 켜짐' : '소리 꺼짐') : (on ? '소리 끄기' : '소리 켜기');
+      b.classList.toggle('off', !on);
+    }
+  }
+  for (const id of ['title-sound', 'menu-sound']) {
+    $(id).onclick = () => { sound.setEnabled(!sound.enabled); drawSound(); if (sound.enabled) sound.play('pop'); };
+  }
+  drawSound();
+
+  // ---------- 가볍게 보기(느린 기기). 너무 느리면 저절로 켜져요 ----------
+  function drawLight() { $('menu-light-text').textContent = app.light ? '가볍게 보기 끄기' : '가볍게 보기 켜기'; }
+  $('menu-light').onclick = () => { app.setLight(!app.light, true); drawLight(); };
+  drawLight();
+
+  // ---------- 홈 화면에 추가 안내(처음 한 번만, 작게) ----------
+  const INSTALL_KEY = 'snowyard-install-tip';
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let tipSeen = true;
+  try { tipSeen = !!localStorage.getItem(INSTALL_KEY); } catch (_) { /* 저장이 안 되면 안 띄워요 */ }
+  if (!standalone && !tipSeen) {
+    $('install-tip').hidden = false;
+    try { localStorage.setItem(INSTALL_KEY, '1'); } catch (_) { /* 괜찮아요 */ }
+    setTimeout(() => { $('install-tip').hidden = true; }, 12000);
+  }
+  $('install-ok').onclick = () => { $('install-tip').hidden = true; };
+
   // ---------- 감정 버튼(오른쪽 위, 키보드 1~4) ----------
   $('emote-btn').onclick = () => { $('emote-panel').hidden = !$('emote-panel').hidden; };
   $('emote-panel').querySelectorAll('button').forEach((b) => {
@@ -453,6 +511,7 @@ export function createScreens(app) {
     fillIcons($('badges'));
     $('btn-again').hidden = online; // 친구들과 놀았으면 '첫 화면'만
     show('result');
+    snowConfetti();
   }
   $('btn-again').onclick = () => { show('play'); app.startSolo(lastMode); };
 
@@ -473,11 +532,11 @@ export function createScreens(app) {
         <div class="team-badges">${badges}</div>
       </div>`;
     }).join('') || '<p class="hint">아직 기록이 없어요</p>';
-    if (screen !== 'teamresult') show('teamresult');
+    if (screen !== 'teamresult') { show('teamresult'); snowConfetti(); }
   }
   $('btn-teamresult-home').onclick = () => { online = false; app.leaveGame(); show('title'); };
   $('btn-result-home').onclick = () => { online = false; app.leaveGame(); show('title'); };
 
   show('title');
-  return { show, showResult, showTeamResult, kicked, get screen() { return screen; }, get online() { return online; }, save };
+  return { show, showResult, showTeamResult, kicked, drawLight, get screen() { return screen; }, get online() { return online; }, save };
 }

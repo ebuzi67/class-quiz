@@ -65,6 +65,9 @@ export const ICONS = {
   home: `<svg viewBox="0 0 48 48"><g ${S}><path d="M6 22L24 7l18 15M11 18v22h26V18" fill="#fff"/><path d="M20 40V28h8v12" fill="none"/></g></svg>`,
   stop: `<svg viewBox="0 0 48 48"><g ${S}><rect x="9" y="9" width="30" height="30" rx="6" fill="#fff"/><path d="M19 19v10M29 19v10" fill="none"/></g></svg>`,
   hand: `<svg viewBox="0 0 48 48"><g ${S}><rect x="6" y="12" width="36" height="26" rx="8" fill="#fff"/><path d="M14 25h20" fill="none"/></g></svg>`,
+  sound: `<svg viewBox="0 0 48 48"><g ${S}><path d="M8 19h8l10-8v26l-10-8H8z" fill="#fff"/><path d="M32 18a8 8 0 0 1 0 12M36 13a14 14 0 0 1 0 22" fill="none"/></g></svg>`,
+  mute: `<svg viewBox="0 0 48 48"><g ${S}><path d="M8 19h8l10-8v26l-10-8H8z" fill="#fff"/><path d="M33 19l9 10M42 19l-9 10" fill="none"/></g></svg>`,
+  feather: `<svg viewBox="0 0 48 48"><g ${S}><path d="M38 8C22 8 12 20 12 36l6-6c10 0 20-8 20-22z" fill="#fff"/><path d="M8 40l14-14M18 30h9M24 22h8" fill="none"/></g></svg>`,
   medal: `<svg viewBox="0 0 48 48"><g ${S}><path d="M16 4l8 14 8-14" fill="none"/><circle cx="24" cy="30" r="13" fill="#FFC93C"/><path d="M24 23l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#fff"/></g></svg>`,
 };
 

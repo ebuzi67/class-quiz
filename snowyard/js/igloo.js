@@ -236,7 +236,10 @@ export function createIglooView(scene) {
         v.ghost.material.opacity = 0.3 + Math.sin(elapsed * 5) * 0.12;
       }
       if (v.done) {
-        v.glow.material.opacity = 0.75 + Math.sin(elapsed * 4) * 0.15;
+        // 이글루 안 불빛이 천천히(약 4초에 한 번) 깜빡여요.
+        const slow = 0.5 + 0.5 * Math.sin(elapsed * 1.6);
+        v.light.intensity = 3.5 + slow * 3.5;
+        v.glow.material.opacity = 0.55 + slow * 0.35;
         v.sparkles.forEach((s, k) => {
           const a = elapsed * 1.2 + (k * Math.PI * 2) / v.sparkles.length;
           s.position.set(Math.cos(a) * 2.1, 1.2 + Math.abs(Math.sin(elapsed * 2 + k)) * 1.4, Math.sin(a) * 2.1);

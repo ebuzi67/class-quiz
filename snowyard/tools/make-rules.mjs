@@ -109,7 +109,8 @@ const snowyard = {
           z: { '.validate': num(-40, 40) },
           r: { '.validate': num(0.05, 3) },
           y: { '.validate': num(0, 30) },
-          pusher: { '.validate': 'newData.val() === auth.uid' },
+          // 미는 사람은 나 자신만. 선생님 기기는 30명 시험(teacher.html?test=25)의 가짜 친구(test-번호)도 적을 수 있어요.
+          pusher: { '.validate': `newData.val() === auth.uid || (${TEACHER} && newData.isString() && newData.val().matches(/^test-[0-9]{1,2}$/))` },
           spot: { '.validate': num(0, 50) },
           roll: {
             '.validate': "newData.hasChildren(['t', 'by', 'fromX', 'fromZ', 'fromY', 'toX', 'toZ'])",
@@ -138,6 +139,7 @@ const snowyard = {
       throws: {
         '.read': READ,
         '.write': CLEAR,
+        '.indexOn': ['at'],  // 선생님 기기가 지난 것만 골라 지울 때 써요
         $id: {
           '.write': `auth != null && ((${MEMBER} && !data.exists() && newData.child('owner').val() === auth.uid) || (!newData.exists() && (data.child('owner').val() === auth.uid || ${TEACHER} || data.child('at').val() < now - 10000)))`,
           '.validate': "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['owner', 'team', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'at'])",
@@ -157,6 +159,7 @@ const snowyard = {
       strokes: {
         '.read': READ,
         '.write': CLEAR,
+        '.indexOn': ['at'],
         $id: {
           '.write': `auth != null && ((newData.exists() && ${MEMBER} && ${ROOM}.child('info/settings/draw').val() !== false && (!data.exists() || data.child('owner').val() === auth.uid)) || (!newData.exists() && (data.child('owner').val() === auth.uid || ${TEACHER})))`,
           '.validate': "$id.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.hasChildren(['owner', 'width', 'points', 'at'])",

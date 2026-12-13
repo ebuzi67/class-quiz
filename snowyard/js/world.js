@@ -38,7 +38,7 @@ export function createWorld(scene) {
   addGround(scene);
   addZones(scene);
   const fence = addFence(scene);
-  addTrees(scene);
+  const trees = addTrees(scene);
   const tree = addChristmasTree(scene);
   addSignpost(scene);
   const snow = addSnowfall(scene);
@@ -48,6 +48,11 @@ export function createWorld(scene) {
       snow.update(dt, elapsed);
       tree.update(elapsed);
       fence.update(elapsed);
+    },
+    // 가볍게 보기: 내리는 눈 절반, 가장자리 나무는 눈 덮개·구슬 없이 단순하게
+    setLight(on) {
+      snow.setCount(on ? 0.5 : 1);
+      trees.setSimple(on);
     },
   };
 }
@@ -316,6 +321,12 @@ function addTrees(scene) {
     }
   }
   scene.add(baubles);
+  return {
+    setSimple(on) {
+      for (const m of snows) m.visible = !on;
+      baubles.visible = !on;
+    },
+  };
 }
 
 // ---------- 해 질 녘 하늘: 위는 연한 하늘색, 지평선 쪽은 분홍빛 ----------
@@ -611,9 +622,11 @@ function addSnowfall(scene) {
   points.frustumCulled = false;
   scene.add(points);
 
+  let count = n;
   return {
+    setCount(f) { count = Math.round(n * f); geo.setDrawRange(0, count); },
     update(dt, t) {
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < count; i++) {
         const k = i * 3;
         pos[k + 1] -= speed[i] * dt;
         pos[k] += Math.sin(t * 0.8 + phase[i]) * 0.3 * dt;

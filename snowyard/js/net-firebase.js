@@ -169,6 +169,7 @@ export function createFirebaseNet() {
   let offs = [];
   let joined = false, leaving = false, connected = false;
   let lastSent = 0, lastKey = '', pending = null, sendTimer = null;
+  let lastData = {}; // 마지막으로 보낸 내 동글이(달라진 칸만 보내려고)
   let room = null;
   let mirror = newMirror();
   let lineTimer = null;
@@ -190,7 +191,10 @@ export function createFirebaseNet() {
     const { d } = fb;
     const meRef = d.ref(fb.db, `${roomPath(code)}/players/${uid}`);
     await d.onDisconnect(meRef).remove();     // 창을 닫거나 끊기면 내 기록을 지워요
-    await d.set(meRef, { ...toRemote(me), at: d.serverTimestamp() });
+    const data = toRemote(me);
+    await d.set(meRef, { ...data, at: d.serverTimestamp() });
+    lastData = data;
+    lastKey = JSON.stringify(data);
   }
 
   // ---------- 눈덩이: 내 값을 먼저 바꾸고, 1초에 5번까지만 보내요 ----------
@@ -371,7 +375,8 @@ export function createFirebaseNet() {
     // 방 상태는 선생님 화면이 바꿔요(학생은 못 바꿔요).
     pause() {}, resume() {}, end() {},
 
-    // 내 동글이: 움직이거나 바뀔 때만, 초당 최대 5번, 소수 둘째 자리
+    // 내 동글이: 움직이거나 바뀔 때만, 초당 최대 5번, 소수 둘째 자리.
+    // 데이터 아끼기: 지난번과 달라진 칸만 보내요(걷는 중이면 보통 x, z 두 칸).
     sendMe(me) {
       net.lastMe = me;
       if (!joined || !connected) return;
@@ -385,14 +390,16 @@ export function createFirebaseNet() {
       sendTimer = setTimeout(() => {
         sendTimer = null;
         if (!pending || !joined) return;
-        const { d } = fb;
-        const body = { ...pending, at: d.serverTimestamp() };
-        if (!pending.emote) { body.emote = null; body.emoteAt = null; }
-        if (!pending.snowAt) body.snowAt = null;
+        const body = {};
+        for (const k in pending) if (pending[k] !== lastData[k]) body[k] = pending[k];
+        for (const k of ['emote', 'emoteAt', 'snowAt']) if (lastData[k] !== undefined && pending[k] === undefined) body[k] = null;
         lastKey = JSON.stringify(pending);
+        lastData = pending;
         pending = null;
         lastSent = Date.now();
-        d.update(d.ref(fb.db, `${roomPath(code)}/players/${uid}`), body).catch(() => {});
+        if (!Object.keys(body).length) return;
+        net.sentCount = (net.sentCount || 0) + 1;
+        fb.d.update(fb.d.ref(fb.db, `${roomPath(code)}/players/${uid}`), body).catch(() => {});
       }, wait);
     },
     onPlayers: on('players'),
