@@ -8,6 +8,8 @@ let active = null;
 /** seconds초 카운트다운을 띄워요. big: 전자칠판처럼 아주 크게 */
 export function showCountdown({ seconds = COUNT_SECONDS, big = false, onDone } = {}) {
   if (active) return active;
+  // "선물 열기!" 글꼴을 미리 받아 둬요(늦게 받아지면 다른 글꼴로 잠깐 보여요)
+  document.fonts?.load("900 72px 'Pretendard'", '선물 열기!').catch(() => {});
   const num = h('div.cd-num', {}, String(seconds));
   const el = h(`div.countdown${big ? '.big' : ''}`, {}, h('div.cd-label', {}, '🎁 선물 열기까지'), num);
   document.body.append(el);
