@@ -81,17 +81,32 @@
   </div>
 
   <!-- 결과 화면 -->
-  <div id="screen-result" class="overlay hidden">
-    <div class="card">
-      <p class="win-title">성공!</p>
-      <p id="result-stars" class="stars-row"></p>
-      <p class="card-text">별사탕 <b id="result-count">0</b> / <span id="result-total">0</span>개</p>
-      <p id="result-big" class="card-sub"></p>
-      <p id="result-celebrate" class="celebrate hidden">모든 무지개 문을 켰어요!</p>
-      <div class="btn-col">
-        <button type="button" class="menu-btn" id="btn-next" data-act="next">다음 스테이지</button>
-        <button type="button" class="menu-btn" id="btn-retry" data-act="retry">다시 하기</button>
-        <button type="button" class="menu-btn ghost" data-act="to-map">지도로</button>
+  <div id="screen-result" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas id="result-head" width="1" height="5" aria-label="스테이지 클리어"></canvas></div>
+        <div class="retro-body">
+          <div class="retro-info">
+            <p class="retro-title">성공!</p>
+            <canvas id="result-stars" class="retro-stars" width="56" height="16" aria-label="별점"></canvas>
+            <div class="retro-stat">
+              <canvas class="stat-ico" data-sprite="star" width="12" height="12"></canvas>
+              <span>별사탕</span><i class="stat-dots"></i>
+              <canvas id="result-count" class="stat-num" width="1" height="5"></canvas>
+            </div>
+            <div class="retro-stat">
+              <canvas class="stat-ico" data-sprite="bigStar" width="16" height="16"></canvas>
+              <span>숨은 큰 별</span><i class="stat-dots"></i>
+              <canvas id="result-big" class="stat-num" width="1" height="5"></canvas>
+            </div>
+            <p id="result-celebrate" class="retro-celebrate hidden">모든 무지개 문을 켰어요!</p>
+          </div>
+          <div class="btn-col retro-btns">
+            <button type="button" class="menu-btn retro-btn" id="btn-next" data-act="next">다음 스테이지</button>
+            <button type="button" class="menu-btn retro-btn" id="btn-retry" data-act="retry">다시 하기</button>
+            <button type="button" class="menu-btn retro-btn ghost" data-act="to-map">지도로</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
