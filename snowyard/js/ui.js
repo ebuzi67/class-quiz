@@ -32,6 +32,7 @@ export function actionHint(state) {
   if (zone === 'target') return 'throw';
   if (zone === 'drawing') {
     if (state.room?.settings?.draw === false) return 'drawRest'; // 선생님이 그리기를 껐어요
+    if (me.drawTool === 'eraser') return me.drawing ? 'eraseOff' : 'eraseOn';
     return me.drawing ? 'drawOff' : 'drawOn';
   }
   const now = Date.now() + (state.mode === 'online' ? state.clockOffset || 0 : 0);
@@ -87,10 +88,32 @@ export function createUI() {
     timerText: document.getElementById('timer-text'),
     roomBanner: document.getElementById('room-banner'),
     pop: document.getElementById('pop-btn'),
+    drawTools: document.getElementById('draw-tools'),
+    undo: document.getElementById('draw-undo'),
+    clear: document.getElementById('draw-clear'),
     bagCount: document.getElementById('bag-count'),
     bagPanel: document.getElementById('bag-panel'),
   };
   const shown = {};
+  // 내 그림 모두 지우기는 두 번 눌러야 해요(실수로 지우지 않게)
+  let clearTimer = 0;
+  function resetClear() {
+    clearTimeout(clearTimer);
+    el.clear.classList.remove('sure');
+    el.clear.querySelector('em').textContent = '내 그림 지우기';
+  }
+  el.clear.onclick = () => {
+    if (!el.clear.classList.contains('sure')) {
+      el.clear.classList.add('sure');
+      el.clear.querySelector('em').textContent = '한 번 더 누르면 지워요';
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(resetClear, 3000);
+      return;
+    }
+    resetClear();
+    drawApp?.drawClear();
+  };
+  el.undo.onclick = () => drawApp?.drawUndo();
   const set = (key, value, fn) => { if (shown[key] !== value) { shown[key] = value; fn(value); } };
 
   // toScreen(x, y, z) → { x, y } 화면 좌표(동글이 머리 위 원을 띄울 때)
@@ -161,16 +184,21 @@ export function createUI() {
     }
     set('help', helpText(kind, state), (v) => { el.help.textContent = v; });
 
-    // 그림 눈밭에서만: 선 굵기 버튼(터치)과 B 키 도움말
+    // 그림 눈밭에서만: 도구 버튼(가는 선·굵은 선·지우개), 되돌리기·내 그림 지우기, 키 도움말
     const inDraw = state.zone === 'drawing';
     set('inDraw', inDraw, (v) => {
       el.width.classList.toggle('show', v);
-      el.keyExtra.textContent = v ? ' | B = 선 굵기' : '';
+      el.keyExtra.textContent = v ? ' | B = 도구 · Z = 되돌리기' : '';
     });
-    set('width', me.drawWidth, (v) => {
+    const canEdit = inDraw && state.room?.status === 'play' && state.room?.settings?.draw !== false;
+    set('drawTools', canEdit, (v) => { el.drawTools.hidden = !v; if (!v) resetClear(); });
+    const tool = me.drawTool === 'eraser' ? 'eraser' : me.drawWidth;
+    set('width', tool, (v) => {
       el.width.dataset.width = v;
-      el.widthName.textContent = v === 'thin' ? '가는 선' : '굵은 선';
+      el.widthName.textContent = v === 'thin' ? '가는 선' : v === 'thick' ? '굵은 선' : '지우개';
     });
+    const mine = state.drawing.lines.filter((l) => l.owner === me.id).length;
+    set('myLines', mine, (v) => { el.undo.disabled = el.clear.disabled = !v; if (!v) resetClear(); });
 
     // 눈사람 옆: 맨 위 꺼내기 버튼(터치)과 B 키 도움말
     const pop = !inDraw && state.room?.status === 'play' && canPop(state);
@@ -200,6 +228,7 @@ export function createUI() {
 
 // 가방 칸: 눈덩이(누르면 앞에 꺼내 놓기)와 소품(누르면 꾸밀 것으로 골라요)
 let bagApp = null;
+let drawApp = null; // 그림 되돌리기·지우기(main.js의 app)
 function drawBag(bag) {
   const box = document.getElementById('bag-slots');
   const cells = [];
@@ -542,6 +571,8 @@ export function createScreens(app) {
   $('emote-btn').onclick = () => { $('emote-panel').hidden = !$('emote-panel').hidden; $('bag-panel').hidden = true; };
   // 가방(키보드 E)
   bagApp = app;
+  drawApp = app;
+  addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !e.repeat && screen === 'play') app.drawUndo(); });
   const toggleBag = () => {
     const p = $('bag-panel');
     p.hidden = !p.hidden;

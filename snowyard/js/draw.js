@@ -1,7 +1,8 @@
 // 그림 눈밭 (서쪽): 걸어간 자리에 남색 띠가 그려져요.
 // - 놀이 데이터: state.drawing.lines = [{ id, owner, width, points: [x, z, x, z, ...], time }]
 //   time은 선을 시작한 시각(ms, Date.now). 3분 뒤 1분에 걸쳐 사라져요.
-// - 동글이 data.drawing(켜짐), data.drawWidth('thin'/'thick'), data.lineId(지금 그리는 선)
+// - 동글이 data.drawing(켜짐), data.drawWidth('thin'/'thick'), data.drawTool('pen'/'eraser'), data.lineId(지금 그리는 선)
+// - 내 그림 고치기: 지우개(걸어간 자리의 내 선만 지워요, 선이 끊기면 둘로 나뉘어요), 되돌리기(마지막 선), 내 그림 모두 지우기
 import * as THREE from 'three';
 import { DRAW } from './config.js';
 
@@ -36,6 +37,64 @@ function startLine(state, p, now, net, points = [round(p.x), round(p.z)]) {
 
 const round = (v) => Math.round(v * 100) / 100;
 
+// 그리던 선을 마치고 친구들에게 저장
+function endLine(p, net) {
+  if (p.lineId && net.lineEnd) net.lineEnd(p.lineId);
+  p.lineId = null;
+}
+
+// 지우개: (x, z) 가까이 있는 내 선의 점을 지워요. 가운데가 지워지면 선이 둘로 나뉘어요. 지웠으면 true
+export function eraseAt(state, p, x, z, net) {
+  const D = state.drawing;
+  const R2 = DRAW.eraserRadius * DRAW.eraserRadius;
+  let changed = false;
+  for (const line of D.lines.slice()) {
+    if (line.owner !== p.id) continue;
+    const pts = line.points;
+    const parts = [];
+    let cur = [], hit = false;
+    for (let i = 0; i < pts.length; i += 2) {
+      const dx = pts[i] - x, dz = pts[i + 1] - z;
+      if (dx * dx + dz * dz <= R2) { hit = true; if (cur.length) { parts.push(cur); cur = []; } }
+      else cur.push(pts[i], pts[i + 1]);
+    }
+    if (!hit) continue;
+    if (cur.length) parts.push(cur);
+    changed = true;
+    const keep = parts.filter((seg) => seg.length >= 4); // 점 하나만 남은 조각은 버려요
+    if (!keep.length) { net.lineRemove(line.id); continue; }
+    net.lineUpdate(line.id, keep[0]);
+    for (const seg of keep.slice(1)) {
+      net.lineAdd({ id: `${p.id}-${D.nextLineId++}`, owner: p.id, width: line.width, points: seg, time: line.time });
+    }
+  }
+  if (changed) { // 나뉘어서 30선이 넘으면 오래된 것부터
+    const mine = D.lines.filter((l) => l.owner === p.id);
+    for (let i = 0; i < mine.length - DRAW.maxLinesPerPlayer; i++) net.lineRemove(mine[i].id);
+  }
+  return changed;
+}
+
+// 되돌리기: 내가 마지막에 그린 선 하나를 지워요. 지웠으면 true
+export function undoLine(state, p, net) {
+  endLine(p, net);
+  const mine = state.drawing.lines.filter((l) => l.owner === p.id);
+  const last = mine[mine.length - 1];
+  if (!last) return false;
+  net.lineRemove(last.id);
+  if (p.drawing && p.drawTool === 'pen') p.drawing = false; // 바로 다시 그려지지 않게 그리기는 꺼요
+  return true;
+}
+
+// 내 그림 모두 지우기(친구 그림은 그대로). 지운 선 수
+export function clearMyLines(state, p, net) {
+  endLine(p, net);
+  if (p.drawTool === 'pen') p.drawing = false;
+  const mine = state.drawing.lines.filter((l) => l.owner === p.id);
+  for (const l of mine) net.lineRemove(l.id);
+  return mine.length;
+}
+
 // 1/60초마다
 export function stepDraw(state, p, input, dt, zoneId, net, now = Date.now()) {
   const D = state.drawing;
@@ -56,21 +115,30 @@ export function stepDraw(state, p, input, dt, zoneId, net, now = Date.now()) {
     return;
   }
 
-  if (input.alt) {                    // 굵기 바꾸기(버튼 또는 B)
-    p.drawWidth = p.drawWidth === 'thin' ? 'thick' : 'thin';
-    if (p.drawing) startLine(state, p, now, net);
-    state.events.push({ type: 'width', width: p.drawWidth });
+  if (input.alt) {                    // 도구 바꾸기(버튼 또는 B): 가는 선 → 굵은 선 → 지우개 → 가는 선
+    endLine(p, net);
+    if (p.drawTool === 'eraser') { p.drawTool = 'pen'; p.drawWidth = 'thin'; }
+    else if (p.drawWidth === 'thin') p.drawWidth = 'thick';
+    else p.drawTool = 'eraser';
+    if (p.drawing && p.drawTool === 'pen') startLine(state, p, now, net);
+    state.events.push({ type: 'width', width: p.drawTool === 'eraser' ? 'eraser' : p.drawWidth });
   }
 
-  if (input.actionDown) {             // 그리기 켜기/끄기
-    if (p.drawing && p.lineId && net.lineEnd) net.lineEnd(p.lineId); // 끄면 선 저장
+  if (input.actionDown) {             // 그리기(또는 지우개) 켜기/끄기
+    endLine(p, net);                  // 끄면 선 저장
     p.drawing = !p.drawing;
-    p.lineId = null;
-    if (p.drawing) startLine(state, p, now, net);
+    if (p.drawing && p.drawTool === 'pen') startLine(state, p, now, net);
     state.events.push({ type: 'draw', on: p.drawing });
   }
 
   if (!p.drawing) return;
+  if (p.drawTool === 'eraser') {      // 지우개: 걸어간 자리의 내 선을 지워요
+    if (eraseAt(state, p, p.x, p.z, net)) {
+      p.eraseSound = (p.eraseSound || 0) - dt;
+      if (p.eraseSound <= 0) { state.events.push({ type: 'erase', x: p.x, z: p.z }); p.eraseSound = 0.25; }
+    }
+    return;
+  }
   let line = D.lines.find((l) => l.id === p.lineId) || startLine(state, p, now, net);
   const n = line.points.length;
   const lx = line.points[n - 2], lz = line.points[n - 1];
@@ -113,8 +181,21 @@ export function createDrawView(scene) {
   const root = new THREE.Group();
   root.position.y = 0.045;
   scene.add(root);
+  // 지우개 고리: 지우개를 고르면 내 발밑에(켜면 진하게)
+  const ring = new THREE.Mesh(new THREE.RingGeometry(DRAW.eraserRadius - 0.12, DRAW.eraserRadius, 32),
+    new THREE.MeshBasicMaterial({ color: '#FF7EB6', transparent: true, opacity: 0.5, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.renderOrder = 3;
+  ring.visible = false;
+  scene.add(ring);
 
   function draw(state, now = Date.now()) {
+    const me = state.me && state.players?.[state.me];
+    ring.visible = !!me && me.drawTool === 'eraser' && state.zone === 'drawing';
+    if (ring.visible) {
+      ring.position.set(me.x, 0.06, me.z);
+      ring.material.opacity = me.drawing ? 0.9 : 0.4;
+    }
     const alive = new Set();
     for (const line of state.drawing.lines) {
       alive.add(line.id);

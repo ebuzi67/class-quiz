@@ -10,7 +10,7 @@ import { createPlayerData, stepPlayer, createPlayerView, drawPlayer } from './pl
 import { createSnowData, stepSnow, createSnowView, ballPushedBy, pushSpeed, applyBalls, smoothBalls, snowmanHeightCm, stackHint } from './snowball.js';
 import { createIglooData, stepIgloo, createIglooView, iglooPercent, IGLOO_TOTAL } from './igloo.js';
 import { createThrowData, stepThrow, createThrowView, receiveThrow } from './throw.js';
-import { createDrawData, stepDraw, createDrawView } from './draw.js';
+import { createDrawData, stepDraw, createDrawView, undoLine, clearMyLines } from './draw.js';
 import { createInput } from './input.js';
 import { createCamera } from './camera.js';
 import { createUI, actionHint, createScreens } from './ui.js';
@@ -79,7 +79,7 @@ function resetWorld() {
   state.throwing.nextThrowId = start;
   for (const id in state.players) {
     const p = state.players[id];
-    p.drawing = false; p.lineId = null; p.bricks = 0; p.holdUsed = false;
+    p.drawing = false; p.lineId = null; p.bricks = 0; p.holdUsed = false; p.drawTool = 'pen';
   }
 }
 let coopAcc = 0; // 아직 보내지 않은 함께 민 시간(초)
@@ -336,6 +336,16 @@ const app = {
     const why = dropBagBall(state, state.players[state.me], i, net);
     if (why) say(why);
   },
+  // 그림 눈밭: 내 마지막 선 지우기 · 내 그림 모두 지우기
+  drawUndo() {
+    if (!playing || state.room?.status !== 'play' || state.zone !== 'drawing') return;
+    if (undoLine(state, state.players[state.me], net)) state.events.push({ type: 'erase' });
+  },
+  drawClear() {
+    if (!playing || state.room?.status !== 'play' || state.zone !== 'drawing') return;
+    const n = clearMyLines(state, state.players[state.me], net);
+    if (n) { state.events.push({ type: 'erase' }); say('내 그림을 지웠어요'); }
+  },
   bagSelect(i) { const bag = state.snow.bag; if (i < bag.items.length) { bag.sel = i; sound.pop(); } },
 };
 const screens = createScreens(app);
@@ -428,7 +438,7 @@ function step(dt) {
 
 // 소리·효과 알림 처리
 // 소리: 내 것은 또렷하게, 친구 것은 작게(sound.friend가 거리·횟수를 봐서 줄이거나 빼요)
-const EVENT_SOUND = { brick: 'brick', brickMade: 'pop', draw: 'pop', width: 'pop', throw: 'whoosh', pick: 'ding', decorate: 'stack', popBall: 'puff' };
+const EVENT_SOUND = { brick: 'brick', brickMade: 'pop', draw: 'pop', width: 'pop', throw: 'whoosh', pick: 'ding', decorate: 'stack', popBall: 'puff', erase: 'puff' };
 function handleEvents() {
   const me = state.players[state.me];
   for (const e of state.events) {

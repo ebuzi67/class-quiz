@@ -96,4 +96,11 @@ export const ICONS = {
   takeOut: `<svg viewBox="0 0 48 48"><g ${S}>
     <circle cx="24" cy="34" r="9" fill="#fff"/>
     <path d="M24 20V4M16 11l8-8 8 8" fill="none"/></g></svg>`,
+  eraser: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M28 8l14 14-18 18H14L6 32z" fill="#FF7EB6"/>
+    <path d="M17 19l14 14M14 40h28" fill="none"/></g></svg>`,
+  undo: `<svg viewBox="0 0 48 48"><g ${S} fill="none">
+    <path d="M14 10L6 18l8 8"/><path d="M6 18h22a12 12 0 0 1 0 24H16"/></g></svg>`,
+  trash: `<svg viewBox="0 0 48 48"><g ${S}>
+    <path d="M10 14h28l-3 28H13z" fill="#fff"/><path d="M6 14h36M18 14V7h12v7M20 22v13M28 22v13" fill="none"/></g></svg>`,
 };

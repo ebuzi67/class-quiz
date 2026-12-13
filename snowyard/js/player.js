@@ -28,6 +28,7 @@ export function createPlayerData(id, options = {}) {
     snowHat: 0,             // 눈뭉치에 맞아 생긴 눈 모자 남은 시간(초)
     drawing: false,         // 그리기 켜짐
     drawWidth: 'thin',      // 선 굵기 'thin' / 'thick'
+    drawTool: 'pen',        // 그림 눈밭 도구 'pen'(그리기) / 'eraser'(지우개)
     lineId: null,           // 지금 그리는 선
     emote: null,            // 감정 말풍선 { id, at(시각 ms) }
   };

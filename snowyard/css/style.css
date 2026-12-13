@@ -973,3 +973,49 @@ small, .hint, .subtitle, .score-row span, .big-btn em, .action-text small, .rota
 .bag-slot.on { background: #FFE9B8; box-shadow: 0 0 0 3px var(--accent); }
 .bag-slot:active { transform: translateY(2px); }
 .bag-help { margin: 8px 2px 0; font-family: var(--font-body); font-size: 13px; color: #56627C; }
+
+/* ================= 그림 눈밭: 지우개·되돌리기·내 그림 지우기 ================= */
+.width-btn[data-width="eraser"] .width-line {
+  width: 40px;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: #FF7EB6;
+  transform: rotate(-20deg);
+}
+.draw-tools {
+  position: fixed;
+  left: calc(50% + 145px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 102px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+}
+.draw-tools[hidden] { display: none; }
+.draw-tools button {
+  width: 150px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  line-height: 1.1;
+  touch-action: manipulation;
+}
+.draw-tools button span { flex: none; width: 30px; height: 30px; }
+.draw-tools button em { font-style: normal; }
+.draw-tools button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.draw-tools button:disabled { opacity: 0.45; }
+.draw-tools button.sure { background: #FFD9D9; border-color: var(--red); }
+/* 터치가 아닐 때(노트북)는 오른쪽 아래에 */
+body:not(.touch) .draw-tools { left: auto; right: 20px; bottom: 90px; }
+body.touch-off .draw-tools { left: auto; right: 20px; bottom: 90px; }

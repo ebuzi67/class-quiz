@@ -127,6 +127,8 @@ export const ACTIONS = {
   drawOn:     { icon: 'pencil',  name: '그리기 켜기',  help: '걸으면 선이 생겨요' },
   drawOff:    { icon: 'pencil',  name: '그리기 끄기',  help: '누르면 멈춰요' },
   drawRest:   { icon: 'pencil',  name: '그리기 쉬는 중', help: '선생님이 잠깐 껐어요' },
+  eraseOn:    { icon: 'eraser',  name: '지우개 켜기',  help: '걸으면 내 선이 지워져요' },
+  eraseOff:   { icon: 'eraser',  name: '지우개 끄기',  help: '누르면 멈춰요' },
   // 광장 눈사람 만들기·꾸미기({item}은 소품 이름으로 바뀌어요)
   merge:      { icon: 'snowman', name: '눈사람 합체!',   help: '손을 떼면 위로 퐁' },
   figureStack:{ icon: 'snowman', name: '눈사람에 올리기', help: '손을 떼면 올라가요' },
@@ -275,6 +277,7 @@ export const DRAW = {
   fadeTime: 60,         // 이 시간 동안 서서히 사라져요(초)
   color: '#283655',
   opacity: 0.55,
+  eraserRadius: 0.7,    // 지우개: 동글이 가운데에서 이만큼(m) 안의 내 선이 지워져요
 };
 
 // 동글이 꾸미기
