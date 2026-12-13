@@ -228,18 +228,53 @@ var Screens = {
   },
 
   // ---------- 결과 화면 ----------
+  // 글자 지도 글꼴로 캔버스에 글을 써요 (캔버스 크기를 글에 맞춰요).
+  pixelText: function (canvas, text) {
+    canvas.width = Math.max(1, Sprites.textWidth(text, 1));
+    canvas.height = 5;
+    var g = canvas.getContext('2d');
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    Sprites.drawText(g, text, 0, 0, 1);
+  },
+
+  // 결과 창: 옛날 게임기 대화창 모양
   showResult: function (info) {
-    this.el('result-count').textContent = info.collected;
-    this.el('result-total').textContent = info.total;
-    var stars = '';
-    for (var k = 0; k < 3; k++) stars += '<i class="' + (k < info.rating ? 'on' : 'off') + '">★</i>';
-    this.el('result-stars').innerHTML = stars;
-    this.el('result-big').textContent = '숨은 큰 별 ' + info.big + '개';
+    var self = this;
+    this.pixelText(this.el('result-head'), 'STAGE ' + info.id + ' CLEAR!');
+    this.pixelText(this.el('result-count'), info.collected + '/' + info.total);
+    this.pixelText(this.el('result-big'), info.big + '/3');
+    // 작은 아이콘
+    var icons = document.querySelectorAll('#screen-result .stat-ico');
+    for (var i = 0; i < icons.length; i++) {
+      var g = icons[i].getContext('2d');
+      g.clearRect(0, 0, icons[i].width, icons[i].height);
+      g.drawImage(Sprites.images[icons[i].getAttribute('data-sprite')], 0, 0);
+    }
     this.el('result-celebrate').classList.toggle('hidden', !info.allDone);
     var next = this.el('btn-next');
     next.classList.toggle('hidden', !info.hasNext);
     next.toggleAttribute('data-first', info.hasNext);
     this.el('btn-retry').toggleAttribute('data-first', !info.hasNext);
     this.show('screen-result');
+
+    // 별점: 빈 별 3개를 그린 뒤, 받은 별을 하나씩 '띵' 하고 채워요.
+    var cv = this.el('result-stars');
+    var sg = cv.getContext('2d');
+    if (!Sprites.images.bigStarEmpty) {
+      Sprites.images.bigStarEmpty = Sprites.build(SPRITE_MAPS.bigStar.map(function (r) { return r.replace(/3/g, '2'); }), false);
+    }
+    sg.clearRect(0, 0, cv.width, cv.height);
+    for (var k = 0; k < 3; k++) sg.drawImage(Sprites.images.bigStarEmpty, k * 20, 0);
+    var token = this.resultToken = (this.resultToken || 0) + 1;
+    for (var n = 0; n < info.rating; n++) {
+      (function (n) {
+        setTimeout(function () {
+          if (self.resultToken !== token) return;
+          sg.clearRect(n * 20, 0, 16, 16);
+          sg.drawImage(Sprites.images.bigStar, n * 20, 0);
+          Sound.play('star');
+        }, 380 + n * 320);
+      })(n);
+    }
   }
 };

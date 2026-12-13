@@ -439,3 +439,134 @@ button:focus-visible, button.kb-focus {
   .island-name { font-size: 20px; margin-bottom: 4px; }
   .map-head h2 { font-size: 26px; }
 }
+
+/* ---------- 결과 창: 옛날 게임기 대화창 모양 ---------- */
+.retro-overlay {
+  /* 어두운 바탕에 가로 줄무늬(옛날 텔레비전 주사선) */
+  background: repeating-linear-gradient(0deg,
+    rgba(43, 45, 92, 0.68) 0 3px,
+    rgba(43, 45, 92, 0.5) 3px 6px);
+}
+.retro-shadow {
+  /* 네모 계단 모서리를 따라가는 딱딱한 그림자 */
+  filter: drop-shadow(8px 8px 0 var(--coral));
+  animation: retro-pop 0.28s steps(4) both;
+  max-width: 96vw;
+}
+@keyframes retro-pop {
+  from { transform: scale(0.3); }
+  to   { transform: scale(1); }
+}
+.retro-win {
+  background: var(--cream);
+  border: 6px solid var(--navy);
+  /* 안쪽에 한 줄 더: 크림 틈 + 남색 선 = 두 줄 테두리 */
+  box-shadow: inset 0 0 0 4px var(--cream), inset 0 0 0 8px var(--navy);
+  /* 모서리를 한 칸씩 깎아 픽셀 계단처럼 */
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%,
+    6px calc(100% - 6px), 0 calc(100% - 6px));
+  padding: 14px 16px 18px;
+  text-align: center;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+.retro-head {
+  background: var(--coral);
+  border: 4px solid var(--navy);
+  margin: 0 0 10px;
+  padding: 7px 14px;
+  line-height: 0;
+}
+.retro-head canvas { height: 20px; width: auto; }
+.retro-win canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+.retro-body { display: flex; flex-direction: column; align-items: center; padding: 0 14px; }
+.retro-info { display: flex; flex-direction: column; align-items: center; }
+
+.retro-title {
+  margin: 0;
+  font-size: 50px;
+  line-height: 1.15;
+  color: var(--coral);
+  letter-spacing: 4px;
+  /* 계단처럼 두꺼운 남색 테두리 */
+  text-shadow:
+    -3px 0 0 var(--navy), 3px 0 0 var(--navy), 0 -3px 0 var(--navy), 0 3px 0 var(--navy),
+    -3px -3px 0 var(--navy), 3px -3px 0 var(--navy), -3px 3px 0 var(--navy), 3px 3px 0 var(--navy),
+    6px 6px 0 var(--navy);
+  animation: retro-blink-title 0.9s steps(1) 3;
+}
+@keyframes retro-blink-title { 50% { color: var(--cream); } }
+
+.retro-stars { width: 224px; height: 64px; margin: 6px 0 10px; }
+
+.retro-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 300px;
+  font-size: 22px;
+  margin: 2px 0;
+}
+.stat-ico { height: 24px; width: auto; }
+.stat-dots {
+  flex: 1;
+  height: 4px;
+  align-self: center;
+  margin-top: 6px;
+  background-image: linear-gradient(90deg, var(--navy) 0 4px, transparent 4px 8px);
+  background-size: 8px 4px;
+}
+.stat-num { height: 20px; width: auto; }
+
+.retro-celebrate {
+  margin: 8px 0 0;
+  font-size: 22px;
+  background: var(--green);
+  border: 4px solid var(--navy);
+  padding: 4px 12px;
+}
+
+.retro-btns { margin-top: 14px; gap: 12px; }
+.retro-btn {
+  position: relative;
+  border-radius: 0;
+  border-width: 4px;
+  box-shadow: 5px 5px 0 var(--navy);
+  min-width: 240px;
+  min-height: 54px;
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+.retro-btn.ghost { background: var(--mint); }
+/* 고른 버튼 왼쪽에 깜빡이는 ▶ 화살표 (옛날 게임 메뉴처럼) */
+.retro-btn:focus-visible, .retro-btn.kb-focus { outline: none; }
+.retro-btn:focus-visible::before, .retro-btn.kb-focus::before, .retro-btn:hover::before {
+  content: "";
+  position: absolute;
+  left: -30px;
+  top: 50%;
+  margin-top: -10px;
+  border: 10px solid transparent;
+  border-left: 14px solid var(--navy);
+  border-right: 0;
+  animation: retro-cursor 0.6s steps(1) infinite;
+}
+@keyframes retro-cursor { 50% { opacity: 0; } }
+
+/* 휴대폰처럼 낮은 화면: 왼쪽에 결과, 오른쪽에 버튼 */
+@media (max-height: 520px) {
+  .retro-win { padding: 10px 12px 12px; }
+  .retro-head { margin-bottom: 6px; padding: 5px 10px; }
+  .retro-head canvas { height: 15px; }
+  .retro-body { flex-direction: row; align-items: center; gap: 40px; padding: 0 8px 0 4px; }
+  .retro-title { font-size: 36px; }
+  .retro-stars { width: 168px; height: 48px; margin: 4px 0 6px; }
+  .retro-stat { width: 250px; font-size: 18px; }
+  .stat-ico { height: 18px; }
+  .stat-num { height: 15px; }
+  .retro-celebrate { font-size: 17px; }
+  .retro-btns { margin-top: 0; gap: 10px; }
+  .retro-btn { min-width: 190px; min-height: 46px; font-size: 20px; }
+}
