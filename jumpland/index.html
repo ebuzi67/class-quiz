@@ -67,15 +67,25 @@
   </section>
 
   <!-- 설정 (섬 지도의 톱니바퀴) -->
-  <div id="settings" class="overlay hidden">
-    <div class="card">
-      <p class="card-title">설정</p>
-      <p class="card-text">지금: <b id="settings-mode"></b></p>
-      <div class="btn-col">
-        <button type="button" class="menu-btn" data-act="change-mode" data-first>모드 바꾸기</button>
-        <button type="button" class="menu-btn" data-act="sound">소리: 켜짐</button>
-        <button type="button" class="menu-btn hidden" id="btn-relock" data-act="relock">다시 잠그기</button>
-        <button type="button" class="menu-btn ghost" data-act="close-settings">닫기</button>
+  <div id="settings" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="SETTINGS" width="1" height="5" aria-label="설정"></canvas></div>
+        <div class="retro-body">
+          <div class="retro-info">
+            <p class="retro-title still">설정</p>
+            <div class="retro-stat">
+              <span>지금 모드</span><i class="stat-dots"></i>
+              <b id="settings-mode" class="stat-word"></b>
+            </div>
+          </div>
+          <div class="btn-col retro-btns">
+            <button type="button" class="menu-btn retro-btn" data-act="change-mode" data-first>모드 바꾸기</button>
+            <button type="button" class="menu-btn retro-btn" data-act="sound">소리: 켜짐</button>
+            <button type="button" class="menu-btn retro-btn hidden" id="btn-relock" data-act="relock">다시 잠그기</button>
+            <button type="button" class="menu-btn retro-btn ghost" data-act="close-settings">닫기</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -112,14 +122,22 @@
   </div>
 
   <!-- 멈춤 화면 -->
-  <div id="screen-pause" class="overlay hidden">
-    <div class="card">
-      <p class="card-title">멈춤</p>
-      <div class="btn-col">
-        <button type="button" class="menu-btn" data-act="resume" data-first>계속하기</button>
-        <button type="button" class="menu-btn" data-act="retry">다시 하기</button>
-        <button type="button" class="menu-btn" data-act="to-map">그만하기(지도로)</button>
-        <button type="button" class="menu-btn ghost" data-act="sound">소리: 켜짐</button>
+  <div id="screen-pause" class="overlay retro-overlay hidden">
+    <div class="retro-shadow">
+      <div class="retro-win">
+        <div class="retro-head"><canvas data-pixel-text="PAUSE" width="1" height="5" aria-label="멈춤"></canvas></div>
+        <div class="retro-body">
+          <div class="retro-info">
+            <p class="retro-title still">멈춤</p>
+            <canvas class="retro-kongi" data-sprite="kongiIdle" width="16" height="16" aria-hidden="true"></canvas>
+          </div>
+          <div class="btn-col retro-btns">
+            <button type="button" class="menu-btn retro-btn" data-act="resume" data-first>계속하기</button>
+            <button type="button" class="menu-btn retro-btn" data-act="retry">다시 하기</button>
+            <button type="button" class="menu-btn retro-btn" data-act="to-map">그만하기(지도로)</button>
+            <button type="button" class="menu-btn retro-btn ghost" data-act="sound">소리: 켜짐</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
