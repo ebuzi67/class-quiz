@@ -103,6 +103,14 @@ export class CameraRig {
       overview: new THREE.Vector3(0, 19, 15.5), // ref1처럼 위에서 가깝게: 트리가 크고 아치는 화면 밖
     };
     this.pos = this.target.clone().add(this.offsets.follow);
+    this.zoom = 1; // 마우스 휠·두 손가락으로 가까이(작게)·멀리(크게)
+    this.focus = null; // 포토존에서 사진 찍을 때 잠깐 무대 가운데를 봐요
+    this.focusZoom = 0.62; // 그때는 조금 가까이(앞의 큰 나무가 가리지 않게)
+  }
+
+  /** 줌: k < 1이면 가까이, k > 1이면 멀리 */
+  zoomBy(k) {
+    this.zoom = Math.min(CameraRig.ZOOM_MAX, Math.max(CameraRig.ZOOM_MIN, this.zoom * k));
   }
 
   setView(v, snap = false) {
@@ -121,18 +129,27 @@ export class CameraRig {
 
   update(dt, snap = false) {
     // 캐릭터보다 조금 앞(북쪽)을 봐서 캐릭터가 화면 아래쪽에 오고 앞이 넓게 보여요
-    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -4.5) : this.ahead.copy(this.target).add(this.lead);
+    const goal = this.view === 'overview' ? new THREE.Vector3(0, 0, -4.5) : this.focus || this.ahead.copy(this.target).add(this.lead.clone().multiplyScalar(Math.min(1, this.zoom)));
     const k = snap ? 1 : 1 - Math.exp(-dt * 4);
     this.look.lerp(goal, k);
     const off = this.offsets[this.view];
     // 세로 화면에서는 조금 더 멀리서 봐요
-    const far = this.camera.aspect < 1 ? 1.25 : 1;
+    const z = this.focus ? this.focusZoom : this.zoom;
+    const far = (this.camera.aspect < 1 ? 1.25 : 1) * (this.view === 'follow' ? z : 1);
     const want = this.look.clone().add(off.clone().multiplyScalar(far));
     this.pos.lerp(want, k);
     this.camera.position.copy(this.pos);
+    // 멀리 볼수록 안개도 멀리 밀어서 마을이 흐려지지 않게 해요
+    if (this.view === 'follow' && this.scene?.fog) {
+      this.scene.fog.near = 34 + Math.max(0, this.zoom - 1) * 22;
+      this.scene.fog.far = 78 + Math.max(0, this.zoom - 1) * 30;
+    }
     this.camera.lookAt(this.look.x, this.look.y + (this.view === 'overview' ? 0 : 0.8), this.look.z);
   }
 }
+
+CameraRig.ZOOM_MIN = 0.5;
+CameraRig.ZOOM_MAX = 1.7;
 
 /** 처음 몇 초 프레임을 재서 느리면 가벼운 모드로 바꿔요 */
 export class FpsWatch {

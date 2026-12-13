@@ -177,3 +177,65 @@ export async function releaseName(db, code, sid) {
 }
 
 export const setLocked = (db, code, on) => db.set(`${cls(code)}/meta/locked`, !!on);
+
+/**
+ * 고른 것만 지워요(선생님만). 학급 코드·PIN·학급 설정은 남아요.
+ * - letters: 편지 글과 그림만 지워요(선물 상자는 트리 아래에 남아요)
+ * - gifts:   선물·편지·보낸 기록·받은 수·알림을 모두 지우고 "선물 열기" 전으로 돌려요
+ * - roster:  명단·이름 고르기·꾸미기·짝·갤러리 사진까지 지워요(선물도 함께 지워져요)
+ */
+export async function wipeParts(db, code, { roster = false, gifts = false, letters = false } = {}) {
+  const c = cls(code);
+  const upd = {};
+  if (roster) gifts = true;
+  if (gifts) {
+    for (const k of ['gifts', 'letters', 'sentBy', 'recv', 'nudges']) upd[`${c}/${k}`] = null;
+    upd[`${c}/meta/phase`] = 'play';
+    upd[`${c}/meta/countAt`] = null;
+    upd[`${c}/meta/openedAt`] = null;
+  } else if (letters) {
+    const all = (await db.get(`${c}/letters`)) || {};
+    for (const gid of Object.keys(all)) {
+      upd[`${c}/letters/${gid}/text`] = null;
+      upd[`${c}/letters/${gid}/drawing`] = null;
+    }
+  }
+  if (roster) {
+    for (const k of ['roster', 'claims', 'members', 'looks', 'presence', 'assign', 'gallery']) upd[`${c}/${k}`] = null;
+  }
+  if (Object.keys(upd).length) await db.update('', upd);
+}
+
+/** 명단을 새로 넣어요(명단을 지운 뒤 같은 입장 코드로 다시 쓸 때) */
+export async function setRoster(db, code, list) {
+  const r = {};
+  for (const s of list) r[s.sid] = { name: s.name };
+  await db.set(`${cls(code)}/roster`, r);
+}
+
+// ── 포토존 학급 갤러리
+export const GALLERY_SLOTS = 10;
+
+/** 사진 한 장 올리기: 학생마다 1~10칸을 돌아가며 써요(가득 차면 가장 오래된 칸에 덮어써요) */
+export async function uploadPhoto(db, code, sid, img) {
+  const key = `xmas-gallery-${code}-${sid}`;
+  let n = 0;
+  try { n = +localStorage.getItem(key) || 0; } catch { /* */ }
+  const slot = (n % GALLERY_SLOTS) + 1;
+  await db.set(`${cls(code)}/gallery/${sid}/${slot}`, { img, at: db.serverTime() });
+  try { localStorage.setItem(key, String(n + 1)); } catch { /* */ }
+  return slot;
+}
+
+/** 선생님: 갤러리 전체 읽기 → [{ sid, slot, img, at }] (최근 것부터) */
+export async function readGallery(db, code) {
+  const all = (await db.get(`${cls(code)}/gallery`)) || {};
+  const out = [];
+  for (const [sid, slots] of Object.entries(all)) {
+    for (const [slot, p] of Object.entries(slots || {})) if (p?.img) out.push({ sid, slot, img: p.img, at: p.at || 0 });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+export const removePhoto = (db, code, sid, slot) => db.remove(`${cls(code)}/gallery/${sid}/${slot}`);
+export const clearGallery = (db, code) => db.remove(`${cls(code)}/gallery`);

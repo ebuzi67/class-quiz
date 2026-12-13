@@ -93,7 +93,7 @@ const { chromium } = require('playwright');
     await kids['가람'].evaluate(() => window.__xmas.enterPost());
     await kids['가람'].waitForSelector('.sheet.post >> text=선물을 다 보냈어요', { timeout: 10000 });
     ok(true, '무작위: 한 명은 한 번만 보내요');
-    await t.click('text=🗑 학급 데이터 지우기');
+    await t.click('text=🗑 학급 데이터 지우기'); await t.click('.wipe-modal >> text=전체 삭제'); await t.fill('.wipe-modal input[aria-label="입장 코드 확인"]', (await t.textContent('.t-card .big-code')).trim()); await t.click('.wipe-modal >> text=🗑 학급 전체 지우기');
     await t.waitForSelector('input[name=name]', { timeout: 10000 });
     for (const p of Object.values(kids)) await p.close();
     await t.close();
@@ -146,7 +146,7 @@ const { chromium } = require('playwright');
     await t.waitForTimeout(600);
     ok(await t.isVisible('.letter-row.hidden-l'), '편지 숨기기');
     await t.screenshot({ path: `${outDir}/m6-teacher-choose.png`, fullPage: true });
-    await t.click('text=🗑 학급 데이터 지우기');
+    await t.click('text=🗑 학급 데이터 지우기'); await t.click('.wipe-modal >> text=전체 삭제'); await t.fill('.wipe-modal input[aria-label="입장 코드 확인"]', (await t.textContent('.t-card .big-code')).trim()); await t.click('.wipe-modal >> text=🗑 학급 전체 지우기');
     await t.waitForSelector('input[name=name]', { timeout: 10000 });
     await t.close();
   }
@@ -164,7 +164,7 @@ const { chromium } = require('playwright');
     await t.waitForTimeout(1200);
     const pairs2 = await t.$$eval('.kid .pair', (els) => els.map((e) => e.textContent.replace('→', '').trim()));
     ok(pairs2.length === 5 && new Set(pairs2).size === 5, '다시 출석하면 끼워져서 5명 모두 1개씩: ' + pairs2.join(','));
-    await t.click('text=🗑 학급 데이터 지우기');
+    await t.click('text=🗑 학급 데이터 지우기'); await t.click('.wipe-modal >> text=전체 삭제'); await t.fill('.wipe-modal input[aria-label="입장 코드 확인"]', (await t.textContent('.t-card .big-code')).trim()); await t.click('.wipe-modal >> text=🗑 학급 전체 지우기');
     await t.waitForSelector('input[name=name]', { timeout: 10000 });
   }
   console.log(errors.length ? 'ERR\n' + errors.join('\n') : '오류 없음');

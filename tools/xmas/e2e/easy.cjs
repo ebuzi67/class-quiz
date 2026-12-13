@@ -114,7 +114,7 @@ const { chromium } = require('playwright');
   await t.click('[aria-label="쉬운 모드"]');
   await q.waitForTimeout(1500);
   ok(await q.evaluate(() => document.documentElement.dataset.easy === '0'), '선생님이 쉬운 모드를 끄면 학생 화면도 바뀌어요');
-  await t.click('text=🗑 학급 데이터 지우기');
+  await t.click('text=🗑 학급 데이터 지우기'); await t.click('.wipe-modal >> text=전체 삭제'); await t.fill('.wipe-modal input[aria-label="입장 코드 확인"]', (await t.textContent('.t-card .big-code')).trim()); await t.click('.wipe-modal >> text=🗑 학급 전체 지우기');
   await t.waitForSelector('input[name=name]', { timeout: 10000 });
   console.log(errors.length ? 'ERR\n' + errors.join('\n') : '오류 없음');
   await browser.close();

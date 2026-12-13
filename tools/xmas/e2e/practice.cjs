@@ -119,7 +119,7 @@ const { chromium } = require('playwright');
   ok(true, '새로고침하면 "다시 왔어요"');
   // 시험으로 만든 학급은 지워요 (선생님 화면의 "학급 데이터 지우기")
   t.on('dialog', (d) => d.accept(d.type() === 'prompt' ? code : undefined));
-  await t.click('text=🗑 학급 데이터 지우기');
+  await t.click('text=🗑 학급 데이터 지우기'); await t.click('.wipe-modal >> text=전체 삭제'); await t.fill('.wipe-modal input[aria-label="입장 코드 확인"]', (await t.textContent('.t-card .big-code')).trim()); await t.click('.wipe-modal >> text=🗑 학급 전체 지우기');
   await t.waitForSelector('input[name=name]', { timeout: 8000 });
   const left = await a.evaluate(async (c) => { try { return await window.__xmas.db.get(`classes/${c}/meta`); } catch (e) { return 'ERR ' + e.message; } }, code);
   ok(left === null, '학급 데이터 지우기 → 남은 것 없음');

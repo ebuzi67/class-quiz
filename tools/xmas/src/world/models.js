@@ -210,6 +210,24 @@ export function photoPoleGeometry() {
   ]);
 }
 
+/** 포토존 배경판: 기둥 두 개 + 위 가로대 + 초록 가랜드(가로 w, 남쪽을 봐요) */
+export function photoBackdropGeometry(w = 6.6) {
+  const p = [];
+  for (const sx of [-1, 1]) {
+    p.push(part(Cyl(0.13, 0.16, 2.6, 7), '#5B3B2A', { x: (sx * w) / 2, y: 1.3 }));
+    p.push(part(Ico(0.2, 0), '#FFFFFF', { x: (sx * w) / 2, y: 2.72 }, 0));
+  }
+  p.push(part(Box(w, 0.2, 0.2), '#5B3B2A', { y: 2.5 }));
+  p.push(part(Box(w + 0.3, 0.1, 0.3), C.snow, { y: 2.64 }, 0.03));
+  // 처진 가랜드(초록 덩어리 여러 개)
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    p.push(part(Ico(0.2, 0), i % 2 ? '#2E6B45' : '#245A3A', { x: -w / 2 + t * w, y: 2.36 - Math.sin(t * Math.PI) * 0.18, z: 0.08 }));
+  }
+  for (let i = 0; i < 6; i++) p.push(part(Ico(0.11, 0), ['#D63B33', '#F2C14E', '#4C8DE0'][i % 3], { x: -w / 2 + ((i + 0.5) / 6) * w, y: 2.1 - Math.sin(((i + 0.5) / 6) * Math.PI) * 0.18, z: 0.12 }, 0));
+  return merge(p);
+}
+
 /** 아치형 입구(초록 아치 + 갈색 기둥). 전구·간판은 village.js에서 붙여요. */
 export function archGeometry(half = 3.6) {
   const p = [];
