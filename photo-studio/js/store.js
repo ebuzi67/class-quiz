@@ -18,8 +18,26 @@
     people: 2,             // 자유 네컷: 인원 1~6
     cuts: 4,               // 자유 네컷: 컷 수 2·4·6
     timer: 5,              // 자유 네컷: 타이머 3·5·10초
-    poseHint: true         // 자유 네컷: 포즈 힌트
+    poseHint: true,        // 자유 네컷: 포즈 힌트
+    accent: 'paper',       // 프레임 바탕(강조색): coral | mint | ink | paper
+    classArt: [],          // 우리 반 그림 (최대 6장) [{ id, data, w, h }]
+    showArt: true,         // 프레임 모서리에 우리 반 그림 넣기
+    showName: true,        // 프레임 아래 반 이름
+    showMessage: true,     // 프레임 아래 한마디
+    showDate: true         // 프레임 아래 날짜
   };
+  var ENUMS = { accent: ['coral', 'mint', 'ink', 'paper'] };
+  var ART_MAX = 6;
+
+  function cleanArt(v) {
+    if (!Array.isArray(v)) return [];
+    return v.filter(function (a) {
+      return a && typeof a.data === 'string' && /^data:image\/(png|webp|jpeg);base64,/.test(a.data) &&
+        typeof a.w === 'number' && typeof a.h === 'number';
+    }).slice(0, ART_MAX).map(function (a) {
+      return { id: String(a.id || Math.random().toString(36).slice(2)), data: a.data, w: a.w, h: a.h };
+    });
+  }
 
   var LIMITS = { className: 20, message: 40, cameraId: 300 };
   // 숫자는 이 중에서만 골라요
@@ -31,7 +49,11 @@
     Object.keys(DEFAULTS).forEach(function (k) {
       var def = DEFAULTS[k];
       var v = src[k];
-      if (typeof def === 'boolean') {
+      if (k === 'classArt') {
+        out[k] = cleanArt(v);
+      } else if (ENUMS[k]) {
+        out[k] = ENUMS[k].indexOf(v) >= 0 ? v : def;
+      } else if (typeof def === 'boolean') {
         out[k] = typeof v === 'boolean' ? v : def;
       } else if (typeof def === 'number') {
         out[k] = CHOICES[k].indexOf(v) >= 0 ? v : def;
@@ -68,8 +90,12 @@
     DEFAULTS: DEFAULTS,
     LIMITS: LIMITS,
     CHOICES: CHOICES,
+    ENUMS: ENUMS,
+    ART_MAX: ART_MAX,
     get: function () {
-      return Object.assign({}, data);
+      var c = Object.assign({}, data);
+      c.classArt = data.classArt.slice();
+      return c;
     },
     /** 바꿀 값만 넘기면 합쳐서 저장해요. 저장에 성공하면 true */
     set: function (patch) {

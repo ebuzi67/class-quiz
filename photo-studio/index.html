@@ -146,6 +146,10 @@
             </div>
           </fieldset>
         </div>
+        <fieldset class="choice choice-frame">
+          <legend class="choice-label">프레임</legend>
+          <div class="frame-pick" id="frame-pick" role="group" aria-label="프레임 고르기"></div>
+        </fieldset>
         <div class="setup-go">
           <button type="button" class="btn btn-shutter-wide" id="booth-go">찍으러 가기</button>
           <p class="setup-fake" id="setup-fake" hidden>지금은 <b>체험 모드</b>예요 (가짜 카메라)</p>
@@ -188,7 +192,7 @@
       <!-- 3) 미리보기 -->
       <div class="screen-body booth-done" id="booth-done" hidden>
         <div class="strip-wrap">
-          <img class="strip" id="booth-strip" alt="찍은 컷을 세로로 이어 붙인 사진">
+          <img class="strip" id="booth-strip" alt="프레임에 넣어 완성한 네컷 사진">
         </div>
         <div class="done-side">
           <p class="done-title">다 찍었어요!</p>
@@ -356,6 +360,42 @@
             </button>
             <p class="field-hint" id="fake-desc">웹캠 대신 움직이는 그림 친구들로 연습해요</p>
           </div>
+
+          <h3 class="settings-section">우리 반 꾸미기</h3>
+
+          <div class="field">
+            <span class="field-label" id="lbl-accent">프레임 바탕색</span>
+            <div class="seg" role="group" aria-labelledby="lbl-accent" id="set-accent">
+              <button type="button" class="seg-btn swatch" data-value="coral"><span class="sw sw-coral" aria-hidden="true"></span>코랄</button>
+              <button type="button" class="seg-btn swatch" data-value="mint"><span class="sw sw-mint" aria-hidden="true"></span>민트</button>
+              <button type="button" class="seg-btn swatch" data-value="ink"><span class="sw sw-ink" aria-hidden="true"></span>남색</button>
+              <button type="button" class="seg-btn swatch" data-value="paper"><span class="sw sw-paper" aria-hidden="true"></span>크림</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="lbl-text">프레임 아래 글씨</span>
+            <div class="seg" role="group" aria-labelledby="lbl-text" id="set-texts">
+              <button type="button" class="seg-btn" data-key="showName">반 이름</button>
+              <button type="button" class="seg-btn" data-key="showMessage">한마디</button>
+              <button type="button" class="seg-btn" data-key="showDate">날짜</button>
+            </div>
+          </div>
+
+          <div class="field field-art">
+            <span class="field-label">우리 반 그림 <small class="art-count" id="art-count">0 / 6</small></span>
+            <div class="art-row">
+              <ul class="art-list" id="art-list" aria-label="넣은 그림"></ul>
+              <label class="btn art-add" id="art-add">
+                <input type="file" id="art-file" accept="image/*" multiple hidden>그림 넣기
+              </label>
+              <button class="switch" type="button" role="switch" id="set-showArt" data-key="showArt" aria-label="프레임에 우리 반 그림 넣기" aria-checked="true">
+                <span class="switch-knob" aria-hidden="true"></span>
+                <span class="switch-text"></span>
+              </button>
+            </div>
+            <p class="field-hint" id="art-hint">로고나 아이들 그림 사진을 6장까지 넣어요. 흰 바탕은 투명하게 지워지고, 프레임의 빈 모서리에 들어가요.</p>
+          </div>
         </form>
         <p class="settings-note">바꾸면 바로 이 기기에 저장돼요.</p>
       </div>
@@ -367,6 +407,7 @@
   <script src="js/fake-camera.js"></script>
   <script src="js/camera.js"></script>
   <script src="js/clip.js"></script>
+  <script src="js/frames.js"></script>
   <script src="js/app.js"></script>
   <script src="js/booth.js"></script>
 </body>

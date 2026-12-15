@@ -127,6 +127,7 @@
   var rec = null;       // 녹화 중인 짧은 영상
   var token = 0;        // 화면을 나가면 늘어나서, 늦게 끝난 일을 버려요
   var stripUrl = null;
+  var final = null;     // 완성 이미지 { canvas, blob, layout, artRects }
 
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -142,7 +143,7 @@
   /* ---------- 1) 고르기 ---------- */
   function paintChoices() {
     var s = Store.get();
-    Array.prototype.forEach.call(document.querySelectorAll('#booth-setup .choice'), function (fs) {
+    Array.prototype.forEach.call(document.querySelectorAll('#booth-setup .choice[data-key]'), function (fs) {
       var key = fs.getAttribute('data-key');
       Array.prototype.forEach.call(fs.querySelectorAll('.seg-btn'), function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === String(s[key])));
@@ -151,7 +152,7 @@
     $('setup-fake').hidden = !s.fakeCamera;
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll('#booth-setup .choice'), function (fs) {
+  Array.prototype.forEach.call(document.querySelectorAll('#booth-setup .choice[data-key]'), function (fs) {
     var key = fs.getAttribute('data-key');
     fs.addEventListener('click', function (e) {
       var b = e.target.closest('.seg-btn');
@@ -161,6 +162,56 @@
       patch[key] = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
       Store.set(patch);
       paintChoices();
+      if (key === 'cuts') paintFrames();
+    });
+  });
+
+  /* 프레임 고르기: 오늘 날짜에 맞는 프레임이 맨 앞 (추천) */
+  var chosenFrame = null; // 이번에 켠 동안 고른 프레임 (안 골랐으면 추천)
+  var thumbJob = 0;
+  function currentFrame() { return chosenFrame || Frames.recommend()[0]; }
+
+  function thumbPlaceholder(ctx, c) {
+    ctx.save();
+    ctx.fillStyle = C.mint; ctx.globalAlpha = 0.45; ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.globalAlpha = 1; ctx.fillStyle = C.ink;
+    [[0.35, 0.5], [0.65, 0.5]].forEach(function (q) {
+      ctx.beginPath(); ctx.arc(c.x + c.w * q[0], c.y + c.h * q[1], c.h * 0.16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(c.x + c.w * q[0], c.y + c.h * 0.98, c.h * 0.26, c.h * 0.3, 0, Math.PI, 0); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function paintFrames() {
+    var box = $('frame-pick');
+    var order = Frames.recommend();
+    var cur = currentFrame();
+    var s = Store.get();
+    var job = ++thumbJob;
+    box.textContent = '';
+    order.forEach(function (id, i) {
+      var b = el('button', 'frame-btn');
+      b.type = 'button';
+      b.setAttribute('data-frame', id);
+      b.setAttribute('aria-pressed', String(id === cur));
+      var holder = el('span', 'frame-thumb');
+      b.appendChild(holder);
+      var name = el('span', 'frame-name', Frames.name(id));
+      b.appendChild(name);
+      if (i === 0) b.appendChild(el('span', 'frame-rec', '오늘 추천'));
+      box.appendChild(b);
+      var L = Frames.layout(s.cuts);
+      Frames.compose({ count: s.cuts, cuts: [], frameId: id, settings: s, scale: 260 / Math.max(L.W, L.H), placeholder: thumbPlaceholder })
+        .then(function (r) { if (job === thumbJob) holder.appendChild(r.canvas); });
+    });
+  }
+
+  $('frame-pick').addEventListener('click', function (e) {
+    var b = e.target.closest('.frame-btn');
+    if (!b) return;
+    chosenFrame = b.getAttribute('data-frame');
+    Array.prototype.forEach.call($('frame-pick').children, function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
     });
   });
 
@@ -169,12 +220,13 @@
     phase = 'setup';
     panel('setup');
     paintChoices();
+    paintFrames();
   }
 
   /* ---------- 2) 찍기 ---------- */
   function startShoot() {
     var s = Store.get();
-    opts = { people: s.people, cuts: s.cuts, timer: s.timer, poseHint: s.poseHint };
+    opts = { people: s.people, cuts: s.cuts, timer: s.timer, poseHint: s.poseHint, frame: currentFrame() };
     resetShots();
     shots = new Array(opts.cuts).fill(null);
     poses = shuffle(POSES.filter(function (p) { return !p.minPeople || opts.people >= p.minPeople; }).slice());
@@ -418,21 +470,20 @@
       if (shots.some(function (s) { return s && s.clipPending; })) { later(wait, 100); return; }
       Camera.stop();
       video.srcObject = null;
-      var GAP = 24, W = PHOTO_W / 2, H = PHOTO_H / 2;
-      var cv = document.createElement('canvas');
-      cv.width = W + GAP * 2;
-      cv.height = (H + GAP) * shots.length + GAP;
-      var ctx = cv.getContext('2d');
-      ctx.fillStyle = C.paper;
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      shots.forEach(function (s, k) { ctx.drawImage(s.canvas, GAP, GAP + k * (H + GAP), W, H); });
       if (stripUrl) URL.revokeObjectURL(stripUrl);
       stripUrl = null;
-      cv.toBlob(function (b) {
-        if (my !== token) return;
-        stripUrl = URL.createObjectURL(b);
-        $('booth-strip').src = stripUrl;
-      }, 'image/png');
+      $('booth-strip').removeAttribute('src');
+      Frames.compose({ cuts: shots.map(function (x) { return x.canvas; }), frameId: opts.frame, settings: Store.get(), date: new Date() })
+        .then(function (r) {
+          if (my !== token) return;
+          final = r;
+          r.canvas.toBlob(function (b) {
+            if (my !== token) return;
+            final.blob = b;
+            stripUrl = URL.createObjectURL(b);
+            $('booth-strip').src = stripUrl;
+          }, 'image/png');
+        });
       var clips = shots.filter(function (s) { return s.clip; }).length;
       $('booth-clip-note').textContent = clips ? '컷마다 짧은 영상 ' + clips + '개도 담았어요' : '';
       panel('done');
@@ -450,6 +501,7 @@
     shots = [];
     $('booth-count').hidden = true;
     if (stripUrl) { URL.revokeObjectURL(stripUrl); stripUrl = null; }
+    final = null;
     $('booth-strip').removeAttribute('src');
   }
 
@@ -537,6 +589,7 @@
     state: function () {
       return {
         phase: phase, index: index, opts: opts,
+        final: final && { w: final.canvas.width, h: final.canvas.height, artRects: final.artRects, cells: final.layout.cells, hasBlob: !!final.blob },
         shots: shots.map(function (s) {
           return s && { pose: s.pose, hasBlob: !!s.blob, clipMs: s.clip ? s.clip.ms : null,
                         clipType: s.clip ? s.clip.type : null, clipUrl: s.clip ? s.clip.url : null,
@@ -544,6 +597,7 @@
         })
       };
     },
-    POSES: POSES
+    POSES: POSES,
+    finalCanvas: function () { return final && final.canvas; }
   };
 })();
