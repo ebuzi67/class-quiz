@@ -1,0 +1,337 @@
+/* 우리반 찰칵 사진관 — 모양
+   색은 아래 네 가지만 써요. 바꾸고 싶으면 여기 :root 만 고치면 돼요. */
+:root {
+  --ink: #26344F;    /* 잉크 남색: 글자·테두리 */
+  --paper: #FFF8EE;  /* 종이 크림: 바탕 */
+  --coral: #FF6B5B;  /* 셔터 코랄: 강조·찍기 */
+  --mint: #5DBFA8;   /* 사진관 민트: 켜짐·보조 */
+
+  --radius: 16px;
+  --line: 2px;
+  --tap: 64px;       /* 버튼 최소 크기 */
+  --gap: clamp(12px, 2vmin, 28px);
+  --pad: clamp(16px, 3vmin, 40px);
+
+  --font-title: 'Jua', 'Pretendard', sans-serif;
+  --font-body: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+@font-face {
+  font-family: 'Jua';
+  src: url('../fonts/jua.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('../fonts/pretendard-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('../fonts/pretendard-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.6vmin + 6px, 24px);
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+
+#app { height: 100%; height: 100dvh; }
+
+h1, h2, .tile-name, .class-badge, .bar-title, .switch-text {
+  font-family: var(--font-title);
+  font-weight: 400;
+}
+
+:focus { outline: none; }
+:focus-visible { outline: 4px solid var(--coral); outline-offset: 3px; }
+[tabindex="-1"]:focus-visible { outline: none; }
+
+kbd {
+  font-family: var(--font-body);
+  font-weight: 700;
+  border: var(--line) solid var(--ink);
+  border-radius: 6px;
+  padding: 0 6px;
+}
+
+/* ---------- 화면 공통 ---------- */
+.screen {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--gap);
+  padding: var(--pad);
+  padding-left: max(var(--pad), env(safe-area-inset-left));
+  padding-right: max(var(--pad), env(safe-area-inset-right));
+  overflow: auto;
+}
+.screen:not(.screen-home) { grid-template-rows: auto 1fr; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 24px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.btn:active { background: var(--mint); }
+
+/* 위쪽 막대 (처음 화면이 아닌 화면) */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--tap);
+  flex-wrap: wrap;
+}
+.btn-home::before {
+  content: '';
+  width: 0.7em; height: 0.7em;
+  margin-right: 10px;
+  border-left: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: rotate(45deg);
+}
+.bar-title {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: clamp(28px, 4vmin, 48px);
+  line-height: 1.1;
+}
+.bar-class {
+  font-family: var(--font-title);
+  font-size: clamp(20px, 2.6vmin, 32px);
+  padding: 6px 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--mint);
+}
+
+.screen-body { min-height: 0; }
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  border: var(--line) dashed var(--ink);
+  border-radius: var(--radius);
+}
+.placeholder-text {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(24px, 3.4vmin, 40px);
+  text-align: center;
+  padding: var(--pad);
+}
+
+/* ---------- 처음 화면 ---------- */
+.home-head { min-width: 0; }
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vmin, 24px);
+  min-width: 0;
+}
+.brand-mark {
+  flex: none;
+  width: clamp(56px, 9vmin, 104px);
+  height: auto;
+}
+.app-title {
+  margin: 0;
+  font-size: clamp(34px, 6.4vmin, 76px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.home-class {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.class-badge {
+  font-size: clamp(20px, 3vmin, 36px);
+  padding: 2px 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--mint);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-message {
+  font-size: clamp(18px, 2.4vmin, 30px);
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: clamp(14px, 2.4vmin, 36px);
+  align-items: center;
+  min-height: 140px;
+  padding: clamp(14px, 2.4vmin, 32px);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.12s ease;
+}
+.tile:active { transform: scale(0.98); }
+.tile-free { background: var(--coral); }
+.tile-group { background: var(--mint); }
+
+.tile-art {
+  grid-row: 1 / -1;
+  width: clamp(72px, 15vmin, 180px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.tile-name {
+  grid-row: 2;
+  font-size: clamp(26px, 4.6vmin, 60px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.tile-hint {
+  grid-row: 3;
+  margin-top: 6px;
+  font-size: clamp(15px, 2.1vmin, 26px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.home-foot {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(14px, 1.8vmin, 20px);
+}
+
+/* 손가락으로 쓰는 기기에서는 Esc 안내를 숨겨요 */
+@media (hover: none) and (pointer: coarse) {
+  .home-foot { display: none; }
+  .screen-home { grid-template-rows: auto 1fr; }
+}
+
+/* ---------- 설정 화면 ---------- */
+.settings { display: flex; justify-content: center; align-items: flex-start; }
+.settings-form {
+  width: min(880px, 100%);
+  display: grid;
+  gap: var(--gap);
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.38fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap);
+  padding: clamp(12px, 2vmin, 24px);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+}
+.field-label {
+  font-family: var(--font-title);
+  font-size: clamp(22px, 3vmin, 34px);
+}
+.text-input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+.text-input::placeholder { color: var(--ink); opacity: 0.45; }
+.text-input:focus-visible, .text-input:focus { outline: 4px solid var(--coral); outline-offset: 2px; }
+
+.field-switch .switch { justify-self: start; }
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--tap);
+  min-width: 168px;
+  padding: 8px 22px 8px 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.switch-knob {
+  width: 44px; height: 44px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 0.15s ease;
+}
+.switch-text { font-size: clamp(20px, 2.6vmin, 30px); }
+.switch[aria-checked="true"] { background: var(--mint); flex-direction: row-reverse; padding: 8px 8px 8px 22px; }
+.switch[aria-checked="true"] .switch-knob { background: var(--ink); }
+
+.save-note {
+  font-weight: 700;
+  min-height: 1.4em;
+}
+.settings-note { margin: 0; text-align: center; font-weight: 700; }
+
+/* ---------- 작은 화면 ---------- */
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr; grid-template-rows: none; }
+  .field { grid-template-columns: 1fr; }
+}
+@media (max-height: 560px) {
+  .tiles { grid-template-rows: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
