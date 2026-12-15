@@ -11,10 +11,19 @@
     className: '우리반',   // 반 이름
     message: '',           // 한마디 (처음 화면에 보여요)
     shutterSound: true,    // 셔터 소리
-    saveClip: true         // 짧은 영상 저장
+    saveClip: true,        // 짧은 영상 저장
+    cameraId: '',          // 고른 웹캠 (비어 있으면 기본 카메라)
+    fakeCamera: false,     // 체험 모드 (가짜 카메라)
+    mirror: true,          // 거울처럼 좌우 반전
+    people: 2,             // 자유 네컷: 인원 1~6
+    cuts: 4,               // 자유 네컷: 컷 수 2·4·6
+    timer: 5,              // 자유 네컷: 타이머 3·5·10초
+    poseHint: true         // 자유 네컷: 포즈 힌트
   };
 
-  var LIMITS = { className: 20, message: 40 };
+  var LIMITS = { className: 20, message: 40, cameraId: 300 };
+  // 숫자는 이 중에서만 골라요
+  var CHOICES = { people: [1, 2, 3, 4, 5, 6], cuts: [2, 4, 6], timer: [3, 5, 10] };
 
   function clean(raw) {
     var out = {};
@@ -24,6 +33,8 @@
       var v = src[k];
       if (typeof def === 'boolean') {
         out[k] = typeof v === 'boolean' ? v : def;
+      } else if (typeof def === 'number') {
+        out[k] = CHOICES[k].indexOf(v) >= 0 ? v : def;
       } else {
         out[k] = typeof v === 'string' ? v.slice(0, LIMITS[k] || 100) : def;
       }
@@ -56,6 +67,7 @@
     KEY: KEY,
     DEFAULTS: DEFAULTS,
     LIMITS: LIMITS,
+    CHOICES: CHOICES,
     get: function () {
       return Object.assign({}, data);
     },

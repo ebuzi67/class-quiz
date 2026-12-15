@@ -80,7 +80,7 @@ kbd {
   padding-right: max(var(--pad), env(safe-area-inset-right));
   overflow: auto;
 }
-.screen:not(.screen-home) { grid-template-rows: auto 1fr; }
+.screen:not(.screen-home) { grid-template-rows: auto minmax(0, 1fr); }
 
 .btn {
   display: inline-flex;
@@ -257,12 +257,25 @@ kbd {
 }
 
 /* ---------- 설정 화면 ---------- */
-.settings { display: flex; justify-content: center; align-items: flex-start; }
+.settings { display: flex; flex-direction: column; align-items: center; gap: var(--gap); }
 .settings-form {
   width: min(880px, 100%);
   display: grid;
   gap: var(--gap);
+  align-content: start;
 }
+@media (min-width: 900px) {
+  .settings-form { width: min(1500px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.field-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.cam-pick { display: flex; gap: 12px; min-width: 0; }
+.cam-pick select { flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.cam-pick .btn { flex: none; padding: 0 16px; }
 .field {
   display: grid;
   grid-template-columns: minmax(150px, 0.38fr) minmax(0, 1fr);
@@ -324,10 +337,329 @@ kbd {
 }
 .settings-note { margin: 0; text-align: center; font-weight: 700; }
 
+/* ---------- 버튼 더 ---------- */
+.btn[disabled] { opacity: 0.4; cursor: default; }
+.btn-go { background: var(--coral); }
+.btn-go:active { background: var(--mint); }
+.btn kbd { margin-left: 10px; font-size: 0.8em; }
+.btn[aria-pressed="true"] { background: var(--mint); }
+
+/* ---------- 자유 네컷: 위쪽 진행 표시 ---------- */
+.progress { display: flex; align-items: center; gap: 14px; }
+.progress-text { font-family: var(--font-title); font-size: clamp(26px, 3.6vmin, 44px); }
+.progress-dots { display: flex; gap: 8px; }
+.dot {
+  width: 18px; height: 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.dot.is-done { background: var(--mint); }
+.dot.is-now { background: var(--coral); transform: scale(1.25); }
+
+/* ---------- 자유 네컷: 고르기 ---------- */
+.booth-setup {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--gap);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-content: center;
+}
+.choice {
+  margin: 0;
+  min-width: 0;
+  padding: clamp(12px, 2vmin, 24px);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+}
+.choice-label {
+  padding: 0 8px;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 3vmin, 34px);
+}
+.seg { display: flex; flex-wrap: wrap; gap: 10px; }
+.seg-btn {
+  flex: 1 1 0;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: var(--line) solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: clamp(20px, 2.8vmin, 32px);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.seg-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.setup-go { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.btn-shutter-wide {
+  min-height: clamp(72px, 10vmin, 104px);
+  min-width: min(520px, 100%);
+  border-radius: 999px;
+  background: var(--coral);
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(28px, 4.4vmin, 48px);
+}
+.setup-fake { margin: 0; }
+
+/* ---------- 자유 네컷: 찍기 ---------- */
+.booth-shoot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 24vw, 400px);
+  gap: var(--gap);
+}
+.stage {
+  container-type: size;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.polaroid {
+  --p: clamp(12px, 2.4cqh, 28px);
+  --f: clamp(112px, 19cqh, 168px);
+  --w: min(calc(100cqw - 2 * var(--p) - 4px), calc((100cqh - var(--p) - var(--f) - 4px) * 4 / 3));
+  padding: var(--p) var(--p) 0;
+  border: var(--line) solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.photo-window {
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: var(--line) solid var(--ink);
+  background: var(--ink);
+}
+.photo-window video,
+.photo-window img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-window video.mirrored { transform: scaleX(-1); }
+.cam-wait {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  font-family: var(--font-title);
+  font-size: clamp(22px, 3vmin, 36px);
+}
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-size: calc(var(--w) * 0.42);
+  line-height: 1;
+  color: var(--paper);
+  -webkit-text-stroke: calc(var(--w) * 0.012) var(--ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+.countdown.pop { animation: pop 0.9s ease-out; }
+@keyframes pop {
+  0% { transform: scale(1.35); opacity: 0; }
+  15% { transform: scale(1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: scale(0.92); opacity: 0.6; }
+}
+.polaroid-foot {
+  height: var(--f);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shutter {
+  width: calc(var(--f) - 28px);
+  height: calc(var(--f) - 28px);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--coral);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.shutter-ring {
+  width: 62%; height: 62%;
+  border: 4px solid var(--paper);
+  border-radius: 50%;
+}
+.shutter:active { transform: scale(0.94); }
+.shutter[disabled] { opacity: 0.5; cursor: default; }
+.review-btns { display: flex; gap: var(--gap); }
+.review-btns .btn {
+  min-height: clamp(64px, 10cqh, 88px);
+  min-width: clamp(150px, 18cqw, 240px);
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(22px, 3.2vmin, 34px);
+}
+
+.booth-side {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.pose {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--mint);
+}
+.pose-art { flex: none; width: clamp(64px, 10vmin, 110px); }
+.pose-art svg { display: block; width: 100%; height: auto; }
+.pose-kicker { margin: 0; font-weight: 700; font-size: 0.8em; }
+.pose-name { margin: 0; font-family: var(--font-title); font-size: clamp(22px, 3.2vmin, 36px); line-height: 1.15; }
+
+.slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 32px 86px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 0 0 0 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: 12px;
+}
+.slot.is-now { background: var(--coral); }
+.slot-num { font-family: var(--font-title); font-size: 26px; text-align: center; }
+.slot-thumb {
+  width: 86px; height: 64px;
+  object-fit: cover;
+  border: var(--line) solid var(--ink);
+  border-radius: 4px;
+  grid-column: 2;
+}
+.slot-retake { grid-column: 3; justify-self: end; padding: 0 14px; border-width: 0 0 0 2px; border-radius: 0 10px 10px 0; min-height: 60px; }
+
+/* ---------- 자유 네컷: 미리보기 ---------- */
+.booth-done {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+.strip-wrap { position: relative; min-height: 0; }
+.strip {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border: var(--line) solid var(--ink);
+}
+.done-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--gap);
+  width: min(100%, 420px);
+}
+.done-title { margin: 0; font-family: var(--font-title); font-size: clamp(34px, 5vmin, 60px); }
+.done-note { margin: 0; font-weight: 700; }
+
+/* 찍는 순간 번쩍 */
+.flash {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+.flash.go { animation: flash 0.45s ease-out; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- 카메라 준비 ---------- */
+.camhelp {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--gap);
+  min-height: 0;
+}
+.camhelp-why {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(18px, 2.6vmin, 30px);
+}
+.camhelp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  min-height: 0;
+}
+.howto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: clamp(12px, 2vmin, 24px);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+}
+.howto.is-mine { background: var(--mint); }
+.howto-name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(24px, 3.2vmin, 36px);
+}
+.howto-mine {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 2px 10px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+}
+.howto-art { width: 100%; max-height: 22vh; flex: 0 1 auto; min-height: 0; }
+.howto-steps { margin: 0; padding-left: 1.4em; font-size: clamp(16px, 2.4vmin, 26px); }
+.howto-steps li + li { margin-top: 4px; }
+.camhelp-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--gap); }
+.camhelp-btns .btn { min-width: 240px; font-family: var(--font-title); font-weight: 400; font-size: clamp(22px, 3vmin, 32px); }
+
 /* ---------- 작은 화면 ---------- */
 @media (max-width: 760px) {
   .tiles { grid-template-columns: 1fr; grid-template-rows: none; }
   .field { grid-template-columns: 1fr; }
+  .choices, .camhelp-cards { grid-template-columns: 1fr; }
+  .booth-shoot, .booth-done { grid-template-columns: 1fr; }
 }
 @media (max-height: 560px) {
   .tiles { grid-template-rows: none; }

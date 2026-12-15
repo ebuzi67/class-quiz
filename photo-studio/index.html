@@ -95,15 +95,185 @@
       <p class="home-foot">키보드 <kbd>Esc</kbd>를 누르면 언제든 이 화면으로 돌아와요</p>
     </section>
 
-    <!-- ===== 자유 네컷 (2단계부터 채워요) ===== -->
+    <!-- ===== 자유 네컷 ===== -->
     <section class="screen" id="screen-free" data-screen="free" aria-labelledby="free-title" hidden>
       <header class="bar">
         <a class="btn btn-home" href="#home">처음으로</a>
         <h2 id="free-title" class="bar-title" tabindex="-1">자유 네컷</h2>
+        <div class="progress" id="booth-progress" hidden>
+          <span class="progress-text" id="booth-progress-text">1 / 4</span>
+          <span class="progress-dots" id="booth-progress-dots" aria-hidden="true"></span>
+        </div>
+        <button class="btn" type="button" id="booth-mirror" aria-pressed="true" hidden><span>좌우 반전</span><kbd>M</kbd></button>
         <span class="bar-class" data-bind="className">우리반</span>
       </header>
-      <div class="screen-body placeholder">
-        <p class="placeholder-text">사진 찍는 곳을 준비하고 있어요</p>
+
+      <!-- 1) 고르기 -->
+      <div class="screen-body booth-setup" id="booth-setup">
+        <div class="choices">
+          <fieldset class="choice" data-key="people">
+            <legend class="choice-label">몇 명이 찍어요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="1">1명</button>
+              <button type="button" class="seg-btn" data-value="2">2명</button>
+              <button type="button" class="seg-btn" data-value="3">3명</button>
+              <button type="button" class="seg-btn" data-value="4">4명</button>
+              <button type="button" class="seg-btn" data-value="5">5명</button>
+              <button type="button" class="seg-btn" data-value="6">6명</button>
+            </div>
+          </fieldset>
+          <fieldset class="choice" data-key="cuts">
+            <legend class="choice-label">몇 컷 찍어요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="2">2컷</button>
+              <button type="button" class="seg-btn" data-value="4">4컷</button>
+              <button type="button" class="seg-btn" data-value="6">6컷</button>
+            </div>
+          </fieldset>
+          <fieldset class="choice" data-key="timer">
+            <legend class="choice-label">몇 초 세고 찍어요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="3">3초</button>
+              <button type="button" class="seg-btn" data-value="5">5초</button>
+              <button type="button" class="seg-btn" data-value="10">10초</button>
+            </div>
+          </fieldset>
+          <fieldset class="choice" data-key="poseHint">
+            <legend class="choice-label">포즈 힌트</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="true">켜기</button>
+              <button type="button" class="seg-btn" data-value="false">끄기</button>
+            </div>
+          </fieldset>
+        </div>
+        <div class="setup-go">
+          <button type="button" class="btn btn-shutter-wide" id="booth-go">찍으러 가기</button>
+          <p class="setup-fake" id="setup-fake" hidden>지금은 <b>체험 모드</b>예요 (가짜 카메라)</p>
+        </div>
+      </div>
+
+      <!-- 2) 찍기 -->
+      <div class="screen-body booth-shoot" id="booth-shoot" hidden>
+        <div class="stage">
+          <div class="polaroid" id="polaroid">
+            <div class="photo-window" id="photo-window">
+              <video id="booth-video" autoplay muted playsinline></video>
+              <img id="booth-review" alt="방금 찍은 사진" hidden>
+              <div class="countdown" id="booth-count" aria-live="assertive" hidden></div>
+              <p class="cam-wait" id="booth-wait">카메라를 켜고 있어요…</p>
+            </div>
+            <div class="polaroid-foot">
+              <button type="button" class="shutter" id="booth-shutter" aria-label="찰칵 (스페이스 바)">
+                <span class="shutter-ring" aria-hidden="true"></span>
+              </button>
+              <div class="review-btns" id="booth-review-btns" hidden>
+                <button type="button" class="btn" id="booth-retake">다시 찍기</button>
+                <button type="button" class="btn btn-go" id="booth-next">다음 컷</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="booth-side">
+          <div class="pose" id="booth-pose" hidden>
+            <div class="pose-art" id="booth-pose-art" aria-hidden="true"></div>
+            <div>
+              <p class="pose-kicker">이번 포즈</p>
+              <p class="pose-name" id="booth-pose-name"></p>
+            </div>
+          </div>
+          <ol class="slots" id="booth-slots" aria-label="찍은 컷"></ol>
+        </aside>
+      </div>
+
+      <!-- 3) 미리보기 -->
+      <div class="screen-body booth-done" id="booth-done" hidden>
+        <div class="strip-wrap">
+          <img class="strip" id="booth-strip" alt="찍은 컷을 세로로 이어 붙인 사진">
+        </div>
+        <div class="done-side">
+          <p class="done-title">다 찍었어요!</p>
+          <p class="done-note" id="booth-clip-note"></p>
+          <button type="button" class="btn" id="booth-again">처음부터 다시 찍기</button>
+          <a class="btn" href="#home">처음으로</a>
+        </div>
+      </div>
+
+      <div class="flash" id="booth-flash" aria-hidden="true"></div>
+    </section>
+
+    <!-- ===== 카메라 준비 (카메라를 못 켰을 때) ===== -->
+    <section class="screen" id="screen-camera" data-screen="camera" aria-labelledby="camera-title" hidden>
+      <header class="bar">
+        <a class="btn btn-home" href="#home">처음으로</a>
+        <h2 id="camera-title" class="bar-title" tabindex="-1">카메라 준비</h2>
+      </header>
+      <div class="screen-body camhelp">
+        <p class="camhelp-why" id="camhelp-why">카메라를 켜지 못했어요</p>
+        <div class="camhelp-cards">
+          <article class="howto" data-browser="chrome">
+            <h3 class="howto-name">크롬</h3>
+            <svg class="howto-art" viewBox="0 0 240 130" aria-hidden="true">
+              <rect x="4" y="4" width="232" height="122" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="16" y="16" width="208" height="26" rx="13" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="30" y="26" width="100" height="6" rx="3" fill="var(--ink)"/>
+              <circle cx="204" cy="29" r="17" fill="none" stroke="var(--coral)" stroke-width="4"/>
+              <rect x="196" y="24" width="12" height="10" rx="2" fill="var(--ink)"/><path d="M208 27l5-3v10l-5-3z" fill="var(--ink)"/>
+              <path d="M193 40l22-22" stroke="var(--coral)" stroke-width="3"/>
+              <rect x="92" y="52" width="132" height="64" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <circle cx="108" cy="70" r="6" fill="var(--mint)" stroke="var(--ink)" stroke-width="2"/><rect x="120" y="66" width="80" height="7" rx="3" fill="var(--ink)"/>
+              <rect x="164" y="88" width="50" height="20" rx="10" fill="var(--mint)" stroke="var(--ink)" stroke-width="2"/>
+            </svg>
+            <ol class="howto-steps">
+              <li>주소창 오른쪽 <b>카메라 그림</b>을 눌러요</li>
+              <li><b>항상 허용</b>을 고르고 <b>완료</b></li>
+              <li>아래 <b>다시 해 보기</b>를 눌러요</li>
+            </ol>
+          </article>
+          <article class="howto" data-browser="edge">
+            <h3 class="howto-name">엣지</h3>
+            <svg class="howto-art" viewBox="0 0 240 130" aria-hidden="true">
+              <rect x="4" y="4" width="232" height="122" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="16" y="16" width="208" height="26" rx="13" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <circle cx="34" cy="29" r="15" fill="none" stroke="var(--coral)" stroke-width="4"/>
+              <rect x="28" y="28" width="12" height="9" rx="2" fill="var(--ink)"/><path d="M30 28v-3a4 4 0 0 1 8 0v3" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+              <rect x="56" y="26" width="110" height="6" rx="3" fill="var(--ink)"/>
+              <rect x="16" y="52" width="140" height="64" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="28" y="64" width="70" height="7" rx="3" fill="var(--ink)"/>
+              <rect x="28" y="88" width="44" height="7" rx="3" fill="var(--ink)"/>
+              <rect x="92" y="82" width="54" height="20" rx="6" fill="var(--mint)" stroke="var(--ink)" stroke-width="2"/>
+            </svg>
+            <ol class="howto-steps">
+              <li>주소창 왼쪽 <b>자물쇠</b>를 눌러요</li>
+              <li><b>이 사이트에 대한 권한</b>에서 카메라를 <b>허용</b></li>
+              <li>아래 <b>다시 해 보기</b>를 눌러요</li>
+            </ol>
+          </article>
+          <article class="howto" data-browser="safari">
+            <h3 class="howto-name">아이패드 사파리</h3>
+            <svg class="howto-art" viewBox="0 0 240 130" aria-hidden="true">
+              <rect x="4" y="4" width="232" height="122" rx="16" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="16" y="14" width="208" height="24" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <circle cx="34" cy="26" r="15" fill="none" stroke="var(--coral)" stroke-width="4"/>
+              <text x="34" y="31" text-anchor="middle" font-size="14" font-family="Jua, sans-serif" fill="var(--ink)">가가</text>
+              <rect x="16" y="46" width="128" height="72" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="28" y="58" width="80" height="7" rx="3" fill="var(--ink)"/>
+              <rect x="28" y="78" width="60" height="7" rx="3" fill="var(--ink)"/>
+              <rect x="28" y="98" width="48" height="7" rx="3" fill="var(--ink)"/>
+              <rect x="152" y="70" width="76" height="40" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+              <rect x="164" y="80" width="52" height="20" rx="6" fill="var(--mint)" stroke="var(--ink)" stroke-width="2"/>
+              <path d="M144 80h8" stroke="var(--ink)" stroke-width="3"/>
+            </svg>
+            <ol class="howto-steps">
+              <li>주소창 왼쪽 <b>가가</b>(aA) 버튼을 눌러요</li>
+              <li><b>웹 사이트 설정</b> › <b>카메라</b> › <b>허용</b></li>
+              <li>아래 <b>다시 해 보기</b>를 눌러요</li>
+            </ol>
+          </article>
+        </div>
+        <div class="camhelp-btns">
+          <button type="button" class="btn btn-go" id="camhelp-retry">다시 해 보기</button>
+          <button type="button" class="btn" id="camhelp-fake">체험 모드로 찍기</button>
+        </div>
       </div>
     </section>
 
@@ -167,14 +337,37 @@
             </button>
           </div>
 
-          <p class="settings-note">바꾸면 바로 이 기기에 저장돼요.</p>
+          <div class="field">
+            <label class="field-label" for="set-camera">카메라</label>
+            <div class="cam-pick">
+              <select class="text-input" id="set-camera">
+                <option value="">기본 카메라</option>
+              </select>
+              <button class="btn" type="button" id="set-camera-find">카메라 찾기</button>
+            </div>
+            <p class="field-hint" id="set-camera-hint" hidden></p>
+          </div>
+
+          <div class="field field-switch">
+            <span class="field-label" id="lbl-fake">체험 모드</span>
+            <button class="switch" type="button" role="switch" id="set-fakeCamera" data-key="fakeCamera" aria-labelledby="lbl-fake" aria-describedby="fake-desc" aria-checked="false">
+              <span class="switch-knob" aria-hidden="true"></span>
+              <span class="switch-text"></span>
+            </button>
+            <p class="field-hint" id="fake-desc">웹캠 대신 움직이는 그림 친구들로 연습해요</p>
+          </div>
         </form>
+        <p class="settings-note">바꾸면 바로 이 기기에 저장돼요.</p>
       </div>
     </section>
 
   </main>
 
   <script src="js/store.js"></script>
+  <script src="js/fake-camera.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/clip.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/booth.js"></script>
 </body>
 </html>
