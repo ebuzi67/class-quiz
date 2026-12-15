@@ -421,6 +421,7 @@ function go(i) {
   const step = P.steps[target];
   P.el.dataset.step = step.kind;
   P.el.dataset.index = String(target);
+  P.el.dataset.name = step.item?.name || step.friend?.nick || '';
   const run = () => { if (P && P.i === target) show[step.kind](step); };
   const media = P.media.get(target);
   if (media?.ready) media.ready.then(run);

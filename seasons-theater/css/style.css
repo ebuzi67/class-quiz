@@ -441,8 +441,6 @@ main {
 }
 
 /* ---------- 6 보관함 ---------- */
-.archive-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
-.slot-row { min-height: 5rem; flex-direction: row; justify-content: space-between; padding: 1rem 1.4rem; }
 
 /* ---------- 알림 ---------- */
 .toast {
@@ -572,6 +570,7 @@ main {
 }
 .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb-box img:not([src]) { visibility: hidden; }
+.thumb-box.is-waiting { background: rgb(38 52 79 / .06); color: rgb(38 52 79 / .6); font-size: .8rem; text-align: center; }
 .thumb-box.is-blank { border: 2px dashed rgb(38 52 79 / .18); background: transparent; }
 .thumb-box.is-missing, .thumb-box.is-broken { background: repeating-linear-gradient(135deg, rgb(180 67 46 / .12) 0 10px, transparent 10px 20px); color: #B4432E; font-size: .8rem; text-align: center; }
 .thumb-box.is-broken::after { content: '열 수 없어요'; position: absolute; }
@@ -1100,3 +1099,32 @@ html.is-playing .effects { z-index: 45; }
 .pl-btn svg { width: 40px; height: 40px; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .pl-end-buttons { display: flex; gap: 2vmin; margin-top: 3vmin; }
 .pl-end-buttons .pl-btn { background: var(--season); color: var(--navy); border-color: var(--cream); }
+
+/* ---------- 6단계: 보관함 ---------- */
+.btn-wide { width: 100%; }
+.btn-danger { background: #B5473A; color: #fff; }
+.btn-danger-soft { background: transparent; color: #9A3A2F; border-color: rgb(154 58 47 / .45); }
+.btn-danger-soft:hover { border-color: #9A3A2F; }
+.dialog-warn { padding: .6rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--gold) 35%, var(--cream)); font-weight: 700; }
+.archive-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; align-items: start; }
+.archive-card { display: grid; gap: .8rem; }
+.archive-card > p { margin: 0; }
+.archive-card .card-title { margin: 0; }
+.archive-now { font-size: 1.15rem; }
+.archive-state { font-weight: 700; color: #3E7D4E; }
+.archive-state.is-warn { color: #8A5A00; }
+.archive-file { font-size: .95rem; opacity: .75; word-break: break-all; }
+.archive-advice { padding: .8rem 1rem; border-radius: 14px; background: rgb(38 52 79 / .07); line-height: 1.55; }
+.archive-remember { grid-column: 1 / -1; }
+.archive-remember .switch-row { font-size: 1.2rem; }
+.archive-remember .switch-row[aria-checked="false"] .program-label { opacity: 1; text-decoration: none; }
+.theater-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.theater-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .8rem 1rem; border-radius: 16px; border: 2px solid rgb(38 52 79 / .12); background: #fff; }
+.theater-row.is-current { border-color: var(--season); box-shadow: 0 0 0 3px color-mix(in srgb, var(--season) 35%, transparent); }
+.theater-info { display: grid; gap: .2rem; }
+.theater-info b { font-size: 1.2rem; }
+.theater-info small { font-size: .95rem; opacity: .75; }
+.theater-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.theater-buttons .btn { font-size: 1.05rem; }
+@media (max-width: 900px) { .archive-grid { grid-template-columns: 1fr; } }
+@media (orientation: landscape) and (min-width: 1600px) { .archive-card { font-size: 1.15rem; } }

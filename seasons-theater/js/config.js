@@ -50,7 +50,7 @@ export const SCREENS = [
   { id: 'stars',     num: 3, title: '별 이름표', desc: '친구마다 상 이름과 칭찬 한 줄을 적어 별 이름표를 만들어요.' },
   { id: 'ready',     num: 4, title: '상영 준비', desc: '상영 순서와 빠르기, 음악을 정하는 곳이에요.' },
   { id: 'screening', num: 5, title: '상영관',   desc: '전자칠판에서 우리반 영화를 함께 봐요.' },
-  { id: 'archive',   num: 6, title: '보관함',   desc: '저장해 둔 극장 설정 파일을 모아 두는 곳이에요.' },
+  { id: 'archive',   num: 6, title: '보관함',   desc: '설정 파일을 내보내고 불러오고, 이 기기의 극장을 정리해요.' },
 ];
 
 // 화면에 나오는 글자
@@ -69,11 +69,8 @@ export const TEXT = {
   seasonLabel: '계절 미리 보기',
   fxOff: '효과 끄기',
   fxOn: '효과 켜기',
-  soon: {
-    loadSettings: '설정 파일 불러오기는 다음 단계에서 만들어요.',
-  },
+  exportAdvice: '설정 파일에는 사진이 없어요. 사진 폴더와 함께 USB나 내 드라이브에 보관하세요. 사진 폴더는 학교 공용 폴더나 단톡방에 올리지 마세요.',
   noTheater: '아직 만든 극장이 없어요. ‘새 극장 열기’를 눌러 주세요.',
-  empty: '다음 단계에서 채워져요',
   backHome: '입구로',
 };
 

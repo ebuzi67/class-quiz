@@ -5,13 +5,14 @@ import { $, $$, esc, toast } from './ui.js';
 import { initRouter, go } from './router.js';
 import { initSeasons, onSeasonChange, seasonIcon } from './season.js';
 import { initEffects, setEffectSeason, setEffectsEnabled, effectsEnabled } from './effects.js';
-import { current, onStoreChange } from './store.js';
+import { current, onStoreChange, needsExport, remembers } from './store.js';
 import { library, linkScenes, onLibraryChange } from './folder.js';
 import { openPhotos, initFileInput, newTheaterDialog, refreshFolderLabels } from './photos.js';
 import { initScenes } from './scenes.js';
 import { initStars } from './stars.js';
 import { initReady } from './ready.js';
 import { initScreening } from './player.js';
+import { initArchive, pickSettingsFile } from './archive.js';
 
 function applyTheme() {
   const root = document.documentElement.style;
@@ -66,11 +67,12 @@ function buildMenus() {
 function renderEntranceNotes() {
   const box = $('#entrance-notes');
   const t = current();
+  const off = remembers() ? [] : ['<a class="note-info" href="#archive">이 기기에 기억하지 않는 중이에요. 창을 닫기 전에 설정 파일을 내보내 두세요.</a>'];
   if (!t) {
-    box.innerHTML = '';
+    box.innerHTML = off.join('');
     return;
   }
-  const notes = [`<p class="note-theater"><b>${esc(t.className || '이름 없는 반')}</b> · ${t.year}학년도 극장 · 장면 ${t.scenes.length}개</p>`];
+  const notes = [...off, `<p class="note-theater"><b>${esc(t.className || '이름 없는 반')}</b> · ${t.year}학년도 극장 · 장면 ${t.scenes.length}개</p>`];
   const lib = library();
   if (lib.loaded) {
     const link = linkScenes(t);
@@ -79,6 +81,7 @@ function renderEntranceNotes() {
   } else if (t.scenes.length) {
     notes.push('<p class="note-info">사진 폴더를 열면 사진이 보여요.</p>');
   }
+  if (needsExport(t)) notes.push('<a class="note-warn" href="#archive">설정 파일을 내보내 두세요 → 보관함</a>');
   box.innerHTML = notes.join('');
 }
 
@@ -102,7 +105,7 @@ function bindActions() {
       else toast(TEXT.noTheater);
     } else if (action === 'openFolder') {
       if (await openPhotos('auto')) go('scenes');
-    } else toast(TEXT.soon[action] ?? TEXT.empty);
+    } else if (action === 'loadSettings') pickSettingsFile();
   });
 
   const fx = $('#fx-toggle');
@@ -137,8 +140,14 @@ initScenes();
 initStars();
 initReady();
 initScreening();
+initArchive();
 onStoreChange(renderEntranceNotes);
 onLibraryChange(renderEntranceNotes);
 renderEntranceNotes();
 refreshFolderLabels();
 document.documentElement.classList.add('is-ready');
+
+// 설치(PWA)와 오프라인: 이 앱 폴더 파일만 저장해 둬요.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('오프라인 준비를 못 했어요', e)));
+}

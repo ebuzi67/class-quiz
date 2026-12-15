@@ -9,6 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="사계절 극장">
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/main.js"></script>
 </head>
@@ -126,13 +132,7 @@
           <p data-screen-desc="archive"></p>
         </div>
       </div>
-      <div class="card">
-        <ul class="archive-list">
-          <li class="slot slot-row"><b>설정 파일 자리</b><small>2단계에서 채워져요</small></li>
-          <li class="slot slot-row"><b>설정 파일 자리</b><small>2단계에서 채워져요</small></li>
-          <li class="slot slot-row"><b>설정 파일 자리</b><small>2단계에서 채워져요</small></li>
-        </ul>
-      </div>
+      <div class="screen-body" id="archive-root"></div>
     </section>
   </main>
 

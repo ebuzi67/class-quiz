@@ -74,6 +74,7 @@ function videoNote(sec) {
 }
 
 function thumbBox(item, label = '') {
+  if (!item && !library().loaded) return `<span class="thumb-box is-waiting"><span>폴더를 열면 보여요</span></span>`;
   if (!item) return `<span class="thumb-box is-missing"><span>찾을 수 없어요</span></span>`;
   return `<span class="thumb-box${item.kind === 'video' ? ' is-video' : ''}"><img data-thumb="${esc(item.key)}" alt="${esc(label || item.name)}"></span>`;
 }
