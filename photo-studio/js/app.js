@@ -414,4 +414,9 @@
   paintSettings(Store.get());
   // 다른 파일(booth.js 등)이 App.onScreen 을 다 걸고 난 뒤에 첫 화면을 보여요
   document.addEventListener('DOMContentLoaded', function () { show(screenFromHash()); });
+
+  // 앱처럼 설치하고 인터넷 없이도 열 수 있게 (사진·영상은 저장하지 않아요)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+  }
 })();
