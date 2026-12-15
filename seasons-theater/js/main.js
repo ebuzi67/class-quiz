@@ -9,6 +9,7 @@ import { current, onStoreChange } from './store.js';
 import { library, linkScenes, onLibraryChange } from './folder.js';
 import { openPhotos, initFileInput, newTheaterDialog, refreshFolderLabels } from './photos.js';
 import { initScenes } from './scenes.js';
+import { initStars } from './stars.js';
 
 function applyTheme() {
   const root = document.documentElement.style;
@@ -143,6 +144,7 @@ bindActions();
 guardTouch();
 initFileInput(() => go('scenes'));
 initScenes();
+initStars();
 onStoreChange(renderEntranceNotes);
 onLibraryChange(renderEntranceNotes);
 renderEntranceNotes();

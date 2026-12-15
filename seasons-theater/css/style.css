@@ -440,46 +440,6 @@ main {
   .action-grid { grid-template-columns: 1fr; }
 }
 
-/* ---------- 2 장면 담기 ---------- */
-.season-columns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.season-col { display: flex; flex-direction: column; gap: .6rem; }
-.season-col-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .4rem;
-  min-height: var(--touch);
-  border: 3px solid rgb(38 52 79 / .2);
-  border-radius: calc(var(--radius) - 4px);
-  background: transparent;
-  color: var(--navy);
-  font: inherit;
-  font-family: var(--font-title), sans-serif;
-  font-size: 1.3rem;
-  cursor: pointer;
-  transition: background-color .3s, border-color .3s;
-}
-.season-col-head[aria-pressed="true"] { background: var(--season); border-color: var(--season); }
-.season-col-head .season-icon { --icon-center: var(--cream); }
-.slot-tall { min-height: clamp(12rem, 40vh, 26rem); }
-@media (max-width: 800px) { .season-columns { grid-template-columns: 1fr 1fr; } }
-
-/* ---------- 3 별 이름표 ---------- */
-.star-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(13rem, 30%), 1fr)); gap: 1rem; }
-.star-tag {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .5rem;
-  padding: 1.2rem 1rem;
-  border: 3px dashed rgb(38 52 79 / .25);
-  border-radius: var(--radius);
-}
-.star { width: 3.2rem; height: 3.2rem; fill: var(--gold); stroke: color-mix(in srgb, var(--gold) 60%, var(--navy)); stroke-width: 1; stroke-linejoin: round; }
-.star-tag .line { width: 100%; padding: .35rem; border-radius: 10px; text-align: center; background: rgb(38 52 79 / .06); color: rgb(38 52 79 / .6); }
-.star-tag .line-name { font-family: var(--font-title), sans-serif; font-size: 1.2rem; color: var(--navy); }
-.star-tag .line-award { font-family: var(--font-title), sans-serif; background: color-mix(in srgb, var(--gold) 22%, transparent); color: color-mix(in srgb, var(--gold) 45%, var(--navy)); }
-
 /* ---------- 4 상영 준비 ---------- */
 .ready-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; counter-reset: step; }
 .ready-steps li { counter-increment: step; }
@@ -796,3 +756,113 @@ main {
 .tray-item:hover { border-color: var(--c); }
 .tray-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tray-season { align-self: flex-start; padding: 0 .5rem; border-radius: 999px; background: rgb(38 52 79 / .08); }
+
+/* =========================================================
+   3단계: 별 이름표
+   ========================================================= */
+.star-progress {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: .8rem 1.2rem; border-radius: var(--radius);
+  background: rgb(255 248 238 / .08); font-size: 1.3rem;
+  font-family: var(--font-title), sans-serif;
+}
+.star-progress b { color: var(--gold); font-weight: 400; }
+.progress-bar { flex: 1; min-width: 10rem; height: 14px; border-radius: 999px; background: rgb(255 248 238 / .18); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--season); transition: width .4s; }
+
+.stars-grid { display: grid; grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.5fr); gap: 1rem; align-items: start; }
+@media (max-width: 1000px) { .stars-grid { grid-template-columns: 1fr; } }
+.panel-title { margin: 0 0 .8rem; font-family: var(--font-title), sans-serif; font-weight: 400; font-size: 1.6rem; }
+.panel-title small { font-size: 1rem; opacity: .65; }
+.add-row { display: flex; gap: .5rem; }
+.add-row .text-input { flex: 1; min-width: 0; }
+.bulk { margin: .8rem 0; }
+.bulk summary { min-height: var(--touch); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.bulk-input { width: 100%; margin-bottom: .5rem; resize: vertical; }
+.friend-list { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; max-height: 60vh; overflow-y: auto; }
+.friend-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .4rem; padding: .3rem; border-radius: 16px; background: #fff; border: 2px solid transparent; }
+.friend-row.is-selected { border-color: var(--season); }
+.friend-row.is-dragging { box-shadow: 0 12px 30px rgb(0 0 0 / .25); position: relative; z-index: 2; }
+.friend-pick {
+  display: flex; align-items: center; gap: .5rem; min-width: 0; min-height: var(--touch);
+  padding: 0 .4rem; border: 0; background: transparent; color: var(--navy); font: inherit; text-align: left; cursor: pointer;
+}
+.friend-num { min-width: 1.5rem; font-family: var(--font-title), sans-serif; text-align: center; opacity: .7; }
+.dongle-mini { width: 2.8rem; height: 2.8rem; flex: none; }
+.friend-nick { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-state { flex: none; padding: .1rem .6rem; border-radius: 999px; font-size: .85rem; background: rgb(38 52 79 / .08); }
+.friend-state.is-done { background: var(--gold); }
+
+.editor { display: grid; grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+@media (max-width: 760px) { .editor { grid-template-columns: 1fr; } }
+.editor-preview { position: sticky; top: 6rem; }
+.editor-fields { display: flex; flex-direction: column; gap: .7rem; }
+.look-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.look-head h4 { margin: 0; font-family: var(--font-title), sans-serif; font-weight: 400; font-size: 1.4rem; }
+.btn-random { font-size: 1.05rem; box-shadow: inset 0 0 0 2px rgb(38 52 79 / .25); }
+.look-label { margin: 0; font-weight: 700; font-size: .95rem; opacity: .75; }
+.swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
+.swatch {
+  width: var(--touch); height: var(--touch); border-radius: 50%;
+  border: 3px solid var(--navy); background: var(--sw); cursor: pointer;
+}
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--cream), 0 0 0 7px var(--navy); }
+.look-options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; }
+@media (max-width: 1200px) { .look-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.look-option {
+  display: flex; flex-direction: column; align-items: center; gap: .1rem;
+  min-height: var(--touch); padding: .3rem; border-radius: 14px;
+  border: 2px solid rgb(38 52 79 / .15); background: #fff; color: var(--navy);
+  font: inherit; font-size: .85rem; cursor: pointer;
+}
+.look-option[aria-pressed="true"] { border-color: var(--navy); background: color-mix(in srgb, var(--season) 35%, #fff); }
+.dongle-option { width: 3.2rem; height: 3.2rem; }
+.dup-note { margin: 0; padding: .5rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--gold) 30%, var(--cream)); font-size: .95rem; }
+.award-examples summary { min-height: var(--touch); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.award-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.award-chip {
+  min-height: 3rem; padding: 0 .9rem; border-radius: 999px;
+  border: 2px solid rgb(38 52 79 / .2); background: #fff; color: var(--navy);
+  font: inherit; font-size: .95rem; cursor: pointer;
+}
+.award-chip.is-used { border-style: dashed; opacity: .75; }
+.award-chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); opacity: 1; border-style: solid; }
+
+/* 별 이름표 카드 */
+.star-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  width: 100%;
+  padding: 1.4rem 1rem 1.1rem;
+  border: 5px solid var(--gold);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 45%, rgb(242 193 78 / .18), transparent 60%),
+    var(--cream);
+  color: var(--navy);
+  font: inherit;
+  text-align: center;
+  box-shadow: inset 0 0 0 3px var(--cream), inset 0 0 0 5px rgb(242 193 78 / .5), 0 10px 24px rgb(0 0 0 / .18);
+}
+button.star-card { cursor: pointer; }
+.corner-star { position: absolute; width: 1.7rem; height: 1.7rem; fill: var(--gold); stroke: color-mix(in srgb, var(--gold) 55%, var(--navy)); stroke-width: 1.2; }
+.corner-star:nth-of-type(1) { top: -.85rem; left: -.85rem; transform: rotate(-12deg); }
+.corner-star:nth-of-type(2) { top: -.85rem; right: -.85rem; transform: rotate(12deg); }
+.corner-star:nth-of-type(3) { bottom: -.85rem; left: -.85rem; transform: rotate(8deg); }
+.corner-star:nth-of-type(4) { bottom: -.85rem; right: -.85rem; transform: rotate(-8deg); }
+.star-award {
+  max-width: 100%;
+  padding: .25rem 1rem;
+  border-radius: 999px;
+  background: var(--gold);
+  font-family: var(--font-title), sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.star-dongle { width: 62%; max-width: 9rem; height: auto; aspect-ratio: 1; }
+.star-nick { font-family: var(--font-title), sans-serif; font-size: 1.5rem; line-height: 1.2; word-break: break-all; }
+.star-praise { font-size: 1rem; line-height: 1.4; word-break: keep-all; opacity: .9; }
+
+.gallery-title { margin: .5rem 0 0; font-family: var(--font-title), sans-serif; font-weight: 400; font-size: 1.8rem; }
+.star-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.6rem 1.2rem; padding: .8rem; }
