@@ -68,10 +68,41 @@ export const TEXT = {
   fxOff: '효과 끄기',
   fxOn: '효과 켜기',
   soon: {
-    continue: '이어서 하기는 2단계에서 열려요.',
-    openFolder: '사진 폴더 열기는 2단계에서 만들어요. 사진은 선생님 폴더에 그대로 있어요.',
-    loadSettings: '설정 파일 불러오기는 2단계에서 만들어요.',
+    loadSettings: '설정 파일 불러오기는 다음 단계에서 만들어요.',
   },
-  empty: '2단계에서 채워져요',
+  noTheater: '아직 만든 극장이 없어요. ‘새 극장 열기’를 눌러 주세요.',
+  empty: '다음 단계에서 채워져요',
   backHome: '입구로',
+};
+
+// 사진 폴더에서 쓰는 파일
+export const MEDIA = {
+  photo: ['jpg', 'jpeg', 'png'],
+  video: ['mp4', 'mov'],
+  music: ['mp3', 'm4a'],
+  ignore: ['.ds_store', 'thumbs.db', 'desktop.ini'], // 컴퓨터가 몰래 만드는 파일은 조용히 넘어가요
+  maxDepth: 5,          // 폴더 안의 폴더를 몇 겹까지 볼지
+  videoAdviceSec: 60,   // 영상은 1분 이하 권장
+  thumbWidth: 320,      // 미리보기 크기 (메모리에서만 만들어요)
+  reasons: {
+    heic: '아이폰 HEIC 사진이라 이 브라우저에서 못 열어요. JPG로 바꿔서 넣어 주세요.',
+    heif: '아이폰 HEIF 사진이라 이 브라우저에서 못 열어요. JPG로 바꿔서 넣어 주세요.',
+    gif: '움직이는 GIF 그림은 아직 쓸 수 없어요. 짧은 MP4 영상으로 바꿔 주세요.',
+    webp: 'WEBP 그림은 아직 쓸 수 없어요. JPG나 PNG로 바꿔 주세요.',
+    bmp: 'BMP 그림은 아직 쓸 수 없어요. JPG나 PNG로 바꿔 주세요.',
+    avi: '이 영상 형식은 열 수 없어요. MP4로 바꿔 주세요.',
+    wmv: '이 영상 형식은 열 수 없어요. MP4로 바꿔 주세요.',
+    mkv: '이 영상 형식은 열 수 없어요. MP4로 바꿔 주세요.',
+    wav: '이 음악 형식은 쓰지 않아요. MP3로 바꿔 주세요.',
+    other: '사진·영상·음악 파일이 아니라서 쓰지 않아요.',
+  },
+};
+
+// 폴더 이름이 '3월', '03'처럼 달이면 이 계절 칸으로 가요
+export const MONTH_SEASON = { 1: '겨울', 2: '겨울', 3: '봄', 4: '봄', 5: '봄', 6: '여름', 7: '여름', 8: '여름', 9: '가을', 10: '가을', 11: '가을', 12: '겨울' };
+
+// 글자 수·개수 한계
+export const LIMITS = {
+  caption: 30,  // 장면 자막
+  className: 20,
 };

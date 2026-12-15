@@ -50,6 +50,7 @@
         </div>
 
         <div class="entrance-panel">
+          <div class="entrance-notes" id="entrance-notes" aria-live="polite"></div>
           <div class="action-grid">
             <button type="button" class="btn btn-season" data-action="newTheater" data-text="actions.newTheater"></button>
             <button type="button" class="btn btn-cream" data-action="continue" data-text="actions.continue"></button>
@@ -77,9 +78,7 @@
           <p data-screen-desc="scenes"></p>
         </div>
       </div>
-      <div class="card">
-        <div class="season-columns" data-season-columns></div>
-      </div>
+      <div id="scenes-root" class="screen-body"></div>
     </section>
 
     <!-- 3 별 이름표 -->
@@ -161,5 +160,7 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="dialog" class="dialog"></dialog>
+  <input type="file" id="file-input" hidden multiple accept=".jpg,.jpeg,.png,.mp4,.mov,.mp3,.m4a,image/jpeg,image/png,video/mp4,video/quicktime,audio/mpeg,audio/mp4,audio/x-m4a">
 </body>
 </html>

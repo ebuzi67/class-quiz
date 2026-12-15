@@ -1,12 +1,14 @@
 // 우리반 사계절 극장 — 시작 파일
-// config.js의 색·글자·숫자를 화면에 붙이고, 화면 바꾸기·계절·효과를 연결해요.
+// config.js의 색·글자·숫자를 화면에 붙이고, 화면 바꾸기·계절·효과·각 화면을 연결해요.
 import { COLORS, FONTS, SIZES, SCREENS, SEASONS, TEXT } from './config.js';
+import { $, $$, esc, toast } from './ui.js';
 import { initRouter, go } from './router.js';
 import { initSeasons, onSeasonChange, seasonIcon } from './season.js';
 import { initEffects, setEffectSeason, setEffectsEnabled, effectsEnabled } from './effects.js';
-
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+import { current, onStoreChange } from './store.js';
+import { library, linkScenes, onLibraryChange } from './folder.js';
+import { openPhotos, initFileInput, newTheaterDialog, refreshFolderLabels } from './photos.js';
+import { initScenes } from './scenes.js';
 
 function applyTheme() {
   const root = document.documentElement.style;
@@ -60,15 +62,6 @@ function buildMenus() {
     el.innerHTML = SEASONS.map((s, i) =>
       `<button type="button" class="track-step" data-set-season="${s.name}" data-order="${i}" aria-pressed="false"><span class="track-bar"></span><span class="track-name">${s.name}</span></button>`).join('');
   });
-
-  // 장면 담기: 계절 칸 4개
-  $$('[data-season-columns]').forEach((el) => {
-    el.innerHTML = SEASONS.map((s) => `
-      <div class="season-col">
-        <button type="button" class="season-col-head" data-set-season="${s.name}" aria-pressed="false">${seasonIcon(s.id)}<span>${s.name}</span></button>
-        <div class="slot slot-tall"><span>사진·영상 자리</span><small>${TEXT.empty}</small></div>
-      </div>`).join('');
-  });
 }
 
 function markTrack(season) {
@@ -78,22 +71,47 @@ function markTrack(season) {
   });
 }
 
-let toastTimer = 0;
-function toast(message) {
-  const el = $('#toast');
-  el.textContent = message;
-  el.classList.add('is-show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-show'), 2800);
+/* ---------- 입구 알림 ---------- */
+function renderEntranceNotes() {
+  const box = $('#entrance-notes');
+  const t = current();
+  if (!t) {
+    box.innerHTML = '';
+    return;
+  }
+  const notes = [`<p class="note-theater"><b>${esc(t.className || '이름 없는 반')}</b> · ${t.year}학년도 극장 · 장면 ${t.scenes.length}개</p>`];
+  const lib = library();
+  if (lib.loaded) {
+    const link = linkScenes(t);
+    if (link.missing.length) notes.push(`<a class="note-warn" href="#scenes">사진을 찾을 수 없어요 ${link.missing.length}장 → 장면 담기에서 보기</a>`);
+    if (link.renamed.length) notes.push(`<a class="note-warn" href="#scenes">이름이 바뀐 것 같은 사진 ${link.renamed.length}장 → 확인하기</a>`);
+  } else if (t.scenes.length) {
+    notes.push('<p class="note-info">사진 폴더를 열면 사진이 보여요.</p>');
+  }
+  box.innerHTML = notes.join('');
 }
 
 function bindActions() {
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-action]');
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action], [data-photos]');
     if (!btn) return;
+    if (btn.dataset.photos) {
+      if (await openPhotos(btn.dataset.photos)) go('scenes');
+      return;
+    }
     const action = btn.dataset.action;
-    if (action === 'newTheater') go('scenes');
-    else toast(TEXT.soon[action] ?? TEXT.empty);
+    if (action === 'newTheater') {
+      const t = await newTheaterDialog();
+      if (t) {
+        toast(`'${t.className}' 극장을 열었어요. 이제 사진 폴더를 열어 장면을 담아요.`);
+        go('scenes');
+      }
+    } else if (action === 'continue') {
+      if (current()) go('scenes');
+      else toast(TEXT.noTheater);
+    } else if (action === 'openFolder') {
+      if (await openPhotos('auto')) go('scenes');
+    } else toast(TEXT.soon[action] ?? TEXT.empty);
   });
 
   const fx = $('#fx-toggle');
@@ -123,4 +141,10 @@ onSeasonChange((s) => { setEffectSeason(s); markTrack(s); });
 initRouter();
 bindActions();
 guardTouch();
+initFileInput(() => go('scenes'));
+initScenes();
+onStoreChange(renderEntranceNotes);
+onLibraryChange(renderEntranceNotes);
+renderEntranceNotes();
+refreshFolderLabels();
 document.documentElement.classList.add('is-ready');
