@@ -879,6 +879,149 @@ kbd {
 .gal-view-media img, .gal-view-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .gal-nav { min-height: 120px; font-size: 28px; }
 
+/* ---------- 모둠 단체사진: 고르기 ---------- */
+.group-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+}
+.g-right { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--gap); }
+.g-go .btn-shutter-wide { min-width: 0; width: 100%; }
+.g-choices {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+  padding: 4px 2px;
+}
+.g-mode-help { margin: 10px 0 0; font-weight: 700; }
+.g-note-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.g-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.g-note-num { font-family: var(--font-title); font-size: 20px; }
+.g-note input {
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.g-preview { margin: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+.g-preview-box { position: relative; min-height: 0; }
+.g-preview-box canvas {
+  position: absolute; inset: 0; margin: auto;
+  max-width: 100%; max-height: 100%;
+  border: var(--line) solid var(--ink);
+  border-radius: 8px;
+}
+.g-preview figcaption { text-align: center; font-family: var(--font-title); font-size: clamp(18px, 2.4vmin, 28px); }
+
+/* ---------- 모둠 단체사진: 찍기 ---------- */
+.group-shoot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 24vw, 400px);
+  gap: var(--gap);
+}
+.group-side {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--gap);
+}
+.g-turn {
+  margin: 0;
+  padding: 14px 10px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--coral);
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: clamp(40px, 7vmin, 84px);
+  line-height: 1.05;
+}
+.g-progress { display: grid; justify-items: center; gap: 8px; }
+.g-progress-text { margin: 0; font-family: var(--font-title); font-size: clamp(24px, 3.4vmin, 40px); }
+.dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.g-tip { margin: 0; font-weight: 700; text-align: center; }
+.g-char-tip { font-weight: 400; text-align: left; font-size: 0.95em; }
+#group-review { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#group-review[hidden] { display: none; }
+.g-spots { position: absolute; inset: 0; pointer-events: none; }
+.g-spot {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 4px dashed var(--paper);
+  border-radius: 50%;
+  background: rgba(255, 248, 238, 0.18);
+  outline: 2px solid rgba(38, 52, 79, 0.55);
+  outline-offset: 0;
+  color: var(--paper);
+  font: inherit;
+  cursor: default;
+}
+.g-spot-num {
+  position: absolute;
+  left: 50%; bottom: -14px;
+  transform: translateX(-50%);
+  min-width: 34px;
+  padding: 0 6px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 20px;
+  line-height: 28px;
+}
+.g-spots.is-picking { pointer-events: auto; }
+.g-spots.is-picking .g-spot { cursor: pointer; border-color: var(--coral); background: rgba(255, 107, 91, 0.12); min-width: var(--tap); touch-action: manipulation; }
+.g-spots.is-picking .g-spot.has-char { border-style: solid; border-color: var(--mint); background: transparent; }
+.g-spot-wide {
+  position: absolute;
+  left: 7%; right: 7%; top: 14%; bottom: 10%;
+  border: 5px dashed var(--paper);
+  border-radius: 48% / 40%;
+  outline: 2px solid rgba(38, 52, 79, 0.55);
+  background: rgba(255, 248, 238, 0.12);
+}
+.g-spot-label {
+  position: absolute;
+  left: 50%; top: -22px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 16px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: clamp(18px, 2.6vmin, 30px);
+}
+
+/* ---------- 모둠 단체사진: 공개 ---------- */
+.group-reveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap);
+  min-height: 0;
+}
+.g-reveal-stage { position: relative; min-height: 0; }
+.g-reveal-stage canvas {
+  position: absolute; inset: 0; margin: auto;
+  max-width: 100%; max-height: 100%;
+  border: var(--line) solid var(--ink);
+  border-radius: 8px;
+}
+
 /* 찍는 순간 번쩍 */
 .flash {
   position: fixed;
@@ -949,7 +1092,7 @@ kbd {
   .tiles { grid-template-columns: 1fr; grid-template-rows: none; }
   .field { grid-template-columns: 1fr; }
   .choices, .camhelp-cards { grid-template-columns: 1fr; }
-  .booth-shoot, .booth-done, .booth-decorate { grid-template-columns: 1fr; }
+  .booth-shoot, .booth-done, .booth-decorate, .group-setup, .group-shoot, .group-reveal { grid-template-columns: 1fr; }
 }
 @media (max-height: 560px) {
   .tiles { grid-template-rows: none; }

@@ -351,9 +351,117 @@
         <h2 id="group-title" class="bar-title" tabindex="-1">모둠 단체사진</h2>
         <span class="bar-class" data-bind="className">우리반</span>
       </header>
-      <div class="screen-body placeholder">
-        <p class="placeholder-text">단체사진 찍는 곳을 준비하고 있어요</p>
+      <!-- 1) 고르기 -->
+      <div class="screen-body group-setup" id="group-setup">
+        <div class="g-choices">
+          <fieldset class="choice g-modes" data-gkey="groupMode">
+            <legend class="choice-label">어떤 단체사진이에요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="house">창문 집</button>
+              <button type="button" class="seg-btn" data-value="pieces">조각 그림</button>
+              <button type="button" class="seg-btn" data-value="film">필름 띠</button>
+              <button type="button" class="seg-btn" data-value="whole">반 전체</button>
+            </div>
+            <p class="g-mode-help" id="g-mode-help"></p>
+          </fieldset>
+          <fieldset class="choice" data-gkey="groupCount" id="g-count">
+            <legend class="choice-label">모둠이 몇 개예요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="3">3</button>
+              <button type="button" class="seg-btn" data-value="4">4</button>
+              <button type="button" class="seg-btn" data-value="5">5</button>
+              <button type="button" class="seg-btn" data-value="6">6</button>
+              <button type="button" class="seg-btn" data-value="7">7</button>
+              <button type="button" class="seg-btn" data-value="8">8</button>
+            </div>
+          </fieldset>
+          <fieldset class="choice" data-gkey="groupSize" id="g-size">
+            <legend class="choice-label">한 모둠에 몇 명이에요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="2">2명</button>
+              <button type="button" class="seg-btn" data-value="3">3명</button>
+              <button type="button" class="seg-btn" data-value="4">4명</button>
+              <button type="button" class="seg-btn" data-value="5">5명</button>
+              <button type="button" class="seg-btn" data-value="6">6명</button>
+            </div>
+          </fieldset>
+          <fieldset class="choice" data-gkey="groupShape" id="g-shape" hidden>
+            <legend class="choice-label">어떤 모양으로 모아요?</legend>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-value="tree">나무</button>
+              <button type="button" class="seg-btn" data-value="heart">하트</button>
+              <button type="button" class="seg-btn" data-value="star">별</button>
+              <button type="button" class="seg-btn" data-value="number" id="g-shape-number">반 숫자</button>
+            </div>
+          </fieldset>
+          <fieldset class="choice" id="g-notes" hidden>
+            <legend class="choice-label">모둠 한마디 <small>(안 써도 돼요)</small></legend>
+            <div class="g-note-list" id="g-note-list"></div>
+          </fieldset>
+        </div>
+        <div class="g-right">
+          <figure class="g-preview">
+            <div class="g-preview-box"><canvas id="group-preview" aria-label="완성 모양 미리 보기"></canvas></div>
+            <figcaption id="g-preview-cap">완성 모양 미리 보기</figcaption>
+          </figure>
+          <div class="setup-go g-go">
+            <button type="button" class="btn btn-shutter-wide" id="group-go">찍으러 가기</button>
+            <p class="setup-fake" id="group-fake" hidden>지금은 <b>체험 모드</b>예요 (가짜 카메라)</p>
+          </div>
+        </div>
       </div>
+
+      <!-- 2) 모둠마다 찍기 -->
+      <div class="screen-body group-shoot" id="group-shoot" hidden>
+        <div class="stage">
+          <div class="polaroid">
+            <div class="photo-window" id="group-window">
+              <video id="group-video" autoplay muted playsinline></video>
+              <canvas id="group-review" hidden></canvas>
+              <div class="g-spots" id="group-spots" aria-hidden="true"></div>
+              <div class="countdown" id="group-count" aria-live="assertive" hidden></div>
+              <p class="cam-wait" id="group-wait">카메라를 켜고 있어요…</p>
+            </div>
+            <div class="polaroid-foot">
+              <button type="button" class="shutter" id="group-shutter" aria-label="찰칵 (스페이스 바)">
+                <span class="shutter-ring" aria-hidden="true"></span>
+              </button>
+              <div class="review-btns" id="group-review-btns" hidden>
+                <button type="button" class="btn" id="group-retake">다시 찍기</button>
+                <button type="button" class="btn btn-go" id="group-next">다음 모둠</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="group-side">
+          <p class="g-turn" id="group-turn" aria-live="polite">1모둠 차례</p>
+          <div class="g-progress">
+            <p class="g-progress-text" id="group-progress">1 / 5 모둠</p>
+            <div class="dots" id="group-dots" aria-hidden="true"></div>
+          </div>
+          <p class="g-tip" id="group-tip">동그라미에 얼굴을 맞춰 서요</p>
+          <button type="button" class="btn" id="group-char" hidden aria-pressed="false">이 자리 캐릭터로</button>
+          <p class="g-tip g-char-tip" id="group-char-tip" hidden>못 온 친구 자리의 동그라미를 누르면 캐릭터가 들어가요. 또 누르면 다른 캐릭터, 한 번 더 누르면 빠져요.</p>
+          <button type="button" class="btn" id="group-mirror" aria-pressed="true">좌우 반전 (M)</button>
+        </aside>
+      </div>
+
+      <!-- 3) 짠! 공개 -->
+      <div class="screen-body group-reveal" id="group-reveal" hidden>
+        <div class="g-reveal-stage" id="group-reveal-stage">
+          <canvas id="group-canvas" aria-label="우리 반 단체사진"></canvas>
+        </div>
+        <aside class="done-side">
+          <h3 class="done-title" id="group-done-title">짠! 우리 반 단체사진</h3>
+          <button type="button" class="btn" id="group-replay">한 번 더 보기</button>
+          <div id="group-save"></div>
+          <button type="button" class="btn" id="group-again">처음부터 다시 찍기</button>
+          <a class="btn" href="#home">처음으로</a>
+          <p class="privacy-note">아이 사진과 영상을 학급 밖에 나눌 때는 보호자 동의를 먼저 받아 주세요.</p>
+        </aside>
+      </div>
+
+      <div class="flash" id="group-flash" aria-hidden="true"></div>
     </section>
 
     <!-- ===== 사진 모아 보기·인쇄 ===== -->
@@ -519,6 +627,7 @@
   <script src="js/app.js"></script>
   <script src="js/decorate.js"></script>
   <script src="js/booth.js"></script>
+  <script src="js/group.js"></script>
   <script src="js/gallery.js"></script>
 </body>
 </html>

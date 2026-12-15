@@ -25,9 +25,18 @@
     showName: true,        // 프레임 아래 반 이름
     showMessage: true,     // 프레임 아래 한마디
     showDate: true,        // 프레임 아래 날짜
-    folderMode: 'date'     // 저장 방식: date(날짜별 폴더) | flat(한 폴더에 모두)
+    folderMode: 'date',    // 저장 방식: date(날짜별 폴더) | flat(한 폴더에 모두)
+    groupMode: 'house',    // 모둠 단체사진: house(창문 집) | pieces(조각 그림) | film(필름 띠) | whole(반 전체 한 장)
+    groupCount: 5,         // 모둠 수 3~8
+    groupSize: 4,          // 모둠 인원 2~6
+    groupShape: 'heart'    // 조각 그림 모양: tree | heart | star | number(반 숫자)
   };
-  var ENUMS = { accent: ['coral', 'mint', 'ink', 'paper'], folderMode: ['date', 'flat'] };
+  var ENUMS = {
+    accent: ['coral', 'mint', 'ink', 'paper'],
+    folderMode: ['date', 'flat'],
+    groupMode: ['house', 'pieces', 'film', 'whole'],
+    groupShape: ['tree', 'heart', 'star', 'number']
+  };
   var ART_MAX = 6;
 
   function cleanArt(v) {
@@ -42,7 +51,7 @@
 
   var LIMITS = { className: 20, message: 40, cameraId: 300 };
   // 숫자는 이 중에서만 골라요
-  var CHOICES = { people: [1, 2, 3, 4, 5, 6], cuts: [2, 4, 6], timer: [3, 5, 10] };
+  var CHOICES = { people: [1, 2, 3, 4, 5, 6], cuts: [2, 4, 6], timer: [3, 5, 10], groupCount: [3, 4, 5, 6, 7, 8], groupSize: [2, 3, 4, 5, 6] };
 
   function clean(raw) {
     var out = {};

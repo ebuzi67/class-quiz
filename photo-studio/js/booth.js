@@ -616,20 +616,21 @@
       $('camhelp-fake').parentNode.firstChild);
   }
 
-  var resumeShoot = false;
-  $('camhelp-retry').addEventListener('click', function () { resumeShoot = true; App.go('free'); });
+  // 카메라 준비 화면에서 [다시 해 보기]를 누르면 온 곳(자유 네컷·모둠 단체사진)으로 돌아가 바로 다시 켜요
+  var helpFrom = 'free';
+  $('camhelp-retry').addEventListener('click', function () { Camera.retry = helpFrom; App.go(helpFrom); });
   $('camhelp-fake').addEventListener('click', function () {
     Store.set({ fakeCamera: true });
-    resumeShoot = true;
-    App.go('free');
+    Camera.retry = helpFrom;
+    App.go(helpFrom);
   });
 
   /* ---------- 화면이 바뀔 때 ---------- */
   App.onScreen(function (name, prev) {
     if (prev === 'free' && name !== 'free') leave();
-    if (name === 'camera') paintHelp();
+    if (name === 'camera') { if (prev === 'free' || prev === 'group') helpFrom = prev; paintHelp(); }
     if (name === 'free') {
-      if (resumeShoot) { resumeShoot = false; startShoot(); }
+      if (Camera.retry === 'free') { Camera.retry = null; startShoot(); }
       else toSetup();
     }
   });
@@ -649,6 +650,7 @@
       };
     },
     POSES: POSES,
+    sound: { shutter: playShutter, tick: playTick, ctx: ac, on: soundOn },
     finalCanvas: function () { return final && final.canvas; }
   };
 })();
