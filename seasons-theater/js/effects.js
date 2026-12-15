@@ -14,6 +14,8 @@ let palette = null;
 let enabled = true;
 let running = false;
 let raf = 0, last = 0, time = 0;
+let cinema = false; // 상영 중: 사진을 가리지 않게 옅고 적게
+const SEASON_KINDS = { petal: '#F4A7B9', leaf: '#E58A4E', snow: COLORS.cream };
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -52,18 +54,19 @@ function makePalette(seasonColor) {
 
 function targetCount() {
   const area = W * H;
-  return Math.round(EFFECTS.count * (area < 500000 ? 0.7 : 1));
+  return Math.round(EFFECTS.count * (area < 500000 ? 0.7 : 1) * (cinema ? EFFECTS.cinemaFactor : 1));
 }
 
 // 새 조각 하나. anywhere가 true면 화면 아무 곳에서, 아니면 위쪽 바깥에서 시작해요.
-function spawn(p, anywhere) {
-  p.kind = kind;
+function spawn(p, anywhere, k = kind) {
+  p.kind = k;
+  p.fixed = null;
   p.x = rand(0, W);
   p.y = anywhere ? rand(0, H) : rand(-60, -15);
   p.ph = rand(0, Math.PI * 2);
   p.rot = rand(0, Math.PI * 2);
   p.leaving = false;
-  switch (kind) {
+  switch (k) {
     case 'petal':
       p.size = rand(5, 9) * scale; p.vy = rand(22, 44) * scale; p.sway = rand(14, 30) * scale;
       p.sw = rand(0.6, 1.3); p.vr = rand(-1.2, 1.2); p.flip = rand(1, 2.4);
@@ -90,8 +93,10 @@ function spawn(p, anywhere) {
 
 function fillParticles() {
   const n = targetCount();
-  while (parts.length < n) parts.push(Object.assign(spawn({}, true), { fade: 1 }));
-  parts.length = n;
+  const normal = parts.filter((p) => !p.burst);
+  while (normal.length < n) normal.push(Object.assign(spawn({}, true), { fade: 1 }));
+  normal.length = n;
+  parts = normal.concat(parts.filter((p) => p.burst));
 }
 
 function step(p, dt) {
@@ -116,6 +121,7 @@ function step(p, dt) {
   p.x += Math.sin(time * p.sw + p.ph) * p.sway * dt + 6 * scale * dt;
   if (p.vr) p.rot += p.vr * dt;
   if (p.y > H + 30 || p.x > W + 40) {
+    if (p.burst) { p.dead = true; return; }
     const f = p.fade, leaving = p.leaving;
     spawn(p, false);
     p.fade = leaving ? 0 : f;
@@ -123,7 +129,7 @@ function step(p, dt) {
 }
 
 function draw(p) {
-  const a = Math.max(0, Math.min(1, p.fade));
+  const a = Math.max(0, Math.min(1, p.fade)) * (cinema && !p.burst ? EFFECTS.cinemaAlpha : 1);
   if (a <= 0) return;
   ctx.save();
   ctx.translate(p.x, p.y);
@@ -137,7 +143,7 @@ function draw(p) {
       ctx.moveTo(0, -s);
       ctx.quadraticCurveTo(s * 0.95, -s * 0.2, 0, s);
       ctx.quadraticCurveTo(-s * 0.95, -s * 0.2, 0, -s);
-      ctx.fillStyle = palette[p.color];
+      ctx.fillStyle = p.fixed || palette[p.color];
       ctx.fill();
       ctx.globalAlpha = 0.45 * a;
       ctx.beginPath();
@@ -150,7 +156,7 @@ function draw(p) {
       ctx.globalAlpha = 0.9 * a;
       ctx.rotate(p.rot);
       ctx.scale(p.size * (0.35 + 0.65 * Math.abs(Math.cos(time * p.flip + p.ph))), p.size);
-      ctx.fillStyle = palette[p.color];
+      ctx.fillStyle = p.fixed || palette[p.color];
       ctx.fill(MAPLE);
       ctx.strokeStyle = palette.dark;
       ctx.lineWidth = 1.4;
@@ -184,6 +190,7 @@ function frame(now) {
   time += dt;
   ctx.clearRect(0, 0, W, H);
   for (const p of parts) { step(p, dt); draw(p); }
+  if (parts.some((p) => p.dead)) parts = parts.filter((p) => !p.dead);
   raf = requestAnimationFrame(frame);
 }
 
@@ -244,4 +251,27 @@ export function setEffectsEnabled(on) {
 
 export function effectsEnabled() {
   return enabled;
+}
+
+// 상영 중에는 옅고 적게
+export function setCinema(on) {
+  cinema = on;
+  if (palette) fillParticles();
+}
+
+// 꽃잎·잎·눈이 한꺼번에 날려요 (개막 때). 화면 밖으로 나가면 사라져요.
+export function burst(count = 90) {
+  if (!palette) return;
+  const kinds = Object.keys(SEASON_KINDS);
+  for (let i = 0; i < count; i++) {
+    const k = kinds[i % kinds.length];
+    const p = spawn({}, false, k);
+    p.burst = true;
+    p.fade = 1;
+    p.y = rand(-H * 0.5, -10);
+    p.vy *= 2.2;
+    if (k !== 'snow') p.fixed = i % 6 === 1 ? COLORS.gold : SEASON_KINDS[k];
+    parts.push(p);
+  }
+  update();
 }

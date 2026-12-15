@@ -226,6 +226,11 @@ function decorWinter() {
   return `<defs><filter id="w-glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter></defs>${roof}${snow}${icicles}${yarn}${bulbs}${flakes}`;
 }
 
+// 상영관처럼 다른 곳에서도 스크린 둘레 장식을 쓰고 싶을 때
+export function decorLayersHtml() {
+  return SEASONS.map((s) => decorSvg(s.id).replace('class="decor-layer"', `class="decor-layer${current && current.id === s.id ? ' is-active' : ''}"`)).join('');
+}
+
 function decorSvg(id) {
   const body = { spring: decorSpring, summer: decorSummer, autumn: decorAutumn, winter: decorWinter }[id]();
   return `<svg class="decor-layer" data-decor="${id}" viewBox="0 0 500 420" aria-hidden="true" focusable="false">${body}</svg>`;

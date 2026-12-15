@@ -11,6 +11,7 @@ import { openPhotos, initFileInput, newTheaterDialog, refreshFolderLabels } from
 import { initScenes } from './scenes.js';
 import { initStars } from './stars.js';
 import { initReady } from './ready.js';
+import { initScreening } from './player.js';
 
 function applyTheme() {
   const root = document.documentElement.style;
@@ -59,18 +60,6 @@ function buildMenus() {
     `<button type="button" class="btn btn-season-pick" data-set-season="${s.name}" aria-pressed="false">${seasonIcon(s.id)}<span>${s.name}</span></button>`).join('');
   $$('[data-season-picker]').forEach((el) => { el.innerHTML = seasonButtons; });
 
-  // 상영관 계절 진행 표시
-  $$('[data-season-track]').forEach((el) => {
-    el.innerHTML = SEASONS.map((s, i) =>
-      `<button type="button" class="track-step" data-set-season="${s.name}" data-order="${i}" aria-pressed="false"><span class="track-bar"></span><span class="track-name">${s.name}</span></button>`).join('');
-  });
-}
-
-function markTrack(season) {
-  const index = SEASONS.findIndex((s) => s.id === season.id);
-  $$('.track-step').forEach((el) => {
-    el.classList.toggle('is-done', Number(el.dataset.order) <= index);
-  });
 }
 
 /* ---------- 입구 알림 ---------- */
@@ -139,7 +128,7 @@ fillText();
 buildMenus();
 initEffects($('#effects'));
 initSeasons();
-onSeasonChange((s) => { setEffectSeason(s); markTrack(s); });
+onSeasonChange((s) => setEffectSeason(s));
 initRouter();
 bindActions();
 guardTouch();
@@ -147,6 +136,7 @@ initFileInput(() => go('scenes'));
 initScenes();
 initStars();
 initReady();
+initScreening();
 onStoreChange(renderEntranceNotes);
 onLibraryChange(renderEntranceNotes);
 renderEntranceNotes();

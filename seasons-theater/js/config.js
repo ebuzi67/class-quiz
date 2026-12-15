@@ -39,6 +39,8 @@ export const EFFECTS = {
   count: 60,        // 한 화면에 날리는 개수
   maxPixelRatio: 2, // 선명도 한계 (가볍게 하려고)
   storageKey: 'seasons-theater.effects', // 효과 켜기/끄기만 기억해요
+  cinemaFactor: 0.4, // 상영 중에는 개수를 40%로
+  cinemaAlpha: 0.55, // 상영 중에는 옅게
 };
 
 // 화면 6개 (id가 주소 끝 #이름이 돼요)
