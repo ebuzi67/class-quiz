@@ -33,6 +33,7 @@ export function defaultSettings() {
     secondsPerScene: 6,
     music: [],
     letter: '',
+    teacherName: '', // 크레딧에 나올 선생님 이름 (비면 '담임 선생님')
     program: { countdown: true, seasons: true, laughs: true, awards: true, letter: true, credits: true },
     invite: { date: '', time: '', place: '' },
   };
@@ -76,6 +77,7 @@ export function normalizeTheater(raw) {
   s.secondsPerScene = [4, 6, 8].includes(Number(s.secondsPerScene)) ? Number(s.secondsPerScene) : 6;
   s.music = Array.isArray(s.music) ? s.music.filter((m) => typeof m === 'string').slice(0, 3) : [];
   s.letter = str(s.letter, 300);
+  s.teacherName = str(s.teacherName, 20).trim(); // 예전 설정 파일에는 없어서 빈 칸이 돼요
   s.program = { ...defaultSettings().program, ...(s.program && typeof s.program === 'object' ? s.program : {}) };
   for (const k of Object.keys(s.program)) s.program[k] = Boolean(s.program[k]);
   s.invite = { ...defaultSettings().invite, ...(s.invite && typeof s.invite === 'object' ? s.invite : {}) };

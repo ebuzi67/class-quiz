@@ -117,6 +117,9 @@ function render() {
         <p class="counter-line"><span data-letter-count>${s.letter.length}</span>/${LIMITS.letter}자</p>
         <p class="look-label">미리보기</p>
         <div class="letter-preview" data-letter-preview>${letterPreviewHtml(s.letter)}</div>
+        <label class="field teacher-name-field"><span>크레딧에 나올 선생님 이름</span>
+          <input class="text-input" data-teacher-name maxlength="${LIMITS.teacherName}" value="${esc(s.teacherName || '')}" placeholder="예: 김하늘 선생님" autocomplete="off"></label>
+        <p class="counter-line">비워 두면 크레딧 마지막에 ‘담임 선생님’이 나와요.</p>
       </section>
     </div>
     <div class="total-bar" data-total>${totalHtml(t)}</div>
@@ -320,6 +323,10 @@ function onInput(e) {
     $('[data-letter-count]', root).textContent = value.length;
     $('[data-letter-preview]', root).innerHTML = letterPreviewHtml(value);
     $('[data-total]', root).innerHTML = totalHtml(t);
+    return;
+  }
+  if (el.matches('[data-teacher-name]')) {
+    update((th) => { th.settings.teacherName = el.value.slice(0, LIMITS.teacherName); }, { quiet: true });
     return;
   }
   if (el.matches('[data-invite]')) {

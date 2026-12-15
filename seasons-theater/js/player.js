@@ -98,7 +98,7 @@ function buildSteps(t, link) {
   }
   const lines = letterLines(t.settings.letter);
   if (p.letter && lines.length) steps.push({ kind: 'letter', lines });
-  if (p.credits) steps.push({ kind: 'credits', friends });
+  if (p.credits) steps.push({ kind: 'credits', friends, teacher: t.settings.teacherName?.trim() || '담임 선생님' });
   steps.push({ kind: 'end' });
   return steps;
 }
@@ -374,7 +374,7 @@ const show = {
         <div class="pl-roll" style="animation-duration:${roll}s">
           <p class="pl-roll-head">함께 만든 사람들</p>
           ${step.friends.map((f) => `<div class="pl-roll-item">${dongleSvg(f, { className: 'dongle pl-roll-dongle' })}<span>${esc(f.nick)}</span></div>`).join('')}
-          <p class="pl-roll-head">담임 선생님</p>
+          <p class="pl-roll-head pl-roll-teacher">${esc(step.teacher)}</p>
         </div>
         <p class="pl-thanks">고마워, 우리반!</p>
       </div>`, 'pl-credits-layer');

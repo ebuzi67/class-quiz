@@ -1134,3 +1134,6 @@ html.is-playing .effects { z-index: 45; }
 .praise-field .field { flex: 1 1 15rem; min-width: 0; }
 .btn-next-praise { flex: none; padding: 0 1rem; font-size: 1.05rem; white-space: nowrap; }
 .praise-hint { margin: .3rem 0 0; font-size: .92rem; opacity: .7; }
+
+/* 크레딧에 나올 선생님 이름 */
+.teacher-name-field { margin-top: 1rem; }

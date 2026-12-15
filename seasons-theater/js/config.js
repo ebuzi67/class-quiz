@@ -109,6 +109,7 @@ export const LIMITS = {
   award: 20,    // 상 이름
   praise: 40,   // 칭찬 한 줄
   letter: 300,  // 선생님 편지
+  teacherName: 20, // 크레딧에 나올 선생님 이름
   place: 30,    // 초대장 장소
 };
 
