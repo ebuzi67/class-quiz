@@ -331,17 +331,22 @@ export function createScreens(app) {
   function fitScreen() {
     const box = [...SCREEN_IDS.map((id) => $(`screen-${id}`)), $('menu-panel')].find((s) => !s.hidden);
     if (!box) return;
-    const kids = [...box.children].filter((k) => !k.hidden && k.tagName !== 'SCRIPT');
+    // 구석에 붙은 버튼(소리·선생님)은 빼고 가운데 카드만 재요
+    const kids = [...box.children].filter((k) => !k.hidden && k.tagName !== 'SCRIPT' && !['fixed', 'absolute'].includes(getComputedStyle(k).position));
     if (!kids.length) return;
     const cs = getComputedStyle(box);
     const hasH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const hasW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const gap = parseFloat(cs.rowGap) || 0;
     // 화면에 실제로 그려진 크기(줌 포함)를 재서 넘치면 그만큼 줄여요. 가운데 정렬이라 위로 넘친 부분은 스크롤로 안 잡혀서 직접 재요
-    const measure = () => {
-      let h = gap * (kids.length - 1), w = 0;
-      for (const k of kids) { const r = k.getBoundingClientRect(); h += r.height; w = Math.max(w, r.width); }
-      return [h, w];
+    const measure = () => {  // 여백까지 포함해서 맨 위~맨 아래, 맨 왼쪽~맨 오른쪽을 재요
+      let t = Infinity, b = -Infinity, l = Infinity, r = -Infinity;
+      for (const k of kids) {
+        const q = k.getBoundingClientRect(), m = getComputedStyle(k);
+        t = Math.min(t, q.top - (parseFloat(m.marginTop) || 0) * (parseFloat(k.style.zoom) || 1));
+        b = Math.max(b, q.bottom + (parseFloat(m.marginBottom) || 0) * (parseFloat(k.style.zoom) || 1));
+        l = Math.min(l, q.left); r = Math.max(r, q.right);
+      }
+      return [b - t, r - l];
     };
     let z = 1;
     // 스크롤되는 카드(결과·메뉴)도 길이를 다 재서 되도록 한 화면에 보여 줘요

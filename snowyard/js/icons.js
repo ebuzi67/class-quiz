@@ -48,6 +48,9 @@ export const ICONS = {
     <circle cx="24" cy="24" r="19" fill="#fff"/>
     <path d="M17 20v1M31 20v1" fill="none" stroke-width="5"/>
     <path d="M15 28c4 6 14 6 18 0" fill="none"/></g></svg>`,
+  board: `<svg viewBox="0 0 48 48"><g ${S}>
+    <rect x="5" y="8" width="38" height="26" rx="3" fill="#7FB89A"/>
+    <path d="M12 16h14M12 23h9M17 34l-4 8M31 34l4 8"/><path d="M34 14l4 4" /></g></svg>`,
   menu: `<svg viewBox="0 0 48 48"><g ${S} fill="none"><path d="M10 14h28M10 24h28M10 34h28"/></g></svg>`,
   dice: `<svg viewBox="0 0 48 48"><g ${S}>
     <rect x="7" y="7" width="34" height="34" rx="8" fill="#fff"/>
