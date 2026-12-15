@@ -1,5 +1,5 @@
 // 3 별 이름표: 친구 목록, 동글이 캐릭터, 상 이름과 칭찬 한 줄
-import { DONGLE, AWARDS, LIMITS } from './config.js';
+import { DONGLE, AWARDS, AWARD_PRAISES, PRAISE_ANY, LIMITS } from './config.js';
 import { $, $$, esc, ask, toast, enableDragSort } from './ui.js';
 import { current, update, newId, onStoreChange } from './store.js';
 import { dongleSvg, randomLook } from './dongle.js';
@@ -35,6 +35,14 @@ export function initStars() {
   root = $('#stars-root');
   root.addEventListener('click', onClick);
   root.addEventListener('input', onInput);
+  // 상 이름을 다 쓰고 칸을 나오면, 칭찬 칸이 비어 있을 때만 예시를 채워요.
+  root.addEventListener('change', (e) => {
+    if (e.target.dataset?.field !== 'award' || !e.target.value.trim()) return;
+    update((t) => {
+      const f = t.friends.find((x) => x.id === selectedId);
+      if (f && !f.praise.trim()) f.praise = firstPraise(t, f);
+    });
+  });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('[data-new-nick]')) {
       e.preventDefault();
@@ -150,10 +158,33 @@ function editorHtml(t, f) {
           <summary>상 이름 예시 30개에서 고르기</summary>
           <div class="award-chips">${AWARDS.map((a) => `<button type="button" class="award-chip${t.friends.some((x) => x.award === a) ? ' is-used' : ''}" data-award="${esc(a)}" aria-pressed="${f.award === a}">${esc(a)}</button>`).join('')}</div>
         </details>
-        <label class="field"><span>칭찬 한 줄 <small data-praise-count>${f.praise.length}/${LIMITS.praise}</small></span>
-          <input class="text-input" data-field="praise" maxlength="${LIMITS.praise}" value="${esc(f.praise)}" placeholder="예: 친구가 속상할 때 먼저 다가와 줬어요"></label>
+        <div class="praise-field">
+          <label class="field"><span>칭찬 한 줄 <small data-praise-count>${f.praise.length}/${LIMITS.praise}</small></span>
+            <input class="text-input" data-field="praise" maxlength="${LIMITS.praise}" value="${esc(f.praise)}" placeholder="예: 친구가 속상할 때 먼저 다가와 줬어요"></label>
+          <button type="button" class="btn btn-ghost-dark btn-next-praise" data-next-praise>다른 예시</button>
+        </div>
+        <p class="praise-hint">상을 고르면 빈 칭찬 칸에 예시가 들어가요. 마음대로 고쳐 써도 돼요.</p>
       </div>
     </div>`;
+}
+
+/* ---------- 칭찬 예시 ---------- */
+// 예시 30개 중 하나면 그 상의 예시, 직접 쓴 상 이름이면 어느 상에나 어울리는 예시
+export function praiseExamples(award = '') {
+  return AWARD_PRAISES[award.trim()] || PRAISE_ANY;
+}
+
+// 같은 상을 받은 다른 친구가 쓰지 않은 예시를 먼저 골라요.
+function firstPraise(t, f) {
+  const list = praiseExamples(f.award);
+  const used = new Set(t.friends.filter((x) => x.id !== f.id).map((x) => x.praise.trim()));
+  return list.find((p) => !used.has(p)) || list[0];
+}
+
+function nextPraise(f) {
+  const list = praiseExamples(f.award);
+  const i = list.indexOf(f.praise.trim());
+  return list[(i + 1) % list.length];
 }
 
 /* ---------- 고치기 ---------- */
@@ -235,7 +266,16 @@ async function onClick(e) {
   if (b.dataset.award) {
     update((t) => {
       const f = t.friends.find((x) => x.id === selectedId);
-      if (f) f.award = b.dataset.award;
+      if (!f) return;
+      f.award = b.dataset.award;
+      if (!f.praise.trim()) f.praise = firstPraise(t, f);
+    });
+    return;
+  }
+  if (b.dataset.nextPraise !== undefined) {
+    update((t) => {
+      const f = t.friends.find((x) => x.id === selectedId);
+      if (f) f.praise = nextPraise(f);
     });
   }
 }

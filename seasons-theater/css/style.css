@@ -1128,3 +1128,9 @@ html.is-playing .effects { z-index: 45; }
 .theater-buttons .btn { font-size: 1.05rem; }
 @media (max-width: 900px) { .archive-grid { grid-template-columns: 1fr; } }
 @media (orientation: landscape) and (min-width: 1600px) { .archive-card { font-size: 1.15rem; } }
+
+/* 칭찬 예시 */
+.praise-field { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.praise-field .field { flex: 1 1 15rem; min-width: 0; }
+.btn-next-praise { flex: none; padding: 0 1rem; font-size: 1.05rem; white-space: nowrap; }
+.praise-hint { margin: .3rem 0 0; font-size: .92rem; opacity: .7; }

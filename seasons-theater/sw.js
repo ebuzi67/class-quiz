@@ -3,7 +3,7 @@
 // 사진·영상·음악은 저장하지 않아요(선생님 컴퓨터의 폴더에서 바로 읽어요).
 // 글꼴(구글 폰트·jsDelivr)은 한 번 받으면 저장해 두고 써요.
 // 파일을 새로 넣거나 빼면 FILES를 고치고 CACHE 숫자를 하나 올려요.
-const CACHE = "seasons-theater-v1";
+const CACHE = "seasons-theater-v2";
 const FILES = [
   "./",
   "./index.html",
