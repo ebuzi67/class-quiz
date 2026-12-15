@@ -109,6 +109,8 @@ export const LIMITS = {
   nick: 12,     // 별명
   award: 20,    // 상 이름
   praise: 40,   // 칭찬 한 줄
+  letter: 300,  // 선생님 편지
+  place: 30,    // 초대장 장소
 };
 
 // 동글이 캐릭터: 몸 색은 네 계절 색과 크림·금색 안에서
@@ -134,3 +136,36 @@ export const AWARDS = [
   '유머 대장상', '성장 쑥쑥상', '팀워크 별상', '말씀 고운상', '도전 무한상',
   '침착 거북이상', '호기심 왕상', '깨끗 지킴이상', '응원 단장상', '우리반 햇님상',
 ];
+
+// 상영 순서 (상영 준비에서 켜고 끄기)
+export const PROGRAM = [
+  { key: 'countdown', label: '개막 카운트다운' },
+  { key: 'seasons', label: '계절별 장면' },
+  { key: 'laughs', label: '웃음 장면 모음' },
+  { key: 'awards', label: '별 이름표 시상식' },
+  { key: 'letter', label: '선생님 편지' },
+  { key: 'credits', label: '엔딩 크레딧' },
+];
+
+// 상영 시간 (초)
+export const TIMING = {
+  sceneChoices: [4, 6, 8], // 한 장면 시간 고르기
+  countdown: 10,           // 개막 카운트다운
+  opening: 6,              // 제목이 나오는 시간
+  seasonTitle: 4,          // 계절 제목 카드
+  laugh: 3,                // 웃음 장면 한 장
+  laughVideoMax: 10,       // 웃음 장면 모음에서 영상은 앞부분만
+  award: 8,                // 시상식 한 명당
+  letterLine: 3.5,         // 편지 한 줄
+  creditsBase: 20,         // 엔딩 크레딧 기본
+  creditsPerFriend: 1.5,   // 친구 한 명당 늘어나는 크레딧 시간
+  unknownVideo: 30,        // 길이를 아직 모르는 영상
+};
+
+export const MUSIC = {
+  max: 3,
+  fadeSec: 2,        // 곡이 바뀔 때 부드럽게
+  volume: 0.7,
+  duckVolume: 0.15,  // 영상이 나올 때 배경음악은 작게
+  copyright: '공유마당처럼 저작권 걱정 없는 음악을 써 주세요.',
+};
