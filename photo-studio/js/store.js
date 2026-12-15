@@ -120,6 +120,12 @@
       listeners.forEach(function (fn) { fn(Object.assign({}, data)); });
       return ok;
     },
+    /** 이 기기에 저장한 설정을 지워요 (학년말 정리). 지운 뒤에는 처음 값으로 돌아가요 */
+    clear: function () {
+      try { localStorage.removeItem(KEY); } catch (e) { /* 막혀 있어도 계속 */ }
+      data = clean(null);
+      listeners.forEach(function (fn) { fn(Object.assign({}, data)); });
+    },
     onChange: function (fn) { listeners.push(fn); }
   };
 

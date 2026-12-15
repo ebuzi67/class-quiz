@@ -118,10 +118,55 @@
       if (it.video) b.appendChild(el('span', 'gal-play', '▶'));
       card.appendChild(b);
       card.appendChild(el('span', 'gal-label', it.kind + ' ' + it.num));
+      // 네컷은 인쇄할 장 수를 골라요
+      if (it.kind === '네컷') {
+        if (it.copies == null) it.copies = 0;
+        var cnt = el('div', 'gal-copies');
+        var minus = el('button', 'btn gal-copy', '−'); minus.type = 'button';
+        minus.setAttribute('data-act', 'minus'); minus.setAttribute('data-i', String(i));
+        minus.setAttribute('aria-label', it.kind + ' ' + it.num + ' 한 장 덜 인쇄');
+        var num = el('span', 'gal-copy-n', it.copies + '장');
+        num.setAttribute('aria-live', 'polite');
+        var plus = el('button', 'btn gal-copy', '+'); plus.type = 'button';
+        plus.setAttribute('data-act', 'plus'); plus.setAttribute('data-i', String(i));
+        plus.setAttribute('aria-label', it.kind + ' ' + it.num + ' 한 장 더 인쇄');
+        cnt.appendChild(minus); cnt.appendChild(num); cnt.appendChild(plus);
+        card.appendChild(cnt);
+        card.classList.toggle('is-picked', it.copies > 0);
+      }
       grid.appendChild(card);
     });
+    paintPrintBar();
     listeners.forEach(function (fn) { fn(items); });
   }
+
+  /* ---------- 인쇄 장 수 ---------- */
+  var COPY_MAX = 20;
+  function fourCuts() { return items.filter(function (it) { return it.kind === '네컷'; }); }
+  function paintPrintBar() {
+    var four = fourCuts();
+    var total = four.reduce(function (a, it) { return a + (it.copies || 0); }, 0);
+    $('gal-print').hidden = !four.length;
+    $('gal-print-count').textContent = total + '장' + (total ? ' · A4 ' + Math.ceil(total / 8) + '쪽' : '');
+    $('gal-print-btn').disabled = !total;
+  }
+  function setCopies(i, n) {
+    var it = items[i];
+    if (!it) return;
+    it.copies = Math.max(0, Math.min(COPY_MAX, n));
+    var card = $('gal-list').querySelector('.gal-card[data-key="' + it.key + '"]');
+    if (card) {
+      card.querySelector('.gal-copy-n').textContent = it.copies + '장';
+      card.classList.toggle('is-picked', it.copies > 0);
+    }
+    paintPrintBar();
+  }
+  $('gal-all1').addEventListener('click', function () { fourCuts().forEach(function (it) { it.copies = 1; }); render(); });
+  $('gal-all0').addEventListener('click', function () { fourCuts().forEach(function (it) { it.copies = 0; }); render(); });
+  $('gal-print-btn').addEventListener('click', function () {
+    var list = fourCuts().filter(function (it) { return it.copies > 0; }).map(function (it) { return { file: it.image, copies: it.copies, name: it.key }; });
+    if (list.length && window.Print) Print.fourCut(list);
+  });
 
   function setMsg(t) { $('gal-msg').textContent = t || ''; }
 
@@ -195,6 +240,8 @@
     var img = $('gal-view-img'), v = $('gal-view-video');
     if (it.video && !it.vidUrl) it.vidUrl = url(it.video);
     $('gal-toggle').hidden = !it.video;
+    $('gal-poster-a4').hidden = it.kind !== '단체';
+    $('gal-poster-a3').hidden = it.kind !== '단체';
     $('gal-toggle').textContent = showVideo ? '사진 보기' : '영상 보기';
     img.hidden = showVideo;
     v.hidden = !showVideo;
@@ -217,6 +264,12 @@
   }
 
   $('gal-list').addEventListener('click', function (e) {
+    var c = e.target.closest('.gal-copy');
+    if (c) {
+      var ci = Number(c.getAttribute('data-i'));
+      setCopies(ci, (items[ci].copies || 0) + (c.getAttribute('data-act') === 'plus' ? 1 : -1));
+      return;
+    }
     var b = e.target.closest('.gal-thumb');
     if (b) openView(Number(b.getAttribute('data-i')));
   });
@@ -224,10 +277,17 @@
   $('gal-prev').addEventListener('click', function () { move(-1); });
   $('gal-next').addEventListener('click', function () { move(1); });
   $('gal-toggle').addEventListener('click', function () { showVideo = !showVideo; paintView(); });
+  ['a4', 'a3'].forEach(function (size) {
+    $('gal-poster-' + size).addEventListener('click', function () {
+      var it = items[viewIndex];
+      if (it && window.Print) Print.poster({ file: it.image, name: it.key }, size.toUpperCase());
+    });
+  });
 
   // 크게 보기가 열려 있으면 Esc는 크게 보기만 닫아요 (처음 화면으로 가지 않게 먼저 잡아요)
   document.addEventListener('keydown', function (e) {
     if ($('gal-viewer').hidden) return;
+    if (!$('print-dialog').hidden) return; // 인쇄 안내 창이 먼저
     if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopImmediatePropagation(); closeView(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
@@ -251,6 +311,7 @@
 
   window.Gallery = {
     items: function () { return items.slice(); },
+    setCopies: function (key, n) { for (var i = 0; i < items.length; i++) if (items[i].key === key) setCopies(i, n); },
     onChange: function (fn) { listeners.push(fn); },
     reload: loadFolder,
     _addFiles: function (files) { addFiles(files); render(); }

@@ -46,7 +46,8 @@
     go: go,
     current: function () { return current; },
     /** 화면이 바뀔 때마다 fn(새 화면, 앞 화면) */
-    onScreen: function (fn) { screenListeners.push(fn); }
+    onScreen: function (fn) { screenListeners.push(fn); },
+    _settingsFile: { exportSettings: function () { return exportSettings(); }, importSettings: function (t) { return importSettings(t); }, forgetDevice: function () { return forgetDevice(); } }
   };
 
   document.addEventListener('keydown', function (e) {
@@ -282,6 +283,7 @@
     Saver.status().then(function (st) {
       btn.hidden = false;
       name.textContent = st.connected ? st.name : '아직 고르지 않았어요';
+      $('#ye-folder').textContent = st.connected && st.name ? '‘' + st.name + '’ 폴더' : '사진 폴더';
       btn.textContent = !st.connected ? '폴더 고르기' : st.permission === 'granted' ? '다른 폴더 고르기' : '폴더 다시 열기';
       btn.setAttribute('data-state', !st.connected || st.permission === 'granted' ? 'pick' : 'reopen');
     });
@@ -296,6 +298,67 @@
     var b = e.target.closest('.seg-btn'); if (!b) return;
     saved(Store.set({ folderMode: b.getAttribute('data-value') }));
     paintFolder();
+  });
+
+  /* ---------- 설정 파일 (사진·영상은 넣지 않아요) ---------- */
+  var FILE_KEYS = ['className', 'message', 'showName', 'showMessage', 'showDate', 'accent', 'classArt', 'showArt',
+    'folderMode', 'saveClip', 'shutterSound'];
+  function fileName(s) {
+    var n = (s.className || '우리반').replace(/\s+/g, '').replace(/[\\/:*?"<>|]/g, '') || '우리반';
+    return '사진관_설정_' + n + '.json';
+  }
+  function exportSettings() {
+    var s = Store.get(), out = { app: 'photo-studio', kind: '사진관 설정', version: 1, savedAt: new Date().toISOString(), settings: {} };
+    FILE_KEYS.forEach(function (k) { out.settings[k] = s[k]; });
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = fileName(s); a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+    note('설정 파일을 내보냈어요');
+    return out;
+  }
+  function importSettings(text) {
+    var o;
+    try { o = JSON.parse(text); } catch (e) { return { ok: false, why: '설정 파일을 읽지 못했어요' }; }
+    if (!o || o.app !== 'photo-studio' || !o.settings || typeof o.settings !== 'object') return { ok: false, why: '사진관 설정 파일이 아니에요' };
+    var patch = {};
+    FILE_KEYS.forEach(function (k) { if (k in o.settings) patch[k] = o.settings[k]; });
+    var ok = Store.set(patch);
+    fillSettings();
+    return { ok: ok, why: ok ? '' : '이 기기에서는 저장이 안 돼요' };
+  }
+  $('#set-export').addEventListener('click', exportSettings);
+  $('#set-import').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    f.text().then(function (t) {
+      var r = importSettings(t);
+      note(r.ok ? '설정을 불러왔어요' : r.why);
+    });
+  });
+
+  /* ---------- 학년말 정리: 이 기기 기억 지우기 ---------- */
+  function forgetDevice() {
+    Store.clear();
+    return Saver.forget().then(function () {
+      return new Promise(function (resolve) {
+        if (!window.indexedDB) { resolve(); return; }
+        var req = indexedDB.deleteDatabase('photo-studio');
+        req.onsuccess = req.onerror = req.onblocked = function () { resolve(); };
+      });
+    }).then(function () {
+      fillSettings();
+      paintSettings(Store.get());
+      note('이 기기의 기억을 지웠어요');
+    });
+  }
+  $('#set-forget').addEventListener('click', function () {
+    if (!window.confirm('이 기기에 저장된 설정과 사진 폴더 연결을 모두 지울까요?\n(사진 파일은 지우지 않아요)')) return;
+    forgetDevice();
   });
 
   function fillSettings() {
