@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko" data-season="spring">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#26344F">
+  <meta name="description" content="학년말에 전자칠판에서 함께 보는 우리반 사계절 추억 영화">
+  <title>우리반 사계절 극장</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="wall" aria-hidden="true"></div>
+  <canvas id="effects" class="effects" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <a class="brand" href="#entrance" data-go="entrance">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V11a8 8 0 0 1 16 0v10Z"/></svg>
+      <span data-text="brand"></span>
+    </a>
+    <nav class="menu" id="menu"></nav>
+    <button type="button" class="btn btn-ghost fx-toggle" id="fx-toggle" aria-pressed="false"></button>
+  </header>
+
+  <main id="main">
+    <!-- 1 극장 입구 -->
+    <section class="screen screen-entrance" data-screen="entrance" aria-labelledby="h-entrance">
+      <div class="sign">
+        <h1 id="h-entrance" class="sign-title" tabindex="-1" data-heading data-text="appName"></h1>
+        <p class="sign-tagline" data-text="tagline"></p>
+      </div>
+
+      <div class="entrance-grid">
+        <div class="stage">
+          <div class="arch-wrap">
+            <div class="decor" id="decor"></div>
+            <div class="arch-screen">
+              <div class="arch-inner">
+                <p class="screen-season" data-season-text="name"></p>
+                <p class="screen-line" data-season-text="line"></p>
+              </div>
+            </div>
+          </div>
+          <div class="stage-floor" aria-hidden="true">
+            <span class="lamp"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp"></span>
+          </div>
+        </div>
+
+        <div class="entrance-panel">
+          <div class="action-grid">
+            <button type="button" class="btn btn-season" data-action="newTheater" data-text="actions.newTheater"></button>
+            <button type="button" class="btn btn-cream" data-action="continue" data-text="actions.continue"></button>
+            <button type="button" class="btn btn-ghost" data-action="openFolder" data-text="actions.openFolder"></button>
+            <button type="button" class="btn btn-ghost" data-action="loadSettings" data-text="actions.loadSettings"></button>
+          </div>
+          <div class="panel-block">
+            <p class="panel-label" data-text="roomsLabel"></p>
+            <div class="rooms" id="rooms"></div>
+          </div>
+          <div class="panel-block">
+            <p class="panel-label" id="season-label" data-text="seasonLabel"></p>
+            <div class="season-picker" role="group" aria-labelledby="season-label" data-season-picker></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 장면 담기 -->
+    <section class="screen" data-screen="scenes" hidden aria-labelledby="h-scenes">
+      <div class="screen-head">
+        <span class="screen-num" data-screen-num="scenes"></span>
+        <div>
+          <h2 id="h-scenes" tabindex="-1" data-heading data-screen-title="scenes"></h2>
+          <p data-screen-desc="scenes"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="season-columns" data-season-columns></div>
+      </div>
+    </section>
+
+    <!-- 3 별 이름표 -->
+    <section class="screen" data-screen="stars" hidden aria-labelledby="h-stars">
+      <div class="screen-head">
+        <span class="screen-num" data-screen-num="stars"></span>
+        <div>
+          <h2 id="h-stars" tabindex="-1" data-heading data-screen-title="stars"></h2>
+          <p data-screen-desc="stars"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="star-grid">
+          <div class="star-tag"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6Z"/></svg><span class="line line-name">친구 이름</span><span class="line line-award">상 이름</span><span class="line line-praise">칭찬 한 줄</span></div>
+          <div class="star-tag"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6Z"/></svg><span class="line line-name">친구 이름</span><span class="line line-award">상 이름</span><span class="line line-praise">칭찬 한 줄</span></div>
+          <div class="star-tag"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6Z"/></svg><span class="line line-name">친구 이름</span><span class="line line-award">상 이름</span><span class="line line-praise">칭찬 한 줄</span></div>
+          <div class="star-tag"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6Z"/></svg><span class="line line-name">친구 이름</span><span class="line line-award">상 이름</span><span class="line line-praise">칭찬 한 줄</span></div>
+          <div class="star-tag"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6Z"/></svg><span class="line line-name">친구 이름</span><span class="line line-award">상 이름</span><span class="line line-praise">칭찬 한 줄</span></div>
+          <div class="star-tag"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 14.9 8.6 21.5 9.4 16.6 13.9 17.9 20.5 12 17.2 6.1 20.5 7.4 13.9 2.5 9.4 9.1 8.6Z"/></svg><span class="line line-name">친구 이름</span><span class="line line-award">상 이름</span><span class="line line-praise">칭찬 한 줄</span></div>
+        </div>
+        <p class="empty-note" data-text="empty"></p>
+      </div>
+    </section>
+
+    <!-- 4 상영 준비 -->
+    <section class="screen" data-screen="ready" hidden aria-labelledby="h-ready">
+      <div class="screen-head">
+        <span class="screen-num" data-screen-num="ready"></span>
+        <div>
+          <h2 id="h-ready" tabindex="-1" data-heading data-screen-title="ready"></h2>
+          <p data-screen-desc="ready"></p>
+        </div>
+      </div>
+      <div class="card">
+        <ol class="ready-steps">
+          <li class="slot"><b>계절 순서</b><small>봄 → 여름 → 가을 → 겨울</small></li>
+          <li class="slot"><b>사진 넘기는 빠르기</b><small>2단계에서 채워져요</small></li>
+          <li class="slot"><b>배경 음악</b><small>2단계에서 채워져요</small></li>
+          <li class="slot"><b>마지막 별 이름표</b><small>2단계에서 채워져요</small></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 5 상영관 -->
+    <section class="screen" data-screen="screening" hidden aria-labelledby="h-screening">
+      <div class="screen-head">
+        <span class="screen-num" data-screen-num="screening"></span>
+        <div>
+          <h2 id="h-screening" tabindex="-1" data-heading data-screen-title="screening"></h2>
+          <p data-screen-desc="screening"></p>
+        </div>
+      </div>
+      <div class="cinema">
+        <div class="cinema-screen">
+          <p class="cinema-season" data-season-text="name"></p>
+          <p class="cinema-note">여기서 우리반 영화가 상영돼요</p>
+        </div>
+        <div class="season-track" data-season-track role="group" aria-label="계절 진행"></div>
+      </div>
+    </section>
+
+    <!-- 6 보관함 -->
+    <section class="screen" data-screen="archive" hidden aria-labelledby="h-archive">
+      <div class="screen-head">
+        <span class="screen-num" data-screen-num="archive"></span>
+        <div>
+          <h2 id="h-archive" tabindex="-1" data-heading data-screen-title="archive"></h2>
+          <p data-screen-desc="archive"></p>
+        </div>
+      </div>
+      <div class="card">
+        <ul class="archive-list">
+          <li class="slot slot-row"><b>설정 파일 자리</b><small>2단계에서 채워져요</small></li>
+          <li class="slot slot-row"><b>설정 파일 자리</b><small>2단계에서 채워져요</small></li>
+          <li class="slot slot-row"><b>설정 파일 자리</b><small>2단계에서 채워져요</small></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
