@@ -136,6 +136,7 @@
     $('booth-setup').hidden = name !== 'setup';
     $('booth-shoot').hidden = name !== 'shoot';
     $('booth-done').hidden = name !== 'done';
+    $('booth-decorate').hidden = name !== 'decorate';
     $('booth-progress').hidden = name !== 'shoot';
     $('booth-mirror').hidden = name !== 'shoot';
   }
@@ -470,26 +471,59 @@
       if (shots.some(function (s) { return s && s.clipPending; })) { later(wait, 100); return; }
       Camera.stop();
       video.srcObject = null;
-      if (stripUrl) URL.revokeObjectURL(stripUrl);
-      stripUrl = null;
-      $('booth-strip').removeAttribute('src');
-      Frames.compose({ cuts: shots.map(function (x) { return x.canvas; }), frameId: opts.frame, settings: Store.get(), date: new Date() })
-        .then(function (r) {
-          if (my !== token) return;
-          final = r;
-          r.canvas.toBlob(function (b) {
-            if (my !== token) return;
-            final.blob = b;
-            stripUrl = URL.createObjectURL(b);
-            $('booth-strip').src = stripUrl;
-          }, 'image/png');
-        });
-      var clips = shots.filter(function (s) { return s.clip; }).length;
-      $('booth-clip-note').textContent = clips ? '컷마다 짧은 영상 ' + clips + '개도 담았어요' : '';
-      panel('done');
-      $('booth-again').focus({ preventScroll: true });
+      phase = 'decorate';
+      panel('decorate');
+      Decorate.open({
+        cuts: shots.map(function (x) { return x.canvas; }),
+        clips: shots.map(function (x) { return x.clip; }),
+        frameId: opts.frame,
+        date: new Date(),
+        onFrame: function (id) { opts.frame = id; },
+        onDone: function (r) { if (my === token) showDone(r); }
+      });
     };
     wait();
+  }
+
+  /* ---------- 4) 완성: 사진과 네컷 영상을 나란히 ---------- */
+  function clearFinal() {
+    if (stripUrl) { URL.revokeObjectURL(stripUrl); stripUrl = null; }
+    if (final && final.clip) URL.revokeObjectURL(final.clip.url);
+    final = null;
+    $('booth-strip').removeAttribute('src');
+    var fv = $('booth-final-video');
+    fv.pause(); fv.removeAttribute('src'); fv.load();
+  }
+
+  function showDone(r) {
+    var my = token;
+    clearFinal();
+    phase = 'done';
+    final = r;
+    final.clip = null;
+    final.videoPending = !!r.video;
+    stripUrl = URL.createObjectURL(r.blob);
+    $('booth-strip').src = stripUrl;
+    var clips = shots.filter(function (s) { return s.clip; }).length;
+    var box = $('booth-video-box');
+    box.hidden = !clips;
+    $('booth-video-wait').hidden = false;
+    $('booth-final-video').hidden = true;
+    $('booth-clip-note').textContent = clips ? '네컷 영상도 만들고 있어요' : '';
+    panel('done');
+    $('booth-again').focus({ preventScroll: true });
+    (r.video || Promise.resolve(null)).then(function (clip) {
+      if (my !== token || final !== r) { if (clip) URL.revokeObjectURL(clip.url); return; }
+      final.videoPending = false;
+      final.clip = clip;
+      $('booth-video-wait').hidden = true;
+      if (!clip) { box.hidden = true; $('booth-clip-note').textContent = ''; return; }
+      var fv = $('booth-final-video');
+      fv.hidden = false;
+      fv.src = clip.url;
+      var pl = fv.play(); if (pl && pl.catch) pl.catch(function () {});
+      $('booth-clip-note').textContent = '사진과 네컷 영상(' + (clip.ms / 1000).toFixed(1) + '초)이 준비됐어요';
+    });
   }
 
   /* ---------- 정리 ---------- */
@@ -500,9 +534,8 @@
     shots.forEach(function (s) { if (s) dropShot(s); });
     shots = [];
     $('booth-count').hidden = true;
-    if (stripUrl) { URL.revokeObjectURL(stripUrl); stripUrl = null; }
-    final = null;
-    $('booth-strip').removeAttribute('src');
+    clearFinal();
+    Decorate.close();
   }
 
   function leave() {
@@ -518,6 +551,13 @@
   $('booth-retake').addEventListener('click', function () { retake(index); });
   $('booth-next').addEventListener('click', next);
   $('booth-again').addEventListener('click', toSetup);
+  $('booth-redeco').addEventListener('click', function () {
+    if (phase !== 'done' || !final) return;
+    clearFinal();
+    phase = 'decorate';
+    panel('decorate');
+    Decorate.resume();
+  });
   $('booth-mirror').addEventListener('click', toggleMirror);
   $('booth-slots').addEventListener('click', function (e) {
     var b = e.target.closest('.slot-retake');
@@ -589,7 +629,8 @@
     state: function () {
       return {
         phase: phase, index: index, opts: opts,
-        final: final && { w: final.canvas.width, h: final.canvas.height, artRects: final.artRects, cells: final.layout.cells, hasBlob: !!final.blob },
+        final: final && { w: final.canvas.width, h: final.canvas.height, hasBlob: !!final.blob, frameId: final.frameId,
+          videoPending: !!final.videoPending, videoMs: final.clip ? final.clip.ms : null, videoUrl: final.clip ? final.clip.url : null, videoType: final.clip ? final.clip.type : null },
         shots: shots.map(function (s) {
           return s && { pose: s.pose, hasBlob: !!s.blob, clipMs: s.clip ? s.clip.ms : null,
                         clipType: s.clip ? s.clip.type : null, clipUrl: s.clip ? s.clip.url : null,

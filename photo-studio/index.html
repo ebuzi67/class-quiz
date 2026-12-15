@@ -189,14 +189,75 @@
         </aside>
       </div>
 
-      <!-- 3) 미리보기 -->
+      <!-- 3) 꾸미기 -->
+      <div class="screen-body booth-decorate" id="booth-decorate" hidden>
+        <div class="deco-stage-wrap">
+          <div class="deco-stage" id="deco-stage">
+            <canvas id="deco-canvas" aria-label="꾸미는 중인 네컷 사진"></canvas>
+            <div class="deco-sel" id="deco-sel" hidden>
+              <button type="button" class="sel-del" aria-label="고른 것 지우기"><span aria-hidden="true">×</span></button>
+              <span class="sel-handle" aria-label="크기·회전 손잡이" role="presentation"></span>
+            </div>
+          </div>
+        </div>
+        <aside class="deco-tools">
+          <div class="deco-tabs" role="group" aria-label="꾸미기 도구">
+            <button type="button" class="deco-tab" data-tool="sticker">스티커</button>
+            <button type="button" class="deco-tab" data-tool="char">캐릭터</button>
+            <button type="button" class="deco-tab" data-tool="bubble">말풍선</button>
+            <button type="button" class="deco-tab" data-tool="pen">펜</button>
+            <button type="button" class="deco-tab" data-tool="frame">프레임</button>
+          </div>
+          <div class="deco-pane" data-tool="sticker">
+            <div class="deco-grid" id="deco-stickers"></div>
+          </div>
+          <div class="deco-pane" data-tool="char" hidden>
+            <p class="deco-hint">찍기 싫은 친구 얼굴 위에 올려요</p>
+            <div class="deco-grid deco-grid-chars" id="deco-chars"></div>
+          </div>
+          <div class="deco-pane" data-tool="bubble" hidden>
+            <form class="deco-bubble" id="deco-bubble-form" autocomplete="off">
+              <label class="field-label" for="deco-bubble-text">말풍선에 쓸 말</label>
+              <input class="text-input" id="deco-bubble-text" maxlength="20" placeholder="예: 우리 반 최고!" enterkeyhint="done">
+              <button type="submit" class="btn btn-go">말풍선 붙이기</button>
+            </form>
+          </div>
+          <div class="deco-pane" data-tool="pen" hidden>
+            <p class="deco-hint">사진 위에 손가락이나 마우스로 써요</p>
+            <div class="seg pen-widths">
+              <button type="button" class="seg-btn pen-width" data-w="thin">가는 펜</button>
+              <button type="button" class="seg-btn pen-width" data-w="thick">굵은 펜</button>
+            </div>
+            <div class="seg" id="deco-pen-colors"></div>
+          </div>
+          <div class="deco-pane" data-tool="frame" hidden>
+            <div class="seg deco-frames" id="deco-frames"></div>
+          </div>
+          <div class="deco-actions">
+            <button type="button" class="btn" id="deco-undo">되돌리기</button>
+            <button type="button" class="btn" id="deco-del">지우기</button>
+            <button type="button" class="btn btn-go deco-done" id="deco-done">완성</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 4) 완성 -->
       <div class="screen-body booth-done" id="booth-done" hidden>
-        <div class="strip-wrap">
-          <img class="strip" id="booth-strip" alt="프레임에 넣어 완성한 네컷 사진">
+        <div class="done-media">
+          <figure class="media-box">
+            <img class="strip" id="booth-strip" alt="꾸미기까지 마친 완성 네컷 사진">
+            <figcaption>사진</figcaption>
+          </figure>
+          <figure class="media-box" id="booth-video-box" hidden>
+            <video class="strip" id="booth-final-video" muted loop playsinline autoplay></video>
+            <p class="video-wait" id="booth-video-wait">네컷 영상을 만들고 있어요…</p>
+            <figcaption>네컷 영상</figcaption>
+          </figure>
         </div>
         <div class="done-side">
-          <p class="done-title">다 찍었어요!</p>
+          <p class="done-title">완성!</p>
           <p class="done-note" id="booth-clip-note"></p>
+          <button type="button" class="btn" id="booth-redeco">다시 꾸미기</button>
           <button type="button" class="btn" id="booth-again">처음부터 다시 찍기</button>
           <a class="btn" href="#home">처음으로</a>
         </div>
@@ -408,7 +469,9 @@
   <script src="js/camera.js"></script>
   <script src="js/clip.js"></script>
   <script src="js/frames.js"></script>
+  <script src="js/stickers.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/decorate.js"></script>
   <script src="js/booth.js"></script>
 </body>
 </html>
