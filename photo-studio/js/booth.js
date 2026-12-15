@@ -495,11 +495,21 @@
     fv.pause(); fv.removeAttribute('src'); fv.load();
   }
 
+  var saveBox = Saver.mount($('booth-save'), function () {
+    var f = final;
+    if (!f) return Promise.reject(new Error('완성된 사진이 없어요'));
+    return (f.video || Promise.resolve(null)).then(function (clip) {
+      return { kind: '네컷', image: f.blob, video: clip ? { blob: clip.blob, type: clip.type } : null, date: f.date || new Date() };
+    });
+  });
+
   function showDone(r) {
     var my = token;
+    saveBox.reset();
     clearFinal();
     phase = 'done';
     final = r;
+    final.date = new Date();
     final.clip = null;
     final.videoPending = !!r.video;
     stripUrl = URL.createObjectURL(r.blob);

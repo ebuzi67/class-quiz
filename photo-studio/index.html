@@ -257,9 +257,11 @@
         <div class="done-side">
           <p class="done-title">완성!</p>
           <p class="done-note" id="booth-clip-note"></p>
+          <div id="booth-save"></div>
           <button type="button" class="btn" id="booth-redeco">다시 꾸미기</button>
           <button type="button" class="btn" id="booth-again">처음부터 다시 찍기</button>
           <a class="btn" href="#home">처음으로</a>
+          <p class="privacy-note">아이 사진과 영상을 학급 밖에 나눌 때는 보호자 동의를 먼저 받아 주세요.</p>
         </div>
       </div>
 
@@ -361,8 +363,34 @@
         <h2 id="gallery-title" class="bar-title" tabindex="-1">사진 모아 보기·인쇄</h2>
         <span class="bar-class" data-bind="className">우리반</span>
       </header>
-      <div class="screen-body placeholder">
-        <p class="placeholder-text">사진 모음을 준비하고 있어요</p>
+      <div class="screen-body gallery">
+        <div class="gal-bar">
+          <button type="button" class="btn btn-go" id="gal-folder">사진 폴더 고르기</button>
+          <label class="btn" id="gal-pick">
+            <input type="file" id="gal-files" accept="image/png,image/jpeg,video/webm,video/mp4" multiple hidden>여러 개 고르기
+          </label>
+          <span class="gal-info"><span id="gal-folder-name"></span> <b id="gal-count"></b></span>
+          <span class="gal-msg" id="gal-msg" role="status" aria-live="polite"></span>
+        </div>
+        <div class="gal-list" id="gal-list"></div>
+        <p class="gal-empty" id="gal-empty">사진 폴더를 고르거나, 사진관_으로 시작하는 사진·영상을 여러 개 골라 주세요.</p>
+        <p class="privacy-note">아이 사진과 영상을 학급 밖에 나눌 때는 보호자 동의를 먼저 받아 주세요.</p>
+      </div>
+      <div class="gal-viewer" id="gal-viewer" role="dialog" aria-modal="true" aria-labelledby="gal-view-title" hidden>
+        <div class="gal-view-bar">
+          <p class="gal-view-title" id="gal-view-title"></p>
+          <span class="gal-view-count" id="gal-view-count"></span>
+          <button type="button" class="btn" id="gal-toggle" hidden>영상 보기</button>
+          <button type="button" class="btn" id="gal-close">닫기</button>
+        </div>
+        <div class="gal-view-body">
+          <button type="button" class="btn gal-nav" id="gal-prev" aria-label="이전">◀</button>
+          <div class="gal-view-media">
+            <img id="gal-view-img" alt="크게 보기">
+            <video id="gal-view-video" muted loop playsinline hidden></video>
+          </div>
+          <button type="button" class="btn gal-nav" id="gal-next" aria-label="다음">▶</button>
+        </div>
       </div>
     </section>
 
@@ -422,6 +450,23 @@
             <p class="field-hint" id="fake-desc">웹캠 대신 움직이는 그림 친구들로 연습해요</p>
           </div>
 
+          <div class="field">
+            <span class="field-label">사진 폴더</span>
+            <div class="cam-pick">
+              <span class="folder-name" id="set-folder-name">아직 고르지 않았어요</span>
+              <button class="btn" type="button" id="set-folder">폴더 고르기</button>
+            </div>
+            <p class="field-hint" id="set-folder-hint">사진과 영상은 이 폴더에만 저장돼요. 앱 안에는 남지 않아요.</p>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="lbl-folderMode">저장 방식</span>
+            <div class="seg" role="group" aria-labelledby="lbl-folderMode" id="set-folderMode">
+              <button type="button" class="seg-btn" data-value="date">날짜별 폴더</button>
+              <button type="button" class="seg-btn" data-value="flat">한 폴더에 모두</button>
+            </div>
+          </div>
+
           <h3 class="settings-section">우리 반 꾸미기</h3>
 
           <div class="field">
@@ -468,10 +513,12 @@
   <script src="js/fake-camera.js"></script>
   <script src="js/camera.js"></script>
   <script src="js/clip.js"></script>
+  <script src="js/saver.js"></script>
   <script src="js/frames.js"></script>
   <script src="js/stickers.js"></script>
   <script src="js/app.js"></script>
   <script src="js/decorate.js"></script>
   <script src="js/booth.js"></script>
+  <script src="js/gallery.js"></script>
 </body>
 </html>

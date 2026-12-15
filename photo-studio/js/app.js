@@ -266,9 +266,42 @@
     });
   });
 
+  /* ---------- 사진 폴더 ---------- */
+  function paintFolder() {
+    var s = Store.get();
+    $all('#set-folderMode .seg-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === s.folderMode));
+    });
+    var btn = $('#set-folder'), name = $('#set-folder-name'), hint = $('#set-folder-hint');
+    if (Saver.mode() !== 'folder') {
+      btn.hidden = true;
+      name.textContent = Saver.mode() === 'share' ? '사진 앱에 저장해요' : '내려받기로 저장해요';
+      hint.textContent = '이 브라우저는 폴더 저장을 못 해요. 완성 화면에서 [사진 앱에 저장]이나 [내려받기]를 써요.';
+      return;
+    }
+    Saver.status().then(function (st) {
+      btn.hidden = false;
+      name.textContent = st.connected ? st.name : '아직 고르지 않았어요';
+      btn.textContent = !st.connected ? '폴더 고르기' : st.permission === 'granted' ? '다른 폴더 고르기' : '폴더 다시 열기';
+      btn.setAttribute('data-state', !st.connected || st.permission === 'granted' ? 'pick' : 'reopen');
+    });
+  }
+  $('#set-folder').addEventListener('click', function () {
+    var act = this.getAttribute('data-state') === 'reopen' ? Saver.reopen() : Saver.pick();
+    act.then(function () { note('사진 폴더를 연결했어요'); }, function (e) {
+      if (!e || e.name !== 'AbortError') note('폴더를 열지 못했어요');
+    }).then(paintFolder);
+  });
+  $('#set-folderMode').addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn'); if (!b) return;
+    saved(Store.set({ folderMode: b.getAttribute('data-value') }));
+    paintFolder();
+  });
+
   function fillSettings() {
     var s = Store.get();
     fillCameras();
+    paintFolder();
     paintDecor(s);
     $('#set-className').value = s.className;
     $('#set-message').value = s.message;

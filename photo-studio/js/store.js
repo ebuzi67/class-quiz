@@ -24,9 +24,10 @@
     showArt: true,         // 프레임 모서리에 우리 반 그림 넣기
     showName: true,        // 프레임 아래 반 이름
     showMessage: true,     // 프레임 아래 한마디
-    showDate: true         // 프레임 아래 날짜
+    showDate: true,        // 프레임 아래 날짜
+    folderMode: 'date'     // 저장 방식: date(날짜별 폴더) | flat(한 폴더에 모두)
   };
-  var ENUMS = { accent: ['coral', 'mint', 'ink', 'paper'] };
+  var ENUMS = { accent: ['coral', 'mint', 'ink', 'paper'], folderMode: ['date', 'flat'] };
   var ART_MAX = 6;
 
   function cleanArt(v) {

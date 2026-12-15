@@ -812,6 +812,73 @@ kbd {
 .done-title { margin: 0; font-family: var(--font-title); font-size: clamp(34px, 5vmin, 60px); }
 .done-note { margin: 0; font-weight: 700; }
 
+/* ---------- 저장 ---------- */
+.saver { display: grid; gap: 8px; }
+.saver-btn { font-family: var(--font-title); font-weight: 400; font-size: clamp(20px, 2.8vmin, 30px); }
+.saver-msg { margin: 0; font-weight: 700; min-height: 1.4em; }
+.saver-msg:empty { display: none; }
+.saver-retry { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.privacy-note {
+  margin: 0;
+  font-size: clamp(13px, 1.7vmin, 17px);
+  font-weight: 700;
+  padding: 8px 12px;
+  border: var(--line) dashed var(--ink);
+  border-radius: 12px;
+}
+.folder-name { flex: 1 1 auto; align-self: center; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+
+/* ---------- 모아 보기 ---------- */
+.gallery {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--gap);
+  min-height: 0;
+}
+.gal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.gal-info { font-weight: 700; }
+.gal-msg { font-weight: 700; }
+.gal-list { min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; gap: var(--gap); align-content: start; }
+.gal-empty { margin: 0; align-self: center; text-align: center; font-family: var(--font-title); font-size: clamp(20px, 2.8vmin, 32px); grid-row: 2; }
+.gal-empty[hidden] { display: none; }
+.gal-date { margin: 0 0 8px; font-family: var(--font-title); font-weight: 400; font-size: clamp(22px, 3vmin, 34px); }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.gal-card { display: grid; gap: 6px; }
+.gal-thumb {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: var(--tap);
+  padding: 6px;
+  border: var(--line) solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.gal-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gal-play {
+  position: absolute; right: 8px; bottom: 8px;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border: var(--line) solid var(--ink); border-radius: 50%;
+  background: var(--coral); color: var(--ink);
+  font-size: 14px;
+}
+.gal-label { font-weight: 700; text-align: center; }
+.gal-viewer {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: var(--pad);
+  background: var(--paper);
+}
+.gal-view-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gal-view-title { margin: 0; flex: 1 1 auto; font-family: var(--font-title); font-size: clamp(22px, 3vmin, 36px); }
+.gal-view-count { font-weight: 700; }
+.gal-view-body { min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.gal-view-media { position: relative; height: 100%; min-height: 0; }
+.gal-view-media img, .gal-view-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.gal-nav { min-height: 120px; font-size: 28px; }
+
 /* 찍는 순간 번쩍 */
 .flash {
   position: fixed;

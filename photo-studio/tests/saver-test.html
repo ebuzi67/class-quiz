@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진관 저장 시험</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 24px; background: #FFF8EE; color: #26344F; }
+  h1 { font-size: 22px; }
+  li { margin: 4px 0; }
+  .pass { color: #1e7a63; }
+  .fail { color: #c0392b; font-weight: bold; }
+  #summary { font-size: 20px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>우리반 찰칵 사진관 — 저장(saver.js) 시험</h1>
+<p>가짜 폴더 핸들로 폴더·파일 이름·겹치는 이름·사진과 영상 짝을 확인해요. 실제 사진 폴더에는 아무것도 쓰지 않아요.
+  (시험 중에는 이 앱의 설정을 잠깐 바꿨다가 끝나면 원래대로 돌려 놓아요.)</p>
+<p id="summary">시험하는 중…</p>
+<ol id="out"></ol>
+
+<script src="../js/store.js"></script>
+<script src="../js/saver.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 가짜 폴더 핸들 (File System Access API 흉내) ---------- */
+  function err(name) { var e = new Error(name); e.name = name; return e; }
+  function FakeFile(name, parent) { this.kind = 'file'; this.name = name; this.parent = parent; this.data = null; }
+  FakeFile.prototype.createWritable = function () {
+    var self = this, parts = [];
+    return Promise.resolve({
+      write: function (b) { parts.push(b); return Promise.resolve(); },
+      close: function () { self.data = new Blob(parts, { type: parts[0] && parts[0].type || '' }); return Promise.resolve(); }
+    });
+  };
+  FakeFile.prototype.getFile = function () {
+    return Promise.resolve(new File([this.data || ''], this.name, { type: this.data ? this.data.type : '' }));
+  };
+  function FakeDir(name, perm) { this.kind = 'directory'; this.name = name; this.kids = {}; this.perm = perm || 'granted'; this.asked = 0; }
+  FakeDir.prototype.getFileHandle = function (n, o) {
+    var k = this.kids[n];
+    if (k && k.kind !== 'file') return Promise.reject(err('TypeMismatchError'));
+    if (!k) { if (!(o && o.create)) return Promise.reject(err('NotFoundError')); k = this.kids[n] = new FakeFile(n, this); }
+    return Promise.resolve(k);
+  };
+  FakeDir.prototype.getDirectoryHandle = function (n, o) {
+    var k = this.kids[n];
+    if (k && k.kind !== 'directory') return Promise.reject(err('TypeMismatchError'));
+    if (!k) { if (!(o && o.create)) return Promise.reject(err('NotFoundError')); k = this.kids[n] = new FakeDir(n); }
+    return Promise.resolve(k);
+  };
+  function iter(arr) {
+    var i = 0;
+    return { next: function () { return Promise.resolve(i < arr.length ? { done: false, value: arr[i++] } : { done: true }); } };
+  }
+  FakeDir.prototype.keys = function () { return iter(Object.keys(this.kids)); };
+  FakeDir.prototype.values = function () { var k = this.kids; return iter(Object.keys(k).map(function (n) { return k[n]; })); };
+  FakeDir.prototype.queryPermission = function () { return Promise.resolve(this.perm); };
+  FakeDir.prototype.requestPermission = function () { this.asked += 1; this.perm = 'granted'; return Promise.resolve('granted'); };
+  FakeDir.prototype.put = function (n, blob) { var f = new FakeFile(n, this); f.data = blob; this.kids[n] = f; return f; };
+  FakeDir.prototype.names = function () { return Object.keys(this.kids).sort(); };
+
+  /* ---------- 시험 도구 ---------- */
+  var out = document.getElementById('out');
+  var results = [];
+  function check(name, ok, detail) {
+    results.push({ name: name, ok: !!ok, detail: detail || '' });
+    var li = document.createElement('li');
+    li.className = ok ? 'pass' : 'fail';
+    li.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+    out.appendChild(li);
+  }
+  function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  var png = new Blob(['PNGDATA'], { type: 'image/png' });
+  var webm = { blob: new Blob(['WEBMDATA'], { type: 'video/webm' }), type: 'video/webm;codecs=vp9' };
+  var mp4 = { blob: new Blob(['MP4DATA'], { type: 'video/mp4' }), type: 'video/mp4' };
+  var DAY = new Date(2026, 11, 18, 10, 30);
+  var before = localStorage.getItem(Store.KEY);
+  var env = Saver._env;
+  var orig = { supportsFolder: env.supportsFolder, share: env.share, canShare: env.canShare, clickDownload: env.clickDownload };
+  function restoreEnv() { Object.keys(orig).forEach(function (k) { env[k] = orig[k]; }); }
+  function folderMode() { env.supportsFolder = function () { return true; }; }
+
+  function readText(dir, name) { return dir.kids[name].data.text(); }
+
+  async function run() {
+    Store.set({ folderMode: 'date', saveClip: true });
+    folderMode();
+
+    // 1. 날짜 폴더 · 첫 번호 · 사진과 영상 짝
+    var root = new FakeDir('우리반 사진');
+    await Saver._setDirectory(root, false);
+    var r1 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    var d = root.kids['2026-12-18'];
+    check('날짜 폴더(2026-12-18)를 만들어요', d && d.kind === 'directory', root.names().join(', '));
+    check('첫 저장: 사진과 영상이 같은 번호 01', eq(r1.files, ['사진관_2026-12-18_네컷_01.png', '사진관_2026-12-18_네컷_01.webm']), r1.files.join(', '));
+    check('결과에 폴더 이름이 2026-12-18', r1.ok && r1.folder === '2026-12-18' && r1.dated, r1.folder);
+    check('파일 내용이 그대로 써졌어요', (await readText(d, '사진관_2026-12-18_네컷_01.png')) === 'PNGDATA' && (await readText(d, '사진관_2026-12-18_네컷_01.webm')) === 'WEBMDATA');
+    check('루트에는 날짜 폴더만 있어요', eq(root.names(), ['2026-12-18']), root.names().join(', '));
+
+    // 2. 두 번째 저장 → 02
+    var r2 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('두 번째 저장은 02', eq(r2.files, ['사진관_2026-12-18_네컷_02.png', '사진관_2026-12-18_네컷_02.webm']), r2.files.join(', '));
+
+    // 3. 겹치는 이름: 03.png가 이미 있고, 05.webm만 있는 경우
+    d.put('사진관_2026-12-18_네컷_03.png', png);
+    var r3 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('03.png가 있으면 04로 넘어가요', eq(r3.files, ['사진관_2026-12-18_네컷_04.png', '사진관_2026-12-18_네컷_04.webm']), r3.files.join(', '));
+    var other = new FakeDir('다른 폴더');
+    var od = await other.getDirectoryHandle('2026-12-18', { create: true });
+    od.put('사진관_2026-12-18_네컷_01.png', png);
+    od.put('사진관_2026-12-18_네컷_01.webm', webm.blob);
+    od.put('사진관_2026-12-18_네컷_02.webm', webm.blob);   // 영상만 남은 번호
+    od.put('메모.txt', new Blob(['x']));
+    await Saver._setDirectory(other, false);
+    var r4 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('영상만 남은 번호(02)도 건너뛰어요', eq(r4.files, ['사진관_2026-12-18_네컷_03.png', '사진관_2026-12-18_네컷_03.webm']), r4.files.join(', '));
+    var hole = new FakeDir('빈 번호');
+    var hd = await hole.getDirectoryHandle('2026-12-18', { create: true });
+    hd.put('사진관_2026-12-18_네컷_05.webm', webm.blob);
+    await Saver._setDirectory(hole, false);
+    var r5 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('05.webm만 있어도 사진 번호를 06으로 맞춰요 (짝이 섞이지 않게)', eq(r5.files, ['사진관_2026-12-18_네컷_06.png', '사진관_2026-12-18_네컷_06.webm']), r5.files.join(', '));
+    check('기존 파일은 덮어쓰지 않아요', (await readText(hd, '사진관_2026-12-18_네컷_05.webm')) === 'WEBMDATA' && hd.names().length === 3, hd.names().join(', '));
+
+    // 4. 사파리처럼 mp4 영상
+    var mroot = new FakeDir('mp4');
+    await Saver._setDirectory(mroot, false);
+    var r6 = await Saver.save({ kind: '네컷', image: png, video: mp4, date: DAY });
+    check('mp4 영상은 .mp4로 저장해요', eq(r6.files, ['사진관_2026-12-18_네컷_01.png', '사진관_2026-12-18_네컷_01.mp4']), r6.files.join(', '));
+
+    // 5. 짧은 영상 저장을 끄면 사진만
+    Store.set({ saveClip: false });
+    var r7 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('영상 설정을 끄면 사진만 저장해요', eq(r7.files, ['사진관_2026-12-18_네컷_02.png']), r7.files.join(', '));
+    check('…폴더에도 영상 파일이 없어요', !mroot.kids['2026-12-18'].names().some(function (n) { return /_02\.(webm|mp4)$/.test(n); }), mroot.kids['2026-12-18'].names().join(', '));
+    Store.set({ saveClip: true });
+
+    // 6. 한 폴더에 모두
+    Store.set({ folderMode: 'flat' });
+    var froot = new FakeDir('한폴더');
+    await Saver._setDirectory(froot, false);
+    var r8 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    var r9 = await Saver.save({ kind: '네컷', image: png, video: webm, date: new Date(2026, 11, 19) });
+    check('한 폴더에 모두: 날짜 폴더 없이 바로 저장', eq(froot.names(), ['사진관_2026-12-18_네컷_01.png', '사진관_2026-12-18_네컷_01.webm', '사진관_2026-12-19_네컷_01.png', '사진관_2026-12-19_네컷_01.webm']), froot.names().join(', '));
+    check('…결과 폴더 이름은 고른 폴더', r8.folder === '한폴더' && !r8.dated && r9.folder === '한폴더');
+    Store.set({ folderMode: 'date' });
+
+    // 7. 단체 사진: 네컷과 번호가 따로
+    var groot = new FakeDir('단체');
+    await Saver._setDirectory(groot, false);
+    await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    var r10 = await Saver.save({ kind: '단체', image: png, video: null, date: DAY });
+    check('단체 사진은 사진관_날짜_단체_01.png (영상 없음)', eq(r10.files, ['사진관_2026-12-18_단체_01.png']), r10.files.join(', '));
+
+    // 8. 폴더 권한이 풀렸을 때
+    var proot = new FakeDir('권한', 'prompt');
+    await Saver._setDirectory(proot, false);
+    var st = await Saver.status();
+    check('권한이 풀리면 상태가 prompt', st.connected && st.permission === 'prompt' && st.name === '권한', JSON.stringify(st));
+    var e1 = null;
+    try { await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY }); } catch (e) { e1 = e; }
+    check('권한 없이 저장하면 need-permission 오류', e1 && e1.code === 'need-permission', e1 && e1.code);
+    var p = await Saver.reopen();
+    check('폴더 다시 열기 한 번으로 권한을 받아요', p === 'granted' && proot.asked === 1);
+    var r11 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('…그다음 저장은 잘 돼요', r11.ok && r11.files.length === 2);
+
+    // 9. 폴더를 고르지 않았을 때
+    await Saver._setDirectory(null, false);
+    var e2 = null;
+    try { await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY }); } catch (e) { e2 = e; }
+    check('폴더를 고르지 않으면 no-folder 오류', e2 && e2.code === 'no-folder', e2 && e2.code);
+
+    // 10. 사파리·아이패드: 공유 창으로 사진과 영상 함께
+    env.supportsFolder = function () { return false; };
+    var shared = null;
+    env.canShare = function (dt) { return true; };
+    env.share = function (dt) { shared = dt; return Promise.resolve(); };
+    check('폴더 저장이 안 되는 브라우저는 share 모드', Saver.mode() === (navigator.share ? 'share' : 'download'), Saver.mode());
+    var hadShare = !!navigator.share;
+    if (!hadShare) navigator.share = function () {};
+    check('share 모드가 돼요 (navigator.share가 있으면)', Saver.mode() === 'share');
+    var r12 = await Saver.save({ kind: '네컷', image: png, video: mp4, date: DAY });
+    check('사진 앱에 저장: 사진과 영상을 한 번에 나눠요', r12.how === 'share' && shared && shared.files.length === 2 &&
+      shared.files[0].name === '사진관_2026-12-18_네컷_01.png' && shared.files[1].name === '사진관_2026-12-18_네컷_01.mp4' &&
+      shared.files[1].type === 'video/mp4', shared && shared.files.map(function (f) { return f.name + '(' + f.type + ')'; }).join(', '));
+    env.canShare = function (dt) { return dt.files.length === 1; };
+    var r13 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('영상까지는 못 나누면 사진만 나누고 알려요', r13.how === 'share' && r13.partial && shared.files.length === 1);
+    env.canShare = function () { return true; };
+    env.share = function () { return Promise.reject(err('AbortError')); };
+    var r14 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('공유 창을 닫으면 "그만둠"으로 처리', r14.canceled && !r14.ok);
+    Store.set({ saveClip: false });
+    env.share = function (dt) { shared = dt; return Promise.resolve(); };
+    await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    check('사파리에서도 영상 설정을 끄면 사진만', shared.files.length === 1 && /\.png$/.test(shared.files[0].name));
+    Store.set({ saveClip: true });
+
+    // 11. 공유도 안 되면 하나씩 내려받기
+    var clicks = [];
+    env.clickDownload = function (a) { clicks.push(a.download); };
+    env.canShare = function () { return false; };
+    var r15 = await Saver.save({ kind: '네컷', image: png, video: webm, date: DAY });
+    await new Promise(function (ok) { setTimeout(ok, 700); });
+    check('공유가 안 되면 하나씩 내려받아요', r15.how === 'download' && eq(clicks, ['사진관_2026-12-18_네컷_01.png', '사진관_2026-12-18_네컷_01.webm']), clicks.join(', '));
+    if (!hadShare) delete navigator.share;
+    clicks = [];
+    var r16 = await Saver.download({ kind: '단체', image: png, video: null, date: DAY });
+    await new Promise(function (ok) { setTimeout(ok, 300); });
+    check('[내려받기] 버튼 경로도 같은 이름', eq(clicks, ['사진관_2026-12-18_단체_01.png']), clicks.join(', '));
+    restoreEnv();
+
+    // 12. 앱 저장소에 사진·영상이 없어요
+    var ls = [];
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); ls.push(k + '=' + localStorage.getItem(k)); }
+    var lsAll = ls.join('\n');
+    check('localStorage에 사진·영상 데이터가 없어요', !/PNGDATA|WEBMDATA|MP4DATA|data:video|blob:/.test(lsAll) && !/data:image\/(png|jpeg);base64,.{20000,}/.test(lsAll), Math.round(lsAll.length / 1024) + 'KB');
+    var idbOk = await new Promise(function (resolve) {
+      var req = indexedDB.open('photo-studio', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('handles'); };
+      req.onsuccess = function () {
+        var db = req.result;
+        var names = Array.prototype.slice.call(db.objectStoreNames);
+        var tx = db.transaction('handles', 'readonly');
+        var all = tx.objectStore('handles').getAll();
+        var keys = tx.objectStore('handles').getAllKeys();
+        tx.oncomplete = function () {
+          db.close();
+          var bad = all.result.filter(function (v) { return v instanceof Blob || (v && v.kind !== 'directory'); });
+          resolve({ ok: eq(names, ['handles']) && bad.length === 0 && keys.result.every(function (k) { return k === 'dir'; }), detail: 'stores=' + names.join(',') + ' keys=' + keys.result.join(',') });
+        };
+      };
+      req.onerror = function () { resolve({ ok: false, detail: 'open 실패' }); };
+    });
+    check('IndexedDB에는 폴더 핸들 하나(handles/dir)만 둘 수 있어요', idbOk.ok, idbOk.detail);
+
+    // 시험 전 설정으로 되돌리기
+    if (before == null) localStorage.removeItem(Store.KEY); else localStorage.setItem(Store.KEY, before);
+    await Saver._setDirectory(null, false);
+  }
+
+  run().catch(function (e) { check('시험 도중 오류', false, e && (e.stack || e.message)); }).then(function () {
+    var fail = results.filter(function (r) { return !r.ok; }).length;
+    var s = document.getElementById('summary');
+    s.textContent = fail ? '실패 ' + fail + '개 / 전체 ' + results.length + '개' : '모두 통과 (' + results.length + '개)';
+    s.className = fail ? 'fail' : 'pass';
+    window.__results = results;
+    window.__done = true;
+  });
+})();
+</script>
+</body>
+</html>
