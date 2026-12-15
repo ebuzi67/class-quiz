@@ -1137,3 +1137,13 @@ html.is-playing .effects { z-index: 45; }
 
 /* 크레딧에 나올 선생님 이름 */
 .teacher-name-field { margin-top: 1rem; }
+
+/* 녹화하며 상영 */
+.record-box { display: grid; gap: .5rem; margin-top: 1.2rem; padding-top: 1.2rem; border-top: 2px dashed rgb(38 52 79 / .15); }
+.record-box .hint { margin: 0; }
+.btn-record { width: 100%; }
+.rec-dot { width: .9em; height: .9em; border-radius: 50%; background: #D9483B; box-shadow: 0 0 0 3px rgb(217 72 59 / .2); }
+.record-privacy { margin: 0; padding: .7rem 1rem; border-radius: 14px; background: color-mix(in srgb, var(--gold) 28%, var(--cream)); font-size: .95rem; line-height: 1.5; }
+.record-steps { margin: 0 0 .6rem; padding-left: 1.3rem; display: grid; gap: .35rem; }
+.player.is-recording, .player.is-recording * { cursor: none; }
+.player.is-recording .pl-hint, .player.is-recording .pl-progress { display: none; }

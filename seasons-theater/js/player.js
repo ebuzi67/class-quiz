@@ -1,7 +1,8 @@
 // 5 상영관: 전자칠판에서 반 전체가 함께 보는 전체화면 상영
 // 사진·음악은 선생님 폴더에서 메모리로만 불러오고, 다음 장면 2개만 미리 불러와요. 지나간 것은 바로 풀어 줘요.
 import { SEASONS, TIMING, MUSIC } from './config.js';
-import { $, esc, toast } from './ui.js';
+import { $, esc, toast, ask } from './ui.js';
+import { canRecord, startRecording, stopRecording, downloadVideo } from './recorder.js';
 import { current, scenesOf, onStoreChange } from './store.js';
 import { library, linkScenes, linkMusic, openUrl, onLibraryChange } from './folder.js';
 import { setSeason, getSeason, decorLayersHtml } from './season.js';
@@ -30,6 +31,7 @@ export function initScreening() {
   root = $('#screening-root');
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-start]')) startScreening();
+    else if (e.target.closest('[data-start-record]')) recordFlow();
   });
   onStoreChange(() => renderCheck());
   onLibraryChange(() => renderCheck());
@@ -66,6 +68,12 @@ function renderCheck() {
         ${needFolder ? `<p class="notice notice-warn"><b>사진 폴더를 먼저 열어 주세요.</b> 사진과 음악은 선생님 폴더에서 불러와요.</p>${folderBarHtml()}` : ''}
         <button type="button" class="btn btn-season btn-start" data-start ${needFolder ? 'disabled' : ''}>상영 시작</button>
         <p class="hint">전체화면으로 상영해요. 화면을 누르면 큰 단추(이전·일시정지·다음·나가기)가 나와요.<br>키보드: ← 이전, → 다음, 스페이스 일시정지, Esc 나가기</p>
+        ${canRecord ? `
+        <div class="record-box">
+          <button type="button" class="btn btn-ghost-dark btn-record" data-start-record ${needFolder ? 'disabled' : ''}><span class="rec-dot" aria-hidden="true"></span>녹화하며 상영</button>
+          <p class="hint">상영하면서 이 화면과 소리를 영상 파일로 저장해요. 상영 시간만큼 걸려요(${minutesText(total)}).</p>
+          <p class="record-privacy">영상에는 아이들 사진과 별명이 그대로 들어가요. 학교 공용 폴더나 단톡방, 인터넷에 올리지 말고 USB나 내 드라이브에 보관하세요.</p>
+        </div>` : ''}
       </div>
     </div>`;
   refreshFolderLabels(root);
@@ -264,8 +272,9 @@ const show = {
       void num.offsetWidth;
       num.classList.add('is-tick');
       if (n === 0) {
-        $('.pl-tip', el).hidden = false;
         P.onTap = () => next();
+        if (P.rec) later(1200, next); // 녹화할 때는 저절로 시작해요
+        else $('.pl-tip', el).hidden = false;
         return;
       }
       n--;
@@ -344,13 +353,19 @@ const show = {
       </div>
       <p class="pl-tip">카드를 눌러 열어요</p>`, 'pl-center pl-award');
     let open = false;
-    P.onTap = () => {
-      if (open) return next();
+    const flip = () => {
+      if (open) return;
       open = true;
       el.classList.add('is-open');
       $('.pl-tip', el).textContent = '다시 누르면 다음 친구';
       stardust($('.dust', el));
     };
+    P.onTap = () => (open ? next() : flip());
+    if (P.rec) { // 녹화할 때는 카드가 저절로 열리고 넘어가요
+      $('.pl-tip', el).hidden = true;
+      later(1800, flip);
+      later(TIMING.award * 1000, () => next());
+    }
   },
 
   letter(step) {
@@ -390,11 +405,12 @@ const show = {
       <div class="pl-title-card">
         <p class="pl-title">고마워, 우리반!</p>
         <p class="pl-sub">${esc(P.theater.className || '우리반')}의 사계절 극장이 끝났어요</p>
-        <div class="pl-end-buttons">
+        ${P.rec ? '' : `<div class="pl-end-buttons">
           <button type="button" class="pl-btn" data-pl="restart">처음부터 다시</button>
           <button type="button" class="pl-btn" data-pl="exit">나가기</button>
-        </div>
+        </div>`}
       </div>`, 'pl-center');
+    if (P.rec) later(5000, () => exitScreening()); // 녹화는 마지막 인사 뒤에 저절로 끝나요
   },
 };
 
@@ -476,20 +492,74 @@ const ICONS = {
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 
 /* ---------- 시작과 끝 ---------- */
-export async function startScreening() {
+/* ---------- 녹화하며 상영 ---------- */
+async function recordFlow() {
+  if (!current() || P) return;
+  const ok = await ask({
+    title: '녹화하며 상영할까요?',
+    body: `<ol class="record-steps">
+        <li>다음에 나오는 창에서 <b>이 탭</b>을 고르고, <b>탭 오디오도 공유</b>가 켜져 있는지 봐 주세요.</li>
+        <li>녹화하는 동안에는 시상식 카드도 저절로 넘어가요. 화면을 누르지 않아도 돼요.</li>
+        <li>끝나면 영상 파일이 내려받기 폴더에 저장돼요.</li>
+      </ol>
+      <p>더 크게 녹화하려면 먼저 <b>F11</b>을 눌러 브라우저를 전체화면으로 해 두세요.</p>
+      <p class="dialog-warn">영상에는 아이들 사진과 별명이 들어가요. 학교 공용 폴더나 단톡방, 인터넷에 올리지 마세요.</p>`,
+    buttons: [
+      { label: '녹화 시작', value: 'go', kind: 'season' },
+      { label: '취소', cancel: true, kind: 'ghost-dark' },
+    ],
+  });
+  if (ok !== 'go') return;
+  const rec = await startRecording();
+  if (rec.error) {
+    toast(rec.error === 'cancel' ? '녹화를 취소했어요.' : '이 브라우저에서는 녹화를 시작하지 못했어요. 크롬이나 엣지에서 해 보세요.', 4500);
+    return;
+  }
+  if (!rec.hasAudio) toast('소리 없이 녹화돼요. 소리도 넣으려면 ‘탭 오디오도 공유’를 켜고 다시 해 주세요.', 6000);
+  startScreening({ rec });
+}
+
+async function finishRecording(state) {
+  const { rec, finished, theater } = state;
+  const blob = await stopRecording(rec);
+  if (!blob) {
+    toast('녹화된 영상이 없어요.', 4000);
+    return;
+  }
+  const whole = finished && !rec.cutShort;
+  if (!whole) {
+    const keep = await ask({
+      title: '녹화한 부분까지 저장할까요?',
+      body: '<p>상영이 끝나기 전에 녹화가 멈췄어요. 지금까지 녹화한 부분만 영상 파일로 저장할 수 있어요.</p>',
+      buttons: [
+        { label: '저장하기', value: 'save', kind: 'season' },
+        { label: '버리기', cancel: true, kind: 'ghost-dark' },
+      ],
+    });
+    if (keep !== 'save') return;
+  }
+  const file = downloadVideo(blob, theater.className);
+  toast(`‘${file}’ 영상을 내려받았어요. 아이들 사진이 들어 있으니 USB나 내 드라이브에 보관하세요.`, 7000);
+}
+
+export async function startScreening({ rec = null } = {}) {
   const t = current();
-  if (!t || P) return;
+  if (!t || P) {
+    if (rec) stopRecording(rec);
+    return;
+  }
   const link = linkScenes(t);
   const steps = buildSteps(t, link);
   const musicItems = linkMusic(t.settings.music).map((m) => m.item).filter(Boolean);
 
   // 전체화면은 누른 순간에 바로 요청해야 해요.
-  const fs = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  // 녹화할 때는 전체화면을 쓰지 않아요(녹화 중에 화면 크기가 바뀌지 않게).
+  const fs = rec ? null : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
 
   const bg = document.createElement('div');
   bg.className = 'player-bg';
   const el = document.createElement('div');
-  el.className = 'player';
+  el.className = rec ? 'player is-recording' : 'player';
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', '상영관');
   el.innerHTML = `
@@ -511,8 +581,11 @@ export async function startScreening() {
     music: new Music(musicItems), el, bg,
     stage: $('.pl-stage', el), progress: $('.pl-progress span', el), controls: $('.pl-controls', el),
     onTap: null, cleanup: null, video: null, finished: false, wake: null, controlsTimer: 0,
-    seasonBefore: getSeason()?.name,
+    seasonBefore: getSeason()?.name, rec,
   };
+  rec?.stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+    if (P && P.rec === rec) toast('녹화가 멈췄어요. 상영은 계속돼요. 끝나면 녹화한 부분까지 저장할 수 있어요.', 5000);
+  });
   el.addEventListener('click', onPlayerClick);
   document.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', onFullscreen);
@@ -586,6 +659,8 @@ export function exitScreening() {
   setCinema(false);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   renderCheck();
-  endListeners.forEach((fn) => fn({ finished: state.finished, theater: state.theater }));
-  if (state.finished) toast('상영이 끝났어요. 수고하셨어요!');
+  // 녹화했으면 영상 저장을 먼저 끝내고, 그다음 '극장을 지울까요?'를 물어요(창이 겹치지 않게).
+  const after = state.rec ? finishRecording(state).catch(() => {}) : Promise.resolve();
+  after.then(() => endListeners.forEach((fn) => fn({ finished: state.finished, theater: state.theater })));
+  if (state.finished && !state.rec) toast('상영이 끝났어요. 수고하셨어요!');
 }
