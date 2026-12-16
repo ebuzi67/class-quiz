@@ -2,7 +2,7 @@
 // 사진·음악은 선생님 폴더에서 메모리로만 불러오고, 다음 장면 2개만 미리 불러와요. 지나간 것은 바로 풀어 줘요.
 import { SEASONS, TIMING, MUSIC } from './config.js';
 import { $, esc, toast, ask } from './ui.js';
-import { canRecord, startRecording, stopRecording, downloadVideo } from './recorder.js';
+import { recordStatus, resetCrashLevel, startRecording, stopRecording, downloadVideo, clearTemp } from './recorder.js';
 import { current, scenesOf, onStoreChange } from './store.js';
 import { library, linkScenes, linkMusic, openUrl, onLibraryChange } from './folder.js';
 import { setSeason, getSeason, decorLayersHtml } from './season.js';
@@ -32,6 +32,7 @@ export function initScreening() {
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-start]')) startScreening();
     else if (e.target.closest('[data-start-record]')) recordFlow();
+    else if (e.target.closest('[data-record-reset]')) { resetCrashLevel(); renderCheck(); toast('녹화 단추를 다시 켰어요.'); }
   });
   onStoreChange(() => renderCheck());
   onLibraryChange(() => renderCheck());
@@ -68,15 +69,31 @@ function renderCheck() {
         ${needFolder ? `<p class="notice notice-warn"><b>사진 폴더를 먼저 열어 주세요.</b> 사진과 음악은 선생님 폴더에서 불러와요.</p>${folderBarHtml()}` : ''}
         <button type="button" class="btn btn-season btn-start" data-start ${needFolder ? 'disabled' : ''}>상영 시작</button>
         <p class="hint">전체화면으로 상영해요. 화면을 누르면 큰 단추(이전·일시정지·다음·나가기)가 나와요.<br>키보드: ← 이전, → 다음, 스페이스 일시정지, Esc 나가기</p>
-        ${canRecord ? `
-        <div class="record-box">
-          <button type="button" class="btn btn-ghost-dark btn-record" data-start-record ${needFolder ? 'disabled' : ''}><span class="rec-dot" aria-hidden="true"></span>녹화하며 상영</button>
-          <p class="hint">상영하면서 이 화면과 소리를 영상 파일로 저장해요. 상영 시간만큼 걸려요(${minutesText(total)}).</p>
-          <p class="record-privacy">영상에는 아이들 사진과 별명이 그대로 들어가요. 학교 공용 폴더나 단톡방, 인터넷에 올리지 말고 USB나 내 드라이브에 보관하세요.</p>
-        </div>` : ''}
+        ${recordBoxHtml(needFolder, total)}
       </div>
     </div>`;
   refreshFolderLabels(root);
+}
+
+function recordBoxHtml(needFolder, total) {
+  const st = recordStatus();
+  if (!st.ok && st.reason === 'crashed') {
+    return `
+      <div class="record-box">
+        <p class="notice notice-warn">이 기기에서는 녹화하다 페이지가 멈춘 적이 있어서 녹화 단추를 꺼 두었어요. 상영은 그대로 할 수 있어요.
+          영상으로 남기려면 컴퓨터의 화면 녹화를 써 주세요(윈도우: <b>Win + Alt + R</b>).</p>
+        <button type="button" class="btn btn-ghost-dark" data-record-reset>녹화 단추 다시 켜기</button>
+      </div>`;
+  }
+  if (!st.ok) return '';
+  const p = st.profile;
+  return `
+    <div class="record-box">
+      <button type="button" class="btn btn-ghost-dark btn-record" data-start-record ${needFolder ? 'disabled' : ''}><span class="rec-dot" aria-hidden="true"></span>녹화하며 상영</button>
+      <p class="hint">상영하면서 이 화면과 소리를 영상 파일(webm, ${p.width}x${p.height})로 저장해요. 상영 시간만큼 걸려요(${minutesText(total)}).</p>
+      ${st.safe ? '<p class="hint">지난번 녹화가 중간에 멈춰서, 이번에는 더 작은 크기로 안전하게 녹화해요.</p>' : ''}
+      <p class="record-privacy">영상에는 아이들 사진과 별명이 그대로 들어가요. 학교 공용 폴더나 단톡방, 인터넷에 올리지 말고 USB나 내 드라이브에 보관하세요.</p>
+    </div>`;
 }
 
 /* ---------- 상영 순서 만들기 ---------- */
@@ -498,9 +515,9 @@ async function recordFlow() {
   const ok = await ask({
     title: '녹화하며 상영할까요?',
     body: `<ol class="record-steps">
-        <li>다음에 나오는 창에서 <b>이 탭</b>을 고르고, <b>탭 오디오도 공유</b>가 켜져 있는지 봐 주세요.</li>
+        <li>다음에 나오는 창에서 <b>사계절 극장이 열린 탭(또는 창)</b>을 고르고, <b>오디오도 공유</b>가 켜져 있는지 봐 주세요.</li>
         <li>녹화하는 동안에는 시상식 카드도 저절로 넘어가요. 화면을 누르지 않아도 돼요.</li>
-        <li>끝나면 영상 파일이 내려받기 폴더에 저장돼요.</li>
+        <li>끝나면 영상 파일(webm)이 내려받기 폴더에 저장돼요. 크롬·엣지로 열면 바로 볼 수 있어요.</li>
       </ol>
       <p>더 크게 녹화하려면 먼저 <b>F11</b>을 눌러 브라우저를 전체화면으로 해 두세요.</p>
       <p class="dialog-warn">영상에는 아이들 사진과 별명이 들어가요. 학교 공용 폴더나 단톡방, 인터넷에 올리지 마세요.</p>`,
@@ -510,12 +527,22 @@ async function recordFlow() {
     ],
   });
   if (ok !== 'go') return;
-  const rec = await startRecording();
+  let rec;
+  try {
+    rec = await startRecording({ onProblem: (msg) => { if (P) toast(msg, 5000); } });
+  } catch {
+    rec = { error: 'fail' };
+  }
   if (rec.error) {
-    toast(rec.error === 'cancel' ? '녹화를 취소했어요.' : '이 브라우저에서는 녹화를 시작하지 못했어요. 크롬이나 엣지에서 해 보세요.', 4500);
+    const msg = {
+      cancel: '녹화를 취소했어요.',
+      crashed: '이 기기에서는 녹화 단추를 꺼 두었어요. 컴퓨터의 화면 녹화(Win + Alt + R)를 써 주세요.',
+    }[rec.error] || '녹화를 시작하지 못했어요. 공유 창에서 사계절 극장 탭(또는 창)을 골랐는지 보고 다시 눌러 주세요. 그래도 안 되면 그냥 상영하거나 컴퓨터의 화면 녹화(Win + Alt + R)를 써 주세요.';
+    toast(msg, 5000);
+    renderCheck();
     return;
   }
-  if (!rec.hasAudio) toast('소리 없이 녹화돼요. 소리도 넣으려면 ‘탭 오디오도 공유’를 켜고 다시 해 주세요.', 6000);
+  if (!rec.hasAudio) toast('소리 없이 녹화돼요. 소리도 넣으려면 ‘오디오도 공유’를 켜고 다시 해 주세요.', 6000);
   startScreening({ rec });
 }
 
@@ -524,9 +551,10 @@ async function finishRecording(state) {
   const blob = await stopRecording(rec);
   if (!blob) {
     toast('녹화된 영상이 없어요.', 4000);
+    clearTemp();
     return;
   }
-  const whole = finished && !rec.cutShort;
+  const whole = finished && !rec.cutShort && !rec.failed;
   if (!whole) {
     const keep = await ask({
       title: '녹화한 부분까지 저장할까요?',
@@ -536,7 +564,10 @@ async function finishRecording(state) {
         { label: '버리기', cancel: true, kind: 'ghost-dark' },
       ],
     });
-    if (keep !== 'save') return;
+    if (keep !== 'save') {
+      clearTemp();
+      return;
+    }
   }
   const file = downloadVideo(blob, theater.className);
   toast(`‘${file}’ 영상을 내려받았어요. 아이들 사진이 들어 있으니 USB나 내 드라이브에 보관하세요.`, 7000);
@@ -583,9 +614,7 @@ export async function startScreening({ rec = null } = {}) {
     onTap: null, cleanup: null, video: null, finished: false, wake: null, controlsTimer: 0,
     seasonBefore: getSeason()?.name, rec,
   };
-  rec?.stream.getVideoTracks()[0]?.addEventListener('ended', () => {
-    if (P && P.rec === rec) toast('녹화가 멈췄어요. 상영은 계속돼요. 끝나면 녹화한 부분까지 저장할 수 있어요.', 5000);
-  });
+
   el.addEventListener('click', onPlayerClick);
   document.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', onFullscreen);
