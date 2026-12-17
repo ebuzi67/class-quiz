@@ -141,7 +141,7 @@ var Game = (function () {
   function showResult() {
     setState('result');
     var rating = Items.rating();
-    SaveData.clearStage(level.id, rating);
+    SaveData.clearStage(level.id, rating, level.modeKey);
     var isLast = levelIndex === LEVELS.length - 1;
     Screens.showResult({
       id: level.id,

@@ -264,6 +264,7 @@ button:focus-visible, button.kb-focus {
 }
 .toast {
   position: fixed;
+  z-index: 35;                          /* 모든 화면 위에 보여요 */
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
@@ -318,6 +319,33 @@ button:focus-visible, button.kb-focus {
 .mode-btn small { font-size: 20px; }
 .mode-btn.sprout { background: var(--green); }
 .mode-btn.challenge { background: var(--coral); }
+.mode-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mode-prog {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--navy);
+  background: var(--cream);
+  border: 3px solid var(--navy);
+  padding: 3px 12px;
+}
+/* 처음부터 다시: 작은 레트로 버튼, 한 번 누르면 빨갛게 '한 번 더' */
+.reset-btn {
+  font: inherit;
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--navy);
+  background: var(--cream);
+  border: 3px solid var(--navy);
+  box-shadow: 3px 3px 0 var(--navy);
+  border-radius: 0;
+  padding: 5px 14px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.reset-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+.reset-btn.armed { background: var(--coral); }
+.reset-btn:disabled { opacity: 0.45; cursor: default; }
 
 /* 섬 지도 */
 #screen-map { justify-content: flex-start; background: var(--mint); }
@@ -675,4 +703,16 @@ button:focus-visible, button.kb-focus {
   #qr-view .retro-sub { margin-top: 2px; }
   #qr-view .retro-btns { margin-top: 4px; }
   #qr-view .retro-btn { min-height: 38px; }
+}
+
+/* 휴대폰처럼 낮은 화면: 모드 고르기 화면이 다 들어오게 */
+@media (max-height: 520px) {
+  #screen-mode .screen-head { margin-bottom: 8px; font-size: 28px; }
+  .mode-btn { min-height: 130px; gap: 2px; padding: 8px; }
+  .mode-btn b { font-size: 30px; }
+  .mode-btn span { font-size: 20px; }
+  .mode-btn small { font-size: 15px; }
+  .mode-col { gap: 5px; }
+  .mode-prog { font-size: 14px; margin-top: 4px; }
+  .reset-btn { font-size: 14px; min-height: 32px; padding: 3px 10px; }
 }

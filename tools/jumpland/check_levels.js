@@ -116,6 +116,9 @@ function explore(level) {
   return { reachedGoal, bigs, stars, maxX, nodes: seen.size };
 }
 
+// 다른 스크립트에서 불러 쓸 때(require)는 검사만 빌려주고 바로 끝나요.
+if (require.main !== module) { module.exports = { explore, parseLevel, LEVELS, CONFIG }; return; }
+
 console.log('별사탕 점프랜드 스테이지 검사\n');
 LEVELS.forEach((def, idx) => {
   console.log(`[${def.id}] ${def.name}`);
@@ -125,7 +128,7 @@ LEVELS.forEach((def, idx) => {
   if (widths.size !== 1) err(`줄 길이가 달라요: ${[...widths].join(', ')}`);
   const all = rows.join('');
   const count = ch => all.split(ch).length - 1;
-  const bad = all.replace(/[.#P*GFmnwSsb?^iv\-|]/g, '');
+  const bad = all.replace(/[.#P*GFmnwSsb?^iv\-|MXk]/g, '');
   if (bad) err(`모르는 글자: ${[...new Set(bad)].join(' ')}`);
   if (count('P') !== 1) err(`P(시작)가 ${count('P')}개예요 (1개여야 해요)`);
   if (count('G') !== 1) err(`G(무지개 문)가 ${count('G')}개예요 (1개여야 해요)`);
@@ -135,7 +138,7 @@ LEVELS.forEach((def, idx) => {
   const nStars = count('*');
   if (nStars < 20 || nStars > 40) err(`별사탕이 ${nStars}개예요 (20~40개)`);
   const runSec = Math.round(rows[0].length * T / (CONFIG.PLAYER.maxSpeed * 60));
-  console.log(`  길이 ${rows[0].length}칸 (그냥 달리면 약 ${runSec}초), 별사탕 ${nStars}개, 먼지뭉치 ${count('m')} 달팽이 ${count('n')} 바람 새 ${count('w')}`);
+  console.log(`  길이 ${rows[0].length}칸 (그냥 달리면 약 ${runSec}초), 별사탕 ${nStars}개, 먼지뭉치 ${count('m')}+도전 ${count('M')} 달팽이 ${count('n')} 바람 새 ${count('w')} 도전 가시 ${count('X')} 도전 좁은 칸 ${count('k')}`);
 
   for (const mode of ['sprout', 'challenge']) {
     const name = CONFIG.MODES[mode].name;

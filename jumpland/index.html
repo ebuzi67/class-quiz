@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#2B2D5C">
   <title>별사탕 점프랜드</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -43,19 +43,28 @@
       <img src="icons/qr.png" width="37" height="37" alt="">
       <span>QR 크게 보기</span>
     </button>
-    <p id="toast" class="toast hidden"></p>
   </section>
+
+  <p id="toast" class="toast hidden"></p>
 
   <!-- 모드 고르기 -->
   <section id="screen-mode" class="screen hidden">
     <h2 class="screen-head">모드를 골라요</h2>
     <div class="mode-row">
-      <button type="button" class="mode-btn sprout" data-act="mode-sprout" data-first>
-        <b>새싹 모드</b><span>1~3학년</span><small>천천히, 힌트가 있어요</small>
-      </button>
-      <button type="button" class="mode-btn challenge" data-act="mode-challenge">
-        <b>도전 모드</b><span>4~6학년</span><small>빠르게, 바람 새도 나와요</small>
-      </button>
+      <div class="mode-col">
+        <button type="button" class="mode-btn sprout" data-act="mode-sprout" data-first>
+          <b>새싹 모드</b><span>1~3학년</span><small>천천히, 힌트가 있어요</small>
+        </button>
+        <p class="mode-prog" id="prog-sprout"></p>
+        <button type="button" class="reset-btn" id="reset-sprout" data-act="reset-sprout">처음부터 다시</button>
+      </div>
+      <div class="mode-col">
+        <button type="button" class="mode-btn challenge" data-act="mode-challenge">
+          <b>도전 모드</b><span>4~6학년</span><small>빠르게, 가시·적이 더 많아요</small>
+        </button>
+        <p class="mode-prog" id="prog-challenge"></p>
+        <button type="button" class="reset-btn" id="reset-challenge" data-act="reset-challenge">처음부터 다시</button>
+      </div>
     </div>
   </section>
 
@@ -191,18 +200,18 @@
   </div>
 
   <!-- 순서대로 불러와요 (모듈 없이, 더블클릭해도 실행) -->
-  <script src="js/config.js?v=7"></script>
-  <script src="js/storage.js?v=7"></script>
-  <script src="js/sound.js?v=7"></script>
-  <script src="js/input.js?v=7"></script>
-  <script src="js/sprites.js?v=7"></script>
-  <script src="js/levels.js?v=7"></script>
-  <script src="js/physics.js?v=7"></script>
-  <script src="js/player.js?v=7"></script>
-  <script src="js/items.js?v=7"></script>
-  <script src="js/enemies.js?v=7"></script>
-  <script src="js/screens.js?v=7"></script>
-  <script src="js/main.js?v=7"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/storage.js?v=8"></script>
+  <script src="js/sound.js?v=8"></script>
+  <script src="js/input.js?v=8"></script>
+  <script src="js/sprites.js?v=8"></script>
+  <script src="js/levels.js?v=8"></script>
+  <script src="js/physics.js?v=8"></script>
+  <script src="js/player.js?v=8"></script>
+  <script src="js/items.js?v=8"></script>
+  <script src="js/enemies.js?v=8"></script>
+  <script src="js/screens.js?v=8"></script>
+  <script src="js/main.js?v=8"></script>
   <script>
     // 휴대폰·태블릿에 앱으로 설치하고 인터넷 없이도 열 수 있게 해요 (파일을 더블클릭해 열 때는 건너뛰어요)
     if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
