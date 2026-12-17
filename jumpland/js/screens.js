@@ -64,6 +64,7 @@ var Screens = {
     this.current = id;
     document.body.classList.toggle('in-menu', !!id);
     if (id === 'screen-map') this.buildMap();
+    if (id === 'screen-mode') this.refreshModes();
     if (id === 'settings' || id === 'screen-pause') this.refreshSound();
     if (id) this.focusFirst();
   },
@@ -146,6 +147,8 @@ var Screens = {
     } else if (act === 'settings') {
       this.back = 'screen-map';
       this.show('settings');
+    } else if (act === 'reset-sprout' || act === 'reset-challenge') {
+      this.askReset(act === 'reset-sprout' ? 'sprout' : 'challenge', btn);
     } else if (act === 'show-qr') {
       this.show('qr-view');
       this.sizeQr();
@@ -192,6 +195,39 @@ var Screens = {
     if (modeName) modeName.textContent = SaveData.data.mode ? CONFIG.MODES[SaveData.data.mode].name : '';
   },
 
+  // ---------- 모드 고르기: 모드마다 기록과 '처음부터' 버튼 ----------
+  refreshModes: function () {
+    var self = this;
+    ['sprout', 'challenge'].forEach(function (m) {
+      var sum = SaveData.summary(m);
+      self.el('prog-' + m).textContent = '깬 스테이지 ' + sum.done + '/' + sum.total + ' · 별 ' + sum.stars + '/' + (sum.total * 3);
+      var btn = self.el('reset-' + m);
+      btn.disabled = sum.done === 0 && sum.stars === 0;
+      self.disarmReset(btn);
+    });
+  },
+
+  // 실수로 지우지 않게: 한 번 누르면 '한 번 더 누르면 지워져요', 3초 안에 또 누르면 지워요.
+  askReset: function (mode, btn) {
+    var self = this;
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.textContent = '한 번 더 누르면 지워져요';
+      clearTimeout(btn._timer);
+      btn._timer = setTimeout(function () { self.disarmReset(btn); }, 3000);
+      return;
+    }
+    SaveData.resetMode(mode);
+    this.refreshModes();
+    this.toast(CONFIG.MODES[mode].name + '를 처음부터 시작해요!');
+  },
+
+  disarmReset: function (btn) {
+    clearTimeout(btn._timer);
+    btn.classList.remove('armed');
+    btn.textContent = '처음부터 다시';
+  },
+
   // ---------- 섬 지도 ----------
   buildMap: function () {
     var mode = SaveData.data.mode || 'sprout';
@@ -207,17 +243,17 @@ var Screens = {
         var id = (isl + 1) + '-' + (s + 1);
         if (!lv) {
           // 아직 없는 스테이지
-          var prevDone = index > 0 && LEVELS[index - 1] && SaveData.data.cleared[LEVELS[index - 1].id];
+          var prevDone = index > 0 && LEVELS[index - 1] && SaveData.prog().cleared[LEVELS[index - 1].id];
           html += '<button class="stage locked" disabled><span class="stage-id">' + id + '</span>' +
                   '<span class="stage-sub">' + (prevDone ? '곧 만나요' : ICONS.lock) + '</span></button>';
           continue;
         }
         var open = SaveData.isOpen(index);
-        var best = SaveData.data.best[lv.id] || 0;
+        var best = SaveData.prog().best[lv.id] || 0;
         if (open) {
           var stars = '';
           for (var k = 0; k < 3; k++) stars += '<i class="' + (k < best ? 'on' : 'off') + '">★</i>';
-          html += '<button class="stage' + (SaveData.data.cleared[lv.id] ? ' done' : '') + '" data-act="stage" data-index="' + index + '"' +
+          html += '<button class="stage' + (SaveData.prog().cleared[lv.id] ? ' done' : '') + '" data-act="stage" data-index="' + index + '"' +
                   ' aria-label="' + id + ' ' + lv.name + ', 별 ' + best + '개">' +
                   '<span class="stage-id">' + id + '</span><span class="stage-name">' + lv.name + '</span>' +
                   '<span class="stage-stars">' + stars + '</span></button>';
@@ -234,7 +270,7 @@ var Screens = {
     var all = wrap.querySelectorAll('button[data-act="stage"]');
     for (var i = 0; i < all.length; i++) {
       var lvl = LEVELS[parseInt(all[i].getAttribute('data-index'), 10)];
-      if (!SaveData.data.cleared[lvl.id]) { firstBtn = all[i]; break; }
+      if (!SaveData.prog().cleared[lvl.id]) { firstBtn = all[i]; break; }
     }
     if (!firstBtn && all.length) firstBtn = all[0];
     if (firstBtn) firstBtn.setAttribute('data-first', '');
