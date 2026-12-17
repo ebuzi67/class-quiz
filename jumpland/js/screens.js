@@ -42,6 +42,7 @@ var Screens = {
 
     // 방향키로 고르기, 엔터로 누르기, Esc로 닫기
     window.addEventListener('keydown', function (e) { self.onKey(e); });
+    window.addEventListener('resize', function () { if (self.current === 'qr-view') self.sizeQr(); });
 
     // 레트로 창의 픽셀 글자 띠(PAUSE, SETTINGS)와 작은 그림
     var heads = document.querySelectorAll('canvas[data-pixel-text]');
@@ -58,7 +59,7 @@ var Screens = {
 
   // 큰 화면 하나만 보여 주기 (null이면 모두 숨김 = 게임 중)
   show: function (id) {
-    var all = ['screen-title', 'screen-mode', 'screen-map', 'settings', 'screen-result', 'screen-pause'];
+    var all = ['screen-title', 'screen-mode', 'screen-map', 'settings', 'screen-result', 'screen-pause', 'qr-view'];
     for (var i = 0; i < all.length; i++) this.el(all[i]).classList.toggle('hidden', all[i] !== id);
     this.current = id;
     document.body.classList.toggle('in-menu', !!id);
@@ -92,6 +93,7 @@ var Screens = {
     if (k === 'Escape' || k === 'Esc') {
       if (this.current === 'settings') { e.preventDefault(); this.closeSettings(); }
       else if (this.current === 'screen-pause') { e.preventDefault(); Game.resume(); }
+      else if (this.current === 'qr-view') { e.preventDefault(); this.show('screen-title'); }
       return;
     }
     var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -144,6 +146,11 @@ var Screens = {
     } else if (act === 'settings') {
       this.back = 'screen-map';
       this.show('settings');
+    } else if (act === 'show-qr') {
+      this.show('qr-view');
+      this.sizeQr();
+    } else if (act === 'close-qr') {
+      this.show('screen-title');
     } else if (act === 'close-settings') {
       this.closeSettings();
     } else if (act === 'change-mode') {
@@ -241,6 +248,14 @@ var Screens = {
     var g = canvas.getContext('2d');
     g.clearRect(0, 0, canvas.width, canvas.height);
     Sprites.drawText(g, text, 0, 0, 1);
+  },
+
+  // QR을 화면에 맞게 크게: 칸 하나를 정수 배로 키워서 또렷하게 (멀리서도 잘 찍혀요)
+  sizeQr: function () {
+    var img = this.el('qr-big');
+    var room = Math.min(window.innerHeight * 0.58, window.innerWidth * 0.7);
+    var k = Math.max(3, Math.floor(room / 37));
+    img.style.width = img.style.height = (37 * k) + 'px';
   },
 
   // 결과 창: 옛날 게임기 대화창 모양
