@@ -143,7 +143,7 @@ function showLogin(auth) {
   const local = store.mode !== "firebase";  // 방 번호 모드와 시험 모드는 이 기기 비밀번호로 잠가요
   $("#email-row").hidden = local;
   $("#login-email").required = !local;
-  $("#reset-btn").hidden = local;
+  $("#reset-btn").hidden = local && store.localNeedsPinSetup();  // 처음 정할 때는 필요 없어요
   $("#login-pw").autocomplete = local && store.localNeedsPinSetup() ? "new-password" : "current-password";
   if (local) {
     $("#login-desc").innerHTML = store.localNeedsPinSetup()
@@ -181,6 +181,19 @@ $("#login-form").addEventListener("submit", async (e) => {
 });
 $("#reset-btn").addEventListener("click", async () => {
   const msg = $("#login-msg");
+  if (store.mode !== "firebase") {
+    // 방 번호 모드: 이 기기 비밀번호를 지우고 새로 정해요
+    const ok = await confirmBox("비밀번호를 새로 정할까요?",
+      "이 기기에 저장된 도움 요청 기록도 함께 지워져요. (다른 사람이 비밀번호를 바꿔서 학생들의 요청을 보지 못하게 하려고요) 방 번호는 그대로예요.");
+    if (!ok) return;
+    await store.resetPassword();
+    showLogin({ state: "signedOut" });
+    msg.className = "login-msg ok";
+    msg.textContent = "새 비밀번호(4자 이상)를 정해 주세요.";
+    $("#login-pw").value = "";
+    $("#login-pw").focus();
+    return;
+  }
   const email = $("#login-email").value.trim();
   if (!email) { msg.className = "login-msg"; msg.textContent = "이메일을 먼저 적어 주세요."; return; }
   try {
