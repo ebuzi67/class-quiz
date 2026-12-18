@@ -171,8 +171,14 @@ function openLocalStore(role) {
       setSession(true);
     },
     async adminSignOut() { setSession(false); },
+    // 비밀번호를 잊었을 때: 비밀번호를 지우고 새로 정하게 해요.
+    // 다른 사람이 비밀번호를 바꿔서 학생 요청을 엿보지 못하도록, 이 기기의 요청 기록도 함께 지워요.
     async resetPassword() {
-      throw new Error("이 기기 비밀번호를 잊었으면 브라우저의 사이트 데이터를 지운 뒤 새로 정해 주세요. (요청 기록도 함께 지워져요)");
+      safeStorage.remove(PIN_KEY);
+      safeStorage.remove(KEY);
+      notify();
+      channel?.postMessage("changed");
+      setSession(false);
     },
     watchAll(cb) {
       return watch(() => true, cb);
