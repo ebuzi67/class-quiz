@@ -1,0 +1,264 @@
+/* 색 4가지: 여기만 바꾸면 전체 색이 바뀌어요 */
+:root {
+  --ink: #1e2a38;      /* 글자 */
+  --mint: #14b8a6;     /* 주 색 */
+  --violet: #8b7cf6;   /* 보조 색 */
+  --coral: #ff8a65;    /* 포인트 */
+
+  --bg: #f2f8f8;
+  --card: #fff;
+  --dim: #6b7785;
+  --line: #e3ecee;
+  --grad: linear-gradient(135deg, #2dd4bf 0%, var(--mint) 45%, #3b82f6 100%);
+  --shadow: 0 10px 30px rgba(30, 42, 56, .12);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(90% 60% at 50% 0%, #ffffff 0%, var(--bg) 70%);
+  color: var(--ink);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; }
+
+/* 화면 틀: 휴대폰은 꽉 차게, 큰 화면에서는 가운데 휴대폰 모양 */
+.phone {
+  position: relative;
+  width: 100%; max-width: 460px; height: 100vh; height: 100dvh;
+  margin: 0 auto;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  background: transparent;
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  body { display: grid; place-items: center; background: linear-gradient(160deg, #e7f6f4, #eef0fd); }
+  .phone {
+    height: min(900px, 94vh);
+    background: var(--bg);
+    border: 3px solid #bfe9e3;
+    border-radius: 44px;
+    box-shadow: 0 30px 80px rgba(30, 42, 56, .18);
+  }
+}
+
+/* 위 줄 */
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 6px; }
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: 17px; }
+.mini-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--grad); box-shadow: inset 0 0 0 5px rgba(255,255,255,.85); }
+.skip { background: none; border: 0; color: var(--dim); font-size: 15px; padding: 8px; }
+
+/* 단계 점 */
+.dots { display: flex; gap: 6px; justify-content: center; padding: 6px 0 0; }
+.dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: #cfdcdf; transition: width .25s, background .25s; }
+.dots button[aria-selected="true"] { width: 24px; background: var(--mint); }
+
+/* 넘기는 화면 */
+.slides {
+  flex: 1; display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.slides::-webkit-scrollbar { display: none; }
+.slide {
+  flex: 0 0 100%; scroll-snap-align: center;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 14px 24px 128px;
+  overflow: hidden;
+}
+.eyebrow { margin: 6px 0 4px; color: var(--mint); font-weight: 800; font-size: 15px; letter-spacing: .02em; }
+h1, h2 { margin: 0; font-weight: 900; letter-spacing: -.03em; line-height: 1.2; }
+h1 { font-size: 34px; }
+h2 { font-size: 26px; }
+.s3 { padding-bottom: 338px; }
+.lead { margin: 12px 0 0; font-size: 19px; line-height: 1.5; color: #3b4756; }
+.lead b { color: var(--ink); background: linear-gradient(transparent 60%, rgba(20,184,166,.25) 60%); }
+.caption { margin: 4px 0 0; color: var(--dim); font-size: 15px; }
+
+/* 1. 교과 궤도 그림 */
+.orbit { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 14px auto 4px; flex: none; }
+.orbit-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orbit-ring circle { fill: none; stroke: #cdebe7; stroke-width: 1.5; stroke-dasharray: 4 6; }
+.core {
+  position: absolute; left: 50%; top: 50%; width: 36%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--grad); color: #fff;
+  display: grid; place-content: center; box-shadow: 0 12px 30px rgba(20,184,166,.35);
+}
+.core b { font-size: 40px; line-height: 1; }
+.core span { font-size: 13px; font-weight: 700; opacity: .9; }
+.chip {
+  --a: calc(var(--i) * (360deg / 7) - 90deg);
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) rotate(var(--a)) translate(calc(min(300px, 78vw) * .393)) rotate(calc(var(--a) * -1));
+  background: #fff; border-radius: 99px; padding: 7px 13px;
+  font-size: 15px; font-weight: 800; white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(30,42,56,.10);
+  border: 2px solid currentColor;
+}
+.c1, .c4, .c7 { color: var(--mint); }
+.c2, .c5 { color: var(--violet); }
+.c3, .c6 { color: var(--coral); }
+.chip { animation: bob 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -.45s); }
+@keyframes bob { 50% { margin-top: -6px; } }
+
+/* 2. 쓰는 순서 + 장점 */
+.flow { list-style: none; margin: 14px 0 12px; padding: 0; display: flex; align-items: flex-start; justify-content: center; gap: 4px; width: 100%; }
+.flow li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; width: 76px; }
+.flow .arrow { width: 26px; height: 2px; margin-top: 22px; background: repeating-linear-gradient(90deg, #b9dcd8 0 5px, transparent 5px 9px); position: relative; }
+.flow .arrow::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left-color: #b9dcd8; }
+.node { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 16px rgba(30,42,56,.10); }
+.node svg { width: 24px; height: 24px; fill: none; stroke: var(--mint); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.node.hot { background: var(--grad); }
+.node.hot svg { stroke: #fff; fill: #fff; }
+.benefits { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: left; }
+.benefits li { display: flex; gap: 14px; align-items: center; background: var(--card); border-radius: 18px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(30,42,56,.06); }
+.benefits b { display: block; font-size: 16.5px; }
+.benefits small { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.4; margin-top: 2px; }
+.b-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.b-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.b-icon.mint { background: var(--mint); }
+.b-icon.violet { background: var(--violet); }
+.b-icon.coral { background: var(--coral); }
+
+/* 3. 말풍선 예시 */
+.talks { position: relative; width: 100%; flex: 1; min-height: 0; margin-top: 12px; }
+.talk {
+  position: absolute; display: flex; align-items: center; gap: 9px;
+  background: #fff; border-radius: 99px; padding: 7px 16px 7px 7px;
+  box-shadow: var(--shadow); text-decoration: none; white-space: nowrap;
+  font-size: 14.5px; font-weight: 700;
+  opacity: 0; transform: translateY(10px) scale(.96);
+  transition: opacity .4s, transform .4s;
+}
+.talk img { width: 30px; height: 30px; border-radius: 50%; }
+.talk:nth-child(1) { left: 0; top: 0; font-size: 16px; }
+.talk:nth-child(2) { right: 0; top: 25%; }
+.talk:nth-child(3) { left: 3%; top: 50%; }
+.talk:nth-child(4) { right: 4%; top: 75%; }
+.s3.show .talk { opacity: 1; transform: none; }
+.s3.show .talk:nth-child(2) { transition-delay: .12s; }
+.s3.show .talk:nth-child(3) { transition-delay: .24s; }
+.s3.show .talk:nth-child(4) { transition-delay: .36s; }
+
+/* 아래: 다음 버튼 */
+.foot { position: absolute; right: 18px; bottom: 26px; z-index: 6; transition: opacity .3s; }
+.next {
+  border: 0; background: var(--ink); color: #fff; font-weight: 800; font-size: 16px;
+  padding: 12px 20px; border-radius: 99px; box-shadow: 0 6px 16px rgba(30,42,56,.2);
+}
+.foot.gone { opacity: 0; pointer-events: none; }
+
+/* 다이얼 */
+.dial {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 330px; z-index: 5;
+  pointer-events: none;
+  touch-action: pan-y;
+}
+.dial::before { /* 반원 판 */
+  content: ""; position: absolute; left: 50%; bottom: -230px; width: 560px; height: 560px; transform: translateX(-50%) scale(.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 38%, #eef9f7 38.5% 100%);
+  box-shadow: 0 -10px 40px rgba(30,42,56,.10);
+  opacity: 0; transition: transform .45s cubic-bezier(.2,.9,.3,1.1), opacity .3s;
+}
+.dial.open { pointer-events: auto; }
+.dial.open::before { transform: translateX(-50%) scale(1); opacity: 1; }
+.ring { position: absolute; inset: 0; }
+.app {
+  position: absolute; left: 0; top: 0; width: 76px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  text-decoration: none; will-change: transform;
+}
+.app .pic {
+  width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: #fff;
+  box-shadow: 0 6px 16px rgba(30,42,56,.16); border: 3px solid #fff;
+  transform: scale(0); transition: transform .35s cubic-bezier(.2,.9,.3,1.3);
+}
+.app .pic img { width: 100%; height: 100%; display: block; }
+.app .nm { font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; opacity: 0; transition: opacity .3s; }
+.dial.open .app .pic { transform: scale(1); }
+.dial.open .app .nm { opacity: 1; }
+.app.top .pic { box-shadow: 0 0 0 3px var(--mint), 0 8px 20px rgba(20,184,166,.35); }
+.app:focus-visible { outline: none; }
+.app:focus-visible .pic { box-shadow: 0 0 0 4px var(--coral); }
+
+.now-app {
+  position: absolute; left: 50%; top: 2px; transform: translateX(-50%);
+  margin: 0; width: max-content; max-width: 92%;
+  background: var(--ink); color: #fff; border-radius: 14px; padding: 8px 14px;
+  font-size: 14px; line-height: 1.35; text-align: center;
+  opacity: 0; transition: opacity .3s;
+}
+.now-app b { font-size: 15px; }
+.now-app i { font-style: normal; color: #7ee8db; font-weight: 700; }
+.dial.open .now-app { opacity: 1; }
+
+.turn {
+  position: absolute; bottom: 10px; width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: #fff; box-shadow: 0 4px 12px rgba(30,42,56,.14);
+  font-size: 26px; line-height: 1; color: var(--dim);
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.turn.left { left: 12px; }
+.turn.right { right: 12px; }
+.dial.open .turn { opacity: 1; pointer-events: auto; }
+
+.hub {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  text-decoration: none; pointer-events: auto; z-index: 2;
+}
+.hub-dot {
+  width: 78px; height: 78px; border-radius: 50%; background: var(--grad);
+  box-shadow: inset 0 0 0 22px rgba(255,255,255,0), 0 10px 26px rgba(20,184,166,.45);
+  position: relative;
+}
+.hub-dot::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: #fff; }
+.dial.closed .hub-dot { animation: pulse 2.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 10px 26px rgba(20,184,166,.45), 0 0 0 0 rgba(20,184,166,.35); } 50% { box-shadow: 0 10px 26px rgba(20,184,166,.45), 0 0 0 14px rgba(20,184,166,0); } }
+.hub-label { font-size: 12px; font-weight: 800; color: var(--dim); }
+.hub:focus-visible .hub-dot { outline: 4px solid var(--coral); outline-offset: 3px; }
+
+/* 키 작은 화면 */
+/* 말풍선이 들어갈 자리가 모자라면 2개만 */
+@media (max-height: 780px) {
+  .talk:nth-child(n+3) { display: none; }
+  .talk:nth-child(2) { top: 50%; }
+}
+@media (max-height: 700px) {
+  .orbit { width: min(240px, 66vw); }
+  .chip { transform: translate(-50%, -50%) rotate(var(--a)) translate(calc(min(240px, 66vw) * .393)) rotate(calc(var(--a) * -1)); font-size: 13px; }
+  h1 { font-size: 29px; } h2 { font-size: 24px; }
+  .benefits li { padding: 9px 12px; }
+  .benefits small { font-size: 13px; }
+  .flow { margin: 10px 0 8px; }
+}
+
+/* 작은 휴대폰(아이폰 SE 등): 설명을 줄이고 다이얼도 조금 작게 */
+@media (max-height: 720px) {
+  .bar { padding-top: 12px; }
+  .slide { padding-bottom: 92px; }
+  .eyebrow { margin-top: 2px; font-size: 14px; }
+  .lead { font-size: 17px; margin-top: 8px; }
+  .caption { display: none; }
+  .benefits small { display: none; }
+  .benefits li { padding: 9px 12px; }
+  .b-icon { width: 34px; height: 34px; }
+  .b-icon svg { width: 18px; height: 18px; }
+  .dial { height: 292px; }
+  .s3 { padding-bottom: 296px; }
+  .talk:nth-child(n+2) { display: none; }
+  .now-app { font-size: 13px; padding: 6px 12px; }
+  .dial.closed .hub-label { display: none; }
+  .dial.closed .hub { bottom: 16px; }
+  .dial.closed .hub-dot { width: 60px; height: 60px; }
+  .dial.closed .hub-dot::after { inset: 19px; }
+  .foot { bottom: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
