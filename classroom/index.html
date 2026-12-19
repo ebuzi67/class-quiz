@@ -4,31 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리 반 교실 화면</title>
-<meta name="theme-color" content="#1d3b30">
+<meta name="theme-color" content="#dff1fb">
 <meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.json?v=1">
+<link rel="manifest" href="manifest.json?v=2">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <h1 id="classTitle">우리 반</h1>
-  <div class="today" id="today"></div>
-  <div class="clock" id="clock">--:--</div>
-  <button class="ghost" id="fullBtn" type="button" aria-label="전체 화면">전체 화면</button>
+  <div class="class-name" id="classTitle">우리 반</div>
+  <div class="now-line"><span id="date"></span> <span class="clock" id="clock">--:--</span></div>
+  <div class="top-btns">
+    <button class="ghost small" id="fullBtn" type="button">전체 화면</button>
+  </div>
 </header>
 
+<div class="banner" id="banner" aria-live="polite"></div>
+
 <main class="board">
-  <!-- 시간표 -->
-  <section class="panel timetable" aria-labelledby="ttHead">
-    <h2 id="ttHead"><span id="ttDay">오늘</span> 시간표</h2>
-    <ol id="ttList"></ol>
-    <div class="days" id="dayBtns" role="group" aria-label="다른 요일 보기"></div>
+  <!-- 주간 시간표 -->
+  <section class="card timetable" aria-labelledby="ttHead">
+    <h2 id="ttHead"><span id="ttTitle">주간</span> 시간표</h2>
+    <table id="tt"></table>
   </section>
 
   <!-- 알림장 -->
-  <section class="panel notice" aria-labelledby="noticeHead">
+  <section class="card notice" aria-labelledby="noticeHead">
     <div class="panel-head">
       <h2 id="noticeHead">알림장</h2>
       <button class="ghost small" id="editBtn" type="button">고치기</button>
@@ -47,7 +49,7 @@
 
   <div class="side">
     <!-- 발표 뽑기 -->
-    <section class="panel picker" aria-labelledby="pickHead">
+    <section class="card picker" aria-labelledby="pickHead">
       <div class="panel-head">
         <h2 id="pickHead">발표 뽑기</h2>
         <span class="left" id="pickLeft"></span>
@@ -61,7 +63,7 @@
     </section>
 
     <!-- 타이머 -->
-    <section class="panel timer" aria-labelledby="timerHead">
+    <section class="card timer" aria-labelledby="timerHead">
       <div class="panel-head">
         <h2 id="timerHead">타이머</h2>
         <button class="ghost small" id="soundBtn" type="button" aria-pressed="true">소리 켜짐</button>

@@ -1,9 +1,9 @@
-# 우리 반 교실 화면 아이콘 만들기 (칠판 + 노란 분필 번호)
+# 우리 반 교실 화면 아이콘 만들기 (하늘색 판 + 시간표 줄 + 주황 동그라미)
 # 사용법: python3 tools/classroom/make_icons.py classroom/icons
 from PIL import Image, ImageDraw
 import sys
 out = sys.argv[1]
-BOARD = (29, 59, 48, 255); CHALK = (245, 242, 233, 255); YELLOW = (255, 216, 77, 255); WOOD = (176, 122, 72, 255)
+BOARD = (255, 255, 255, 255); CHALK = (43, 143, 214, 255); YELLOW = (242, 106, 27, 255); WOOD = (126, 196, 236, 255)
 def icon(size, rounded=True):
     S = size * 4
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))

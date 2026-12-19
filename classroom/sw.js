@@ -1,7 +1,7 @@
 // 우리 반 교실 화면 오프라인 지원
 // 이 앱 파일만 맡아요. 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // config.js를 고치거나 파일을 넣고 빼면 CACHE 숫자를 하나 올려요.
-const CACHE = "classroom-v1";
+const CACHE = "classroom-v2";
 const FILES = [
   "./",
   "./index.html",

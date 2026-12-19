@@ -16,58 +16,97 @@
   }
 
   $("classTitle").textContent = CLASS.title;
+  $("ttTitle").textContent = CLASS.title + " 주간";
   document.title = CLASS.title + " 교실 화면";
 
-  /* ── 날짜·시계 ── */
-  let lastDate = "";
+  /* ── 날짜·시계·안내 띠 ── */
+  const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const P = CLASS.periods.map(([s, e]) => ({ s: toMin(s), e: toMin(e), label: s + "~" + e }));
+  let lastMinute = "";
+
   function tick() {
     const now = new Date();
     const hh = now.getHours(), mm = String(now.getMinutes()).padStart(2, "0");
-    const ampm = hh < 12 ? "오전" : "오후";
-    $("clock").textContent = ampm + " " + (hh % 12 || 12) + ":" + mm;
-    const dateText = (now.getMonth() + 1) + "월 " + now.getDate() + "일 " + DAYS[now.getDay()] + "요일";
-    if (dateText !== lastDate) { // 자정이 지나면 시간표도 오늘 것으로
-      lastDate = dateText;
-      $("today").textContent = dateText;
-      showDay(todayKey());
+    $("date").textContent = (now.getMonth() + 1) + "월 " + now.getDate() + "일 (" + DAYS[now.getDay()] + ")";
+    $("clock").textContent = (hh < 12 ? "오전 " : "오후 ") + (hh % 12 || 12) + ":" + mm;
+    const key = now.toDateString() + hh + mm;
+    if (key !== lastMinute) { lastMinute = key; drawTimetable(now); }
+  }
+
+  /* 지금이 몇 교시인지: { now: 진행 중 교시 번호, next: 다음 교시 번호 } (0부터) */
+  function where(now, count) {
+    const t = now.getHours() * 60 + now.getMinutes();
+    for (let i = 0; i < count && i < P.length; i++) {
+      if (t < P[i].s) return { now: -1, next: i, left: P[i].s - t };
+      if (t < P[i].e) return { now: i, next: -1, left: P[i].e - t };
     }
+    return { now: -1, next: -1, left: 0 };
   }
-
-  /* ── 시간표 ── */
-  function todayKey() {
-    const d = DAYS[new Date().getDay()];
-    return WEEK.includes(d) ? d : CLASS.weekendDay;
+  function nextSchoolDay(dayIdx) { // 내일 시간표 요일
+    for (let k = 1; k <= 7; k++) { const d = DAYS[(dayIdx + k) % 7]; if (WEEK.includes(d)) return d; }
+    return "월";
   }
-  function isWeekend() { const g = new Date().getDay(); return g === 0 || g === 6; }
+  function minText(n) { return n >= 60 ? Math.floor(n / 60) + "시간 " + (n % 60 ? (n % 60) + "분" : "") : n + "분"; }
 
-  WEEK.forEach((d) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = d;
-    b.dataset.day = d;
-    b.addEventListener("click", () => showDay(d));
-    $("dayBtns").appendChild(b);
-  });
+  /* ── 주간 시간표 ── */
+  function drawTimetable(now) {
+    const dayName = DAYS[now.getDay()];
+    const weekend = !WEEK.includes(dayName);
+    const hiDay = weekend ? CLASS.weekendDay : dayName;
+    const subjects = CLASS.timetable[hiDay] || [];
+    const pos = weekend ? { now: -1, next: -1 } : where(now, subjects.length);
 
-  function showDay(day) {
-    const list = CLASS.timetable[day] || [];
-    const tKey = todayKey();
-    let label;
-    if (day === tKey) label = isWeekend() ? "다음 " + day + "요일" : "오늘";
-    else label = day + "요일";
-    $("ttDay").textContent = label;
-    const ol = $("ttList");
-    ol.innerHTML = "";
-    list.forEach((subject, i) => {
-      const li = document.createElement("li");
-      const b = document.createElement("b");
-      b.textContent = (i + 1) + "교시";
-      li.append(b, document.createTextNode(subject));
-      ol.appendChild(li);
+    // 안내 띠
+    let msg;
+    if (weekend) {
+      msg = "즐거운 주말! " + hiDay + "요일 1교시는 " + (subjects[0] || "-") + "예요";
+    } else if (pos.now >= 0) {
+      msg = "지금 " + (pos.now + 1) + "교시 " + subjects[pos.now] + " · " + minText(pos.left) + " 남았어요";
+    } else if (pos.next >= 0) {
+      const nextName = (pos.next + 1) + "교시 " + subjects[pos.next];
+      if (pos.next === 0 && pos.left > 60) msg = "좋은 아침! 오늘 1교시는 " + subjects[0] + " (" + CLASS.periods[0][0] + ")";
+      else if (pos.next === CLASS.lunchAfter) msg = "점심시간 · " + nextName + " " + minText(pos.left) + " 후 시작";
+      else if (pos.next === 0) msg = nextName + " " + minText(pos.left) + " 후 시작. 준비해요!";
+      else msg = "쉬는 시간 · " + nextName + " " + minText(pos.left) + " 후 시작. 화장실 다녀오고 준비!";
+    } else {
+      const tom = nextSchoolDay(now.getDay());
+      msg = "오늘 수업 끝! " + (tom === DAYS[(now.getDay() + 1) % 7] ? "내일" : tom + "요일") + " 1교시는 " + ((CLASS.timetable[tom] || [])[0] || "-");
+    }
+    $("banner").textContent = msg;
+
+    // 표
+    const rows = Math.max(...WEEK.map((d) => (CLASS.timetable[d] || []).length));
+    const table = $("tt");
+    table.innerHTML = "";
+    const head = table.insertRow();
+    const th0 = document.createElement("th"); th0.textContent = "시간"; th0.className = "time-col"; head.appendChild(th0);
+    WEEK.forEach((d) => {
+      const th = document.createElement("th");
+      th.textContent = d + "요일";
+      if (d === hiDay) { th.className = "today"; if (weekend) th.textContent = "다음 " + d; }
+      head.appendChild(th);
     });
-    $("dayBtns").querySelectorAll("button").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(btn.dataset.day === day));
-    });
+    for (let i = 0; i < rows; i++) {
+      if (i === CLASS.lunchAfter) {
+        const lr = table.insertRow(); lr.className = "lunch";
+        const c0 = lr.insertCell(); c0.className = "time-col";
+        WEEK.forEach((d) => { const c = lr.insertCell(); c.textContent = "점심시간"; if (d === hiDay) c.classList.add("today"); });
+      }
+      const tr = table.insertRow();
+      const c0 = document.createElement("th"); c0.className = "time-col";
+      c0.innerHTML = "<b>" + (i + 1) + "교시</b>" + (P[i] ? "<small>" + P[i].label + "</small>" : "");
+      tr.appendChild(c0);
+      WEEK.forEach((d) => {
+        const c = tr.insertCell();
+        const sub = (CLASS.timetable[d] || [])[i];
+        if (sub) { const span = document.createElement("span"); span.textContent = sub; c.appendChild(span); }
+        if (d === hiDay) {
+          c.classList.add("today");
+          if (i === pos.now) c.classList.add("now");
+          if (i === pos.next && pos.now < 0 && !(i === 0 && pos.left > 60)) c.classList.add("next");
+        }
+      });
+    }
   }
 
   /* ── 알림장 ── */
