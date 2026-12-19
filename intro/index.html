@@ -14,7 +14,7 @@
 <body>
 <div class="phone">
   <header class="bar">
-    <a class="brand" href="../"><span class="mini-dot" aria-hidden="true"></span>교실 학습 앱</a>
+    <span class="brand"><span class="mini-dot" aria-hidden="true"></span>교실 학습 앱</span>
     <button class="skip" id="skipBtn" type="button">건너뛰기</button>
   </header>
 
@@ -88,12 +88,27 @@
     <div class="ring" id="ring"></div>
     <button class="turn left" id="turnL" type="button" aria-label="왼쪽으로 돌리기">‹</button>
     <button class="turn right" id="turnR" type="button" aria-label="오른쪽으로 돌리기">›</button>
-    <a class="hub" id="hub" href="../" aria-label="앱 보기">
-      <span class="hub-dot" aria-hidden="true"></span>
+    <button class="hub" id="hub" type="button" aria-label="앱 다이얼 열기">
+      <span class="hub-dot" aria-hidden="true">
+        <svg class="hub-ask" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path class="q" d="M10 8.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.5"/><circle class="q" cx="12" cy="13.4" r=".2"/></svg>
+      </span>
       <span class="hub-label" id="hubLabel">앱 보기</span>
-    </a>
+    </button>
   </nav>
 </div>
+
+<!-- 문의하기 창 -->
+<dialog class="sheet" id="askSheet" aria-labelledby="askTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <h2 id="askTitle">문의하기</h2>
+  <p class="sheet-lead">궁금한 점이 있으면 먼저 아래 질문을 눌러 보세요.</p>
+  <div class="faq" id="faq"></div>
+  <div class="ask-box" id="askBox">
+    <p>찾는 답이 없나요? 사용 방법, 오류, 새 앱 아이디어 모두 좋아요.</p>
+    <a class="ask-btn" id="askLink" href="#" target="_blank" rel="noopener">문의 남기기</a>
+  </div>
+  <button class="sheet-close" id="askClose" type="button">닫기</button>
+</dialog>
 
 <script src="apps.js"></script>
 <script src="app.js"></script>

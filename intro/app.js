@@ -164,17 +164,35 @@
   }, { passive: false });
   dial.addEventListener("dragstart", (e) => e.preventDefault());
 
-  /* 가운데 동그라미: 닫혀 있으면 다이얼 열기, 열려 있으면 전체 메뉴로 */
-  $("hub").addEventListener("click", (e) => {
-    if (!dial.classList.contains("open")) { e.preventDefault(); goTo(pages.length - 1); }
+  /* 가운데 동그라미: 닫혀 있으면 다이얼 열기, 열려 있으면 문의하기 */
+  $("hub").addEventListener("click", () => {
+    if (!dial.classList.contains("open")) goTo(pages.length - 1);
+    else openAsk();
   });
   function openDial(open) {
     dial.classList.toggle("open", open);
     dial.classList.toggle("closed", !open);
-    $("hubLabel").textContent = open ? "전체 메뉴" : "앱 보기";
-    $("hub").setAttribute("aria-label", open ? "전체 메뉴로 가기" : "앱 다이얼 열기");
+    $("hubLabel").textContent = open ? "문의하기" : "앱 보기";
+    $("hub").setAttribute("aria-label", open ? "문의하기 창 열기" : "앱 다이얼 열기");
     layout();
   }
+
+  /* ── 문의하기 창 ── */
+  const sheet = $("askSheet");
+  FAQ.forEach(([q, a]) => {
+    const d = document.createElement("details");
+    const sm = document.createElement("summary"); sm.textContent = q;
+    const p = document.createElement("p"); p.textContent = a;
+    d.append(sm, p);
+    $("faq").appendChild(d);
+  });
+  if (CONTACT_FORM) $("askLink").href = CONTACT_FORM;
+  else $("askBox").hidden = true;
+  function openAsk() {
+    if (sheet.showModal) sheet.showModal(); else sheet.setAttribute("open", "");
+  }
+  $("askClose").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // 바깥을 누르면 닫기
 
   setPage(0);
   layout();

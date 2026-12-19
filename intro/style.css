@@ -208,6 +208,7 @@ h2 { font-size: 26px; }
 
 .hub {
   position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  background: none; border: 0; padding: 0; outline: none;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   text-decoration: none; pointer-events: auto; z-index: 2;
 }
@@ -216,7 +217,13 @@ h2 { font-size: 26px; }
   box-shadow: inset 0 0 0 22px rgba(255,255,255,0), 0 10px 26px rgba(20,184,166,.45);
   position: relative;
 }
-.hub-dot::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: #fff; }
+.hub-dot::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: #fff; transition: inset .3s; }
+.hub-ask { position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; z-index: 1; opacity: 0; transition: opacity .3s; }
+.hub-ask path:first-child { fill: #fff; }
+.hub-ask .q { fill: none; stroke: var(--mint); stroke-width: 2; stroke-linecap: round; }
+.dial.open .hub-dot::after { inset: 39px; }
+.dial.open .hub-ask { opacity: 1; }
+.dial.open .hub-label { color: var(--mint); }
 .dial.closed .hub-dot { animation: pulse 2.2s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 10px 26px rgba(20,184,166,.45), 0 0 0 0 rgba(20,184,166,.35); } 50% { box-shadow: 0 10px 26px rgba(20,184,166,.45), 0 0 0 14px rgba(20,184,166,0); } }
 .hub-label { font-size: 12px; font-weight: 800; color: var(--dim); }
@@ -258,6 +265,37 @@ h2 { font-size: 26px; }
   .dial.closed .hub-dot::after { inset: 19px; }
   .foot { bottom: 18px; }
 }
+
+/* 문의하기 창 (아래에서 올라오는 판) */
+.sheet {
+  width: min(460px, 100%); max-width: 100%; max-height: 86dvh;
+  margin: auto auto 0; padding: 10px 22px 22px;
+  border: 0; border-radius: 26px 26px 0 0;
+  background: #fff; color: var(--ink);
+  box-shadow: 0 -10px 40px rgba(30,42,56,.2);
+  overflow: auto;
+}
+.sheet[open] { animation: up .3s cubic-bezier(.2,.9,.3,1); }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.sheet::backdrop { background: rgba(30,42,56,.35); }
+.sheet-grip { width: 44px; height: 5px; border-radius: 99px; background: #d7e2e4; margin: 0 auto 14px; }
+.sheet h2 { font-size: 24px; text-align: center; }
+.sheet-lead { margin: 6px 0 14px; text-align: center; color: var(--dim); font-size: 15px; }
+.faq { display: grid; gap: 8px; }
+.faq details { background: var(--bg); border-radius: 16px; padding: 0 16px; }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 14px 0; font-weight: 800; font-size: 16px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--mint); font-size: 22px; font-weight: 700; line-height: 1; }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { margin: 0 0 14px; color: #3b4756; font-size: 15px; line-height: 1.55; }
+.ask-box { margin-top: 16px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(20,184,166,.12), rgba(139,124,246,.12)); text-align: center; }
+.ask-box p { margin: 0 0 12px; font-size: 15px; }
+.ask-btn { display: inline-block; text-decoration: none; background: var(--grad); color: #fff; font-weight: 800; font-size: 17px; padding: 12px 28px; border-radius: 99px; box-shadow: 0 6px 16px rgba(20,184,166,.35); }
+.sheet-close { display: block; margin: 14px auto 0; background: none; border: 2px solid var(--line); border-radius: 99px; padding: 10px 30px; font-weight: 800; font-size: 15px; }
+.faq summary:focus-visible, .ask-btn:focus-visible, .sheet-close:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
