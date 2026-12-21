@@ -189,3 +189,4 @@ body { display: flex; flex-direction: column; min-height: 100vh; }
 .thumb.share-off { background: #eef1f5; color: #5d6875; font-weight: 700; }
 .big-screen { position: relative; overflow: hidden; }
 .big-screen img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sent-files .got { color: var(--done); margin-left: 6px; }

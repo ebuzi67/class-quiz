@@ -5,6 +5,7 @@ CR.config = {
   classSize: 24,            // 우리 반 인원(최대 30)
   maxClassSize: 30,
   nickMax: 8,               // 별명 글자 수 제한
+  fileMaxMB: 20,            // 선생님이 보내는 파일 하나 크기 제한(MB)
   awayLogMinSec: 5,         // 다른 탭에 이만큼(초) 넘게 있으면 알림 기록에 남겨요
   pingEverySec: 2,          // 학생 화면이 "나 여기 있어요"를 보내는 간격
   lostAfterSec: 7,          // 이 시간 동안 소식이 없으면 '끊김'

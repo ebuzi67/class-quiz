@@ -208,22 +208,26 @@
   // 파일 보내기: 지금은 파일 이름(과 https 링크)만 보내요. 실제 파일은 다음 단계에서 WebRTC로 바로 보내요.
   function sendFile(f) {
     f.time = U.hhmm();
-    S.files.push(f);
+    if (PRACTICE) S.files.push(f);
     addLog('teacher', '', (f.url ? '링크 보냄: ' : '파일 보냄: ') + f.name);
     renderSentFiles();
     net.sendFile(f);
   }
   function renderSentFiles() {
     $('sentFiles').innerHTML = S.files.map(function (f) {
-      return '<li>' + esc(f.name) + (f.url ? ' <small>(링크)</small>' : '') + ' <small>' + esc(f.time || '') + '</small></li>';
+      return '<li>' + esc(f.name) + (f.url ? ' <small>(링크)</small>' : '') + ' <small>' + esc(f.time || '') + '</small>' +
+        (f.gotText ? ' <b class="got">' + esc(f.gotText) + '</b>' : '') + '</li>';
     }).join('');
   }
   $('btnFile').onclick = function () { renderSentFiles(); $('fileMsg').textContent = ''; $('fileModal').hidden = false; };
   $('fileClose').onclick = function () { $('fileModal').hidden = true; };
   $('fileInput').onchange = function () {
     var f = this.files && this.files[0];
-    if (f) sendFile({ name: Array.from(f.name).slice(0, 80).join(''), size: f.size });
     this.value = '';
+    if (!f) return;
+    if (f.size > C.fileMaxMB * 1024 * 1024) { $('fileMsg').textContent = '파일 하나는 ' + C.fileMaxMB + 'MB까지 보낼 수 있어요. (지금 ' + (f.size / 1048576).toFixed(1) + 'MB)'; return; }
+    $('fileMsg').textContent = '';
+    sendFile({ name: Array.from(f.name).slice(0, 80).join(''), size: f.size, blob: f });
   };
   $('fileSample').onclick = function () { sendFile({ name: '연습용 학습지 ' + (S.files.length + 1) + '.pdf', size: 0 }); };
   $('linkSend').onclick = function () {

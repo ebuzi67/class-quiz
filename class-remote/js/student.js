@@ -255,9 +255,12 @@
 
   function renderFiles() {
     $('fileList').innerHTML = files.length ? files.map(function (f) {
-      var act = f.url && /^https:\/\//.test(f.url)
-        ? '<a class="btn small primary" href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer">열기</a>'
-        : '<button class="btn small" disabled>받기(다음 단계)</button>';
+      var act;
+      if (f.url && /^https:\/\//.test(f.url)) act = '<a class="btn small primary" href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer">열기</a>';
+      else if (f.blobUrl) act = '<a class="btn small primary" href="' + f.blobUrl + '" download="' + esc(f.name) + '">저장</a>';
+      else if (PRACTICE) act = '<button class="btn small" disabled>연습 파일</button>';
+      else if (f.pct != null) act = '<button class="btn small" disabled>받는 중 ' + f.pct + '%</button>';
+      else act = '<button class="btn small" disabled>기다리는 중</button>';
       return '<li><span>' + esc(f.name) + ' <small>' + esc(f.time || '') + '</small></span>' + act + '</li>';
     }).join('') : '<li class="empty">아직 받은 파일이 없어요.</li>';
   }

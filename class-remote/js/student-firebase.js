@@ -13,6 +13,16 @@
   var closing = false;
   var rtc = null, lastTsid = '';
   var share = null;   // { stream, video, live, timer }
+  var got = {};       // 받은 파일: id → { blob, url }
+  var pct = {};       // 받는 중: id → 0~100
+  var fileRecs = [];  // Firebase files 목록(이름·링크)
+  function drawFiles() {
+    S.setFiles(fileRecs.map(function (f) {
+      var g = got[f.id];
+      return { id: f.id, name: f.name, url: f.url, size: f.size, time: f.time,
+               blobUrl: g ? g.url : '', pct: pct[f.id] };
+    }));
+  }
 
   function save() { localStorage.setItem(KEY, JSON.stringify({ code: me.code, n: me.number, nick: me.nick, char: me.char })); }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
@@ -99,10 +109,11 @@
 
     listen(roomRef.child('files'), 'value', function (s) {
       var v = s.val() || {};
-      S.setFiles(Object.keys(v).map(function (k) {
+      fileRecs = Object.keys(v).map(function (k) {
         var f = v[k];
-        return { name: f.name, url: f.url, size: f.size, time: CR.util.hhmm(new Date(f.at)) };
-      }));
+        return { id: k, name: f.name, url: f.url, size: f.size, time: CR.util.hhmm(new Date(f.at)) };
+      });
+      drawFiles();
     });
 
     listen(roomRef.child('meta'), 'value', function (s) { if (!s.exists()) finish(''); });
@@ -118,7 +129,24 @@
         S.setRtc(st);
       },
       track: function (stream) { S.setStream(stream); },
-      open: function () { if (share) sendFrame(); },
+      open: function (link) {
+        link.send({ t: 'hello', have: Object.keys(got) });
+        if (share) sendFrame();
+      },
+      progress: function (meta, n) {
+        if (meta.kind !== 'tfile' || !meta.size) return;
+        var p = Math.floor(n / meta.size * 100);
+        if (p !== pct[meta.id]) { pct[meta.id] = p; drawFiles(); }
+      },
+      file: function (meta, blob) {
+        if (meta.kind !== 'tfile') return;
+        if (!got[meta.id]) got[meta.id] = { blob: blob, url: URL.createObjectURL(blob), name: meta.name };
+        delete pct[meta.id];
+        var link = rtc && rtc.ready();
+        if (link) link.send({ t: 'got', id: meta.id });
+        drawFiles();
+        S.toast('파일을 받았어요: ' + meta.name);
+      },
       json: function (m) {
         if (m.t === 'live' && share) { share.live = !!m.on; schedule(0); }
       }

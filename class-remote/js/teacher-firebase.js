@@ -168,10 +168,16 @@
     });
 
     // 보낸 파일
+    // 선생님 화면을 새로 열면 메모리에 있던 파일 내용이 없어졌으니 파일(링크 말고) 목록은 지워요
+    roomRef.child('files').once('value').then(function (snap) {
+      var v = snap.val() || {}, upd = {};
+      Object.keys(v).forEach(function (k) { if (!v[k].url && !blobs[k]) upd[k] = null; });
+      if (Object.keys(upd).length) return roomRef.child('files').update(upd);
+    }).catch(function () {});
     listen(roomRef.child('files'), 'value', function (snap) {
       var v = snap.val() || {};
-      S.files = Object.keys(v).map(function (k) { var f = v[k]; f.time = U.hhmm(new Date(f.at)); return f; });
-      T.renderSentFiles();
+      S.files = Object.keys(v).map(function (k) { var f = v[k]; f.id = k; f.time = U.hhmm(new Date(f.at)); return f; });
+      refreshFiles();
     });
 
     // 방이 사라지면(다른 창에서 수업 끝내기 등) 새 방을 열어요
@@ -200,6 +206,27 @@
   }
 
   /* ---------- 직접 연결(WebRTC)에서 오는 것 ---------- */
+  /* ---------- 파일 보내기(WebRTC) ----------
+     파일 내용은 서버에 올리지 않고 선생님 기기 메모리에만 두었다가 연결된 학생에게 바로 보내요.
+     늦게 들어온 학생에게도 연결되면 자동으로 보내요. 받은 학생 수를 세요. */
+  var blobs = {};   // id → { blob, name, got: {번호: true} }
+  function pushFile(n, id) {
+    var f = blobs[id], link = rtc && rtc.link(n);
+    if (!f || !link || f.got[n] || f.sending[n]) return;
+    f.sending[n] = true;
+    link.sendFile({ id: id, name: f.name, kind: 'tfile' }, f.blob).catch(function () {}).then(function () { delete f.sending[n]; });
+  }
+  function gotText(id) {
+    var f = blobs[id];
+    if (!f) return '';
+    var total = T.sorted().filter(function (s) { return s.status !== 'off' || f.got[s.number]; }).length;
+    return '받은 학생 ' + Object.keys(f.got).length + '/' + total;
+  }
+  function refreshFiles() {
+    S.files.forEach(function (f) { if (!f.url) f.gotText = blobs[f.id] ? gotText(f.id) : '선생님 화면을 다시 열어서 보낼 수 없어요'; });
+    T.renderSentFiles();
+  }
+
   var watching = {};      // 실시간으로 보고 있는 학생 번호
   var relayN = 0, relay = null;   // "반 전체에 보여 주기" 중인 학생과 그 그림판
   function wantLive(n) { return !!watching[n] || relayN === n; }
@@ -212,6 +239,21 @@
         if (s) { s.rtc = status; T.render(); }
       },
       open: function (n) { if (wantLive(n)) sendLive(n); },
+      json: function (n, m) {
+        if (m.t === 'hello') {
+          // 학생이 이미 가진 파일은 빼고, 아직 못 받은 파일을 보내요
+          var have = m.have || [];
+          Object.keys(blobs).forEach(function (id) {
+            if (have.indexOf(id) >= 0) blobs[id].got[n] = true; else delete blobs[id].got[n];
+          });
+          Object.keys(blobs).forEach(function (id) { pushFile(n, id); });
+          if (wantLive(n)) sendLive(n);
+          refreshFiles();
+        } else if (m.t === 'got' && blobs[m.id]) {
+          blobs[m.id].got[n] = true;
+          refreshFiles();
+        }
+      },
       frame: function (n, buf) {
         var blob = new Blob([buf], { type: 'image/jpeg' });
         T.setThumb(n, URL.createObjectURL(blob));
@@ -307,7 +349,12 @@
       var rec = { name: f.name, at: F.now() };
       if (f.size) rec.size = f.size;
       if (f.url) rec.url = f.url;
-      roomRef.child('files').push(rec).catch(fail);
+      var ref = roomRef.child('files').push();
+      if (f.blob) {
+        blobs[ref.key] = { blob: f.blob, name: f.name, got: {}, sending: {} };
+        if (rtc) rtc.connected().forEach(function (n) { pushFile(n, ref.key); });
+      }
+      ref.set(rec).catch(fail);
     },
     endClass: function () {
       if (!roomRef) return;
@@ -318,6 +365,7 @@
       writeMine(readMine().filter(function (r) { return r.code !== code; }));
       S.mode = { broadcast: false, lock: false, collect: false, easy: S.mode.easy };
       S.taskId = '';
+      blobs = {};
       return F.db.ref('rooms/' + code).remove().catch(fail).then(open);
     },
     lockOne: function (n, on) {
