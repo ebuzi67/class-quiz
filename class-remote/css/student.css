@@ -179,3 +179,5 @@ body.easy .chars button .c { width: 5.5rem; height: 5.5rem; }
 .view-stage.playing .view-ph { display: none; }
 .net-band { background: #fde8e6; color: #9b2c22; font-weight: 800; text-align: center; padding: 10px 14px; font-size: 1.05rem; }
 .net-band.info { background: #e7f3fd; color: var(--navy); }
+.view-who { font-weight: 800; color: var(--navy); background: #fff5d6; border-radius: 999px; padding: 6px 16px; }
+.band-stop { margin-left: 10px; min-height: 38px; }

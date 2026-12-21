@@ -70,8 +70,10 @@
     var thumb, tags = [];
     if (st.status === 'off') thumb = '<div class="thumb">연결 끊김</div>';
     else if (st.status === 'away') thumb = '<div class="thumb">다른 탭 ' + U.dur((Date.now() - (st.awaySince || Date.now())) / 1000) + '</div>';
+    else if (st.sharing && st.thumb) thumb = '<div class="thumb"><img src="' + st.thumb + '" alt=""></div>';
     else if (st.sharing) thumb = '<div class="thumb sharing">화면 공유 중</div>';
-    else thumb = '<div class="thumb">썸네일 자리</div>';
+    else if (st.wasSharing) thumb = '<div class="thumb share-off">공유 꺼짐</div>';
+    else thumb = '<div class="thumb">' + (st.device === 'tablet' ? '태블릿 (화면 공유 없음)' : '공유 안 함') + '</div>';
 
     tags.push('<span class="tag state-' + st.status + '">' + STATE_NAME[st.status] + '</span>');
     if (st.device === 'tablet') tags.push('<span class="tag tablet">태블릿</span>');
@@ -257,6 +259,13 @@
       (st.submitted ? '<span class="tag submitted">과제 제출 완료</span>' : '') +
       (st.locked ? '<span class="tag locked">이 학생만 잠금</span>' : '');
     $('bigLock').textContent = st.locked ? '이 학생 잠금 풀기' : '이 학생만 잠그기';
+    var live = st.sharing && st.thumb;
+    $('bigImg').hidden = !live;
+    if (live && $('bigImg').src !== st.thumb) $('bigImg').src = st.thumb;
+    $('bigPh').textContent = st.device === 'tablet' ? '태블릿은 화면 보여 주기를 할 수 없어요.'
+      : st.sharing ? '화면을 받고 있어요…' : (st.wasSharing ? '공유 꺼짐 — 학생이 화면 보여 주기를 껐어요.' : '학생이 "내 화면 보여 주기"를 누르면 여기에 실시간(초당 5장)으로 나와요.');
+    $('bigShowAll').hidden = !(live && net && net.showToAll);
+    $('bigShowAll').textContent = S.showing === whoOf(st) ? '반 전체에 보여 주기 멈춤' : '반 전체에 보여 주기';
   }
   $('grid').onclick = function (e) {
     var card = e.target.closest('.card');
@@ -264,8 +273,37 @@
     bigNum = Number(card.dataset.num);
     fillBig();
     $('bigModal').hidden = false;
+    if (net.watch) net.watch(bigNum, true);   // 이 학생만 실시간(초당 5장)
   };
-  $('bigClose').onclick = function () { $('bigModal').hidden = true; bigNum = 0; };
+  function closeBig() {
+    if (bigNum && net.watch) net.watch(bigNum, false);
+    $('bigModal').hidden = true; bigNum = 0;
+  }
+  $('bigClose').onclick = closeBig;
+  $('bigShowAll').onclick = function () {
+    var st = S.students[bigNum];
+    if (!st || !net.showToAll) return;
+    if (S.showing === whoOf(st)) { stopBroadcast(whoOf(st) + ' 화면 보여 주기 멈춤'); fillBig(); return; }
+    net.showToAll(st.number).then(function () {
+      S.showing = whoOf(st);
+      S.mode.broadcast = true;
+      addLog('teacher', '', S.showing + ' 화면을 반 전체에 보여 주기');
+      net.setMode();
+      render();
+    });
+  };
+
+  // 학생 화면 사진이 왔을 때: 카드와 크게 보기만 살짝 바꿔요(전체를 다시 그리지 않게)
+  function setThumb(n, url) {
+    var st = S.students[n];
+    if (!st) { URL.revokeObjectURL(url); return; }
+    var old = st.thumb;
+    st.thumb = url;
+    var img = document.querySelector('.card[data-num="' + n + '"] .thumb img');
+    if (img) img.src = url; else render();
+    if (bigNum === n && !$('bigModal').hidden) { $('bigImg').src = url; $('bigImg').hidden = false; $('bigShowAll').hidden = !net.showToAll; }
+    if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1000);
+  }
   $('bigLock').onclick = function () {
     var st = S.students[bigNum];
     if (!st) return;
@@ -286,7 +324,10 @@
 
   // 창 바깥을 누르면 닫기
   ['bigModal', 'fileModal', 'endModal', 'qrModal'].forEach(function (id) {
-    $(id).addEventListener('click', function (e) { if (e.target === this) { this.hidden = true; } });
+    $(id).addEventListener('click', function (e) {
+      if (e.target !== this) return;
+      if (id === 'bigModal') closeBig(); else this.hidden = true;
+    });
   });
 
   $('clearLog').onclick = function () { S.log = []; renderLog(); };
@@ -320,7 +361,8 @@
 
   CR.T = {
     S: S, PRACTICE: PRACTICE, render: render, renderLog: renderLog, addLog: addLog, whoOf: whoOf,
-    setStatus: setStatus, submit: submit, stopBroadcast: stopBroadcast, setCode: setCode, sorted: sorted, showError: showError,
+    setStatus: setStatus, submit: submit, stopBroadcast: stopBroadcast, setThumb: setThumb,
+    bigNum: function () { return $('bigModal').hidden ? 0 : bigNum; }, setCode: setCode, sorted: sorted, showError: showError,
     renderSentFiles: renderSentFiles,
     use: function (backend) { net = backend; }
   };

@@ -81,10 +81,12 @@
   <div class="modal-box big-box">
     <h2 id="bigTitle">크게 보기</h2>
     <div class="big-screen" id="bigScreen">
-      <div class="big-ph">학생 화면이 여기에 크게 나와요.<br><small>(화면 주고받기는 다음 단계에서 연결해요)</small></div>
+      <img id="bigImg" alt="학생 화면" hidden>
+      <div class="big-ph" id="bigPh">학생이 "내 화면 보여 주기"를 누르면 여기에 실시간(초당 5장)으로 나와요.</div>
     </div>
     <div class="big-info" id="bigInfo"></div>
     <div class="modal-actions">
+      <button class="btn primary" id="bigShowAll" hidden>반 전체에 보여 주기</button>
       <button class="btn" id="bigLock">이 학생만 잠그기</button>
       <button class="btn danger" id="bigKick">자리 비우기</button>
       <button class="btn" id="bigClose">닫기</button>

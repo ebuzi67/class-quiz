@@ -35,6 +35,7 @@
   var onlineRef = null;
   function stopScreen() {
     if (screen) { screen.getTracks().forEach(function (t) { t.stop(); }); screen = null; }
+    stopRelay();
     if (rtc) rtc.setTrack(null);
   }
 
@@ -138,7 +139,10 @@
           s = S.students[n] = { number: n, status: 'off', submitted: false, awaySince: 0 };
         }
         s.uid = v.uid; s.nick = v.nick; s.char = v.char; s.device = v.device; s.rtc = v.rtc || 'connecting';
-        s.sharing = !!v.sharing && v.online !== false;
+        var sharing = !!v.sharing && v.online !== false;
+        if (s.sharing && !sharing) { s.wasSharing = true; if (s.thumb) { URL.revokeObjectURL(s.thumb); s.thumb = ''; } if (relayN === n) T.stopBroadcast(whoOf(s) + ' 화면 공유가 꺼져서 보여 주기를 멈췄어요'); }
+        if (sharing) s.wasSharing = false;
+        s.sharing = sharing;
         s.locked = !!v.locked;
         var status = v.online === false ? 'off' : (v.away ? 'away' : 'on');
         // 끊김은 학생이 알릴 수 없으니 선생님 쪽에서 기록해요
@@ -196,13 +200,51 @@
   }
 
   /* ---------- 직접 연결(WebRTC)에서 오는 것 ---------- */
+  var watching = {};      // 실시간으로 보고 있는 학생 번호
+  var relayN = 0, relay = null;   // "반 전체에 보여 주기" 중인 학생과 그 그림판
+  function wantLive(n) { return !!watching[n] || relayN === n; }
+  function sendLive(n) { if (rtc) rtc.send(n, { t: 'live', on: wantLive(n) }); }
+
   function rtcHooks() {
     return {
       status: function (n, status) {
         var s = S.students[n];
         if (s) { s.rtc = status; T.render(); }
+      },
+      open: function (n) { if (wantLive(n)) sendLive(n); },
+      frame: function (n, buf) {
+        var blob = new Blob([buf], { type: 'image/jpeg' });
+        T.setThumb(n, URL.createObjectURL(blob));
+        if (relay && relayN === n) relay.draw(blob);
       }
     };
+  }
+
+  // 학생 사진을 그림판에 그려서 영상으로 만들어 반 전체에 보내요
+  function makeRelay() {
+    var c = document.createElement('canvas');
+    c.width = 1280; c.height = 720;
+    var g = c.getContext('2d');
+    g.fillStyle = '#111c2c'; g.fillRect(0, 0, c.width, c.height);
+    var stream = c.captureStream(5);
+    return {
+      stream: stream,
+      draw: function (blob) {
+        createImageBitmap(blob).then(function (bmp) {
+          var s = Math.min(c.width / bmp.width, c.height / bmp.height), w = bmp.width * s, h = bmp.height * s;
+          g.fillStyle = '#111c2c'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(bmp, (c.width - w) / 2, (c.height - h) / 2, w, h);
+          bmp.close && bmp.close();
+        }).catch(function () {});
+      },
+      stop: function () { stream.getTracks().forEach(function (t) { t.stop(); }); }
+    };
+  }
+  function stopRelay() {
+    if (!relay) return;
+    var n = relayN;
+    relay.stop(); relay = null; relayN = 0;
+    if (n) sendLive(n);
   }
 
   /* ---------- 버튼에서 부르는 것 ---------- */
@@ -231,6 +273,20 @@
       });
     },
     stopBroadcast: function () { stopScreen(); },
+    watch: function (n, on) {
+      if (on) watching[n] = true; else delete watching[n];
+      sendLive(n);
+    },
+    showToAll: function (n) {
+      stopScreen();
+      relay = makeRelay();
+      relayN = n;
+      sendLive(n);
+      var s = S.students[n];
+      if (s && s.thumb) fetch(s.thumb).then(function (r) { return r.blob(); }).then(function (b) { if (relay) relay.draw(b); }).catch(function () {});
+      if (rtc) rtc.setTrack(relay.stream.getVideoTracks()[0]);
+      return Promise.resolve(true);
+    },
     lowerQuality: function () { return rtc ? rtc.lowerQuality() : CR.TeacherRTC.QUALITY[0]; },
     qualityLabel: function () { return rtc ? rtc.qualityLabel() : CR.TeacherRTC.QUALITY[0].label; },
     setMode: function () {

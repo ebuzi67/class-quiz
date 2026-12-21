@@ -12,6 +12,7 @@
   var offs = [];
   var closing = false;
   var rtc = null, lastTsid = '';
+  var share = null;   // { stream, video, live, timer }
 
   function save() { localStorage.setItem(KEY, JSON.stringify({ code: me.code, n: me.number, nick: me.nick, char: me.char })); }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
@@ -23,6 +24,7 @@
   function stop() {
     offs.forEach(function (f) { f(); }); offs = [];
     if (rtc) { rtc.stop(); rtc = null; }
+    stopShare();
     lastTsid = '';
     if (seatRef) seatRef.onDisconnect().cancel().catch(function () {});
     roomRef = null; seatRef = null;
@@ -115,8 +117,52 @@
         if (seatRef) seatRef.update({ rtc: st }).catch(function () {});
         S.setRtc(st);
       },
-      track: function (stream) { S.setStream(stream); }
+      track: function (stream) { S.setStream(stream); },
+      open: function () { if (share) sendFrame(); },
+      json: function (m) {
+        if (m.t === 'live' && share) { share.live = !!m.on; schedule(0); }
+      }
     };
+  }
+
+  /* ---------- 내 화면 보여 주기 ----------
+     평소에는 3초마다 320×180 사진 한 장, 선생님이 크게 볼 때만 초당 5장(960×540).
+     사진은 선생님에게만 바로 가고 어디에도 저장하지 않아요. */
+  function sendFrame() {
+    if (!share) return Promise.resolve();
+    var big = share.live;
+    return CR.rtc.grab(share.video, big ? 960 : 320, big ? 540 : 180, big ? 0.6 : 0.7).then(function (buf) {
+      var link = rtc && rtc.ready();
+      if (buf && link) link.sendFrame(buf);
+    });
+  }
+  function schedule(ms) {
+    if (!share) return;
+    clearTimeout(share.timer);
+    share.timer = setTimeout(function () {
+      sendFrame().then(function () { schedule(share && share.live ? 200 : 3000); });
+    }, ms);
+  }
+  function stopShare() {
+    if (!share) return;
+    clearTimeout(share.timer);
+    share.stream.getTracks().forEach(function (t) { t.stop(); });
+    share.video.srcObject = null;
+    share = null;
+  }
+  function startShare() {
+    return CR.rtc.captureScreen({ width: 1280, height: 720, frameRate: 5, label: me.number + '번 화면' }).then(function (stream) {
+      stopShare();
+      var video = document.createElement('video');
+      video.muted = true; video.playsInline = true; video.srcObject = stream;
+      video.play().catch(function () {});
+      share = { stream: stream, video: video, live: false, timer: 0 };
+      // 브라우저의 "공유 중지"를 누르면 보여 주기도 꺼져요
+      stream.getVideoTracks()[0].addEventListener('ended', function () {
+        if (share && share.stream === stream) { api.setShare(false); S.shareStopped(); }
+      });
+      schedule(500);
+    });
   }
 
   /* ---------- 같은 브라우저 다시 들어오기 ---------- */
@@ -174,9 +220,12 @@
       });
     },
     setShare: function (on) {
-      if (!seatRef) return;
-      seatRef.update({ sharing: !!on }).catch(function () {});
-      event(on ? 'share-on' : 'share-off');
+      if (!seatRef) return Promise.reject(new Error('아직 들어오지 않았어요'));
+      var start = on ? startShare() : Promise.resolve(stopShare());
+      return start.then(function () {
+        seatRef.update({ sharing: !!on }).catch(function () {});
+        event(on ? 'share-on' : 'share-off');
+      });
     },
     setAway: function (on, sec) {
       if (!seatRef) return;

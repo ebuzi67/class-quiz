@@ -70,6 +70,7 @@
     <div class="share-band" id="shareBand" hidden>
       <span class="rec" aria-hidden="true"></span>
       <span class="long">선생님이 내 화면을 보고 있어요</span><span class="short">선생님이 봐요</span>
+      <button class="btn small band-stop" id="bandStop">그만 보여 주기</button>
     </div>
 
     <!-- 자유 시간 -->
@@ -98,6 +99,7 @@
 
     <!-- 선생님 화면 보기 -->
     <div class="state view" id="stView" hidden>
+      <div class="view-who" id="viewWho" hidden></div>
       <div class="view-stage" id="viewStage">
         <video id="viewVideo" autoplay playsinline muted></video>
         <div class="view-ph" id="viewPh"><span class="long">선생님 화면을 기다려요</span><span class="short">기다려요</span><br><small id="viewPhSub"></small></div>

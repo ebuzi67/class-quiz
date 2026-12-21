@@ -199,6 +199,8 @@
 
     // 선생님 화면 보기 ↔ 자유 시간
     $('stView').hidden = !mode.broadcast;
+    $('viewWho').hidden = !mode.showing;
+    $('viewWho').textContent = mode.showing ? mode.showing + ' 화면을 함께 보고 있어요' : '';
     $('stFree').hidden = !!mode.broadcast;
     if (!mode.broadcast && document.fullscreenElement === $('viewStage')) document.exitFullscreen().catch(function () {});
     $('btnMeFull').textContent = document.fullscreenElement ? '전체화면 끝' : '전체화면';
@@ -230,11 +232,16 @@
     });
   }
 
+  $('bandStop').onclick = function () { if (me.sharing) $('btnShare').onclick(); };
   $('btnShare').onclick = function () {
-    me.sharing = !me.sharing;
-    net.setShare(me.sharing);
-    toast(me.sharing ? '선생님에게 내 화면을 보여 줘요' : '보여 주기를 멈췄어요');
-    applyMode();
+    var want = !me.sharing;
+    Promise.resolve(net.setShare(want)).then(function () {
+      me.sharing = want;
+      toast(want ? '선생님에게 내 화면을 보여 줘요' : '보여 주기를 멈췄어요');
+      applyMode();
+    }, function () {
+      toast('화면을 고르지 않아서 보여 주지 않았어요');
+    });
   };
 
   $('btnSubmit').onclick = function () {
@@ -336,7 +343,7 @@
       var prevTask = mode.taskId, wasCollect = mode.collect;
       mode = {
         broadcast: !!m.broadcast, lock: !!m.lock, collect: !!m.collect, easy: !!m.easy,
-        taskId: m.taskId || ''
+        taskId: m.taskId || '', showing: m.showing || '', task: m.task || null
       };
       if (mode.collect && (!wasCollect || mode.taskId !== prevTask)) me.submitted = !!m.submitted;
       if (!mode.collect) me.submitted = false;
@@ -350,6 +357,7 @@
       applyMode();
     },
     setLocked: function (on) { me.locked = !!on; applyMode(); },
+    shareStopped: function () { me.sharing = false; toast('화면 보여 주기가 꺼졌어요'); applyMode(); },
     setStream: function (stream) {
       var v = $('viewVideo');
       v.srcObject = stream;
