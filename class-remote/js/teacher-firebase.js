@@ -15,6 +15,8 @@
   var roomRef = null;
   var offs = [];         // 듣기 끄기
   var subOff = null;
+  var rtc = null;        // 학생들과 직접 연결(WebRTC)
+  var screen = null;     // 보내는 화면(MediaStream)
 
   function readMine() { try { return JSON.parse(localStorage.getItem(KEY_MINE)) || []; } catch (e) { return []; } }
   function writeMine(list) { localStorage.setItem(KEY_MINE, JSON.stringify(list)); }
@@ -26,6 +28,14 @@
   function stopAll() {
     offs.forEach(function (f) { f(); }); offs = [];
     if (subOff) { subOff(); subOff = null; }
+    if (rtc) { rtc.destroy(); rtc = null; }
+    if (onlineRef) { onlineRef.onDisconnect().cancel().catch(function () {}); onlineRef = null; }
+    stopScreen();
+  }
+  var onlineRef = null;
+  function stopScreen() {
+    if (screen) { screen.getTracks().forEach(function (t) { t.stop(); }); screen = null; }
+    if (rtc) rtc.setTrack(null);
   }
 
   /* ---------- 하루 지난 방 지우기 ---------- */
@@ -88,15 +98,33 @@
     S.files = [];
     S.size = room.meta.size || S.size;
     var st = room.state || {};
+    // 화면 보내기는 새로 열면 멈춰요(고른 화면은 다시 열면 사라져요)
     S.mode = {
-      broadcast: !!st.broadcasting || st.mode === 'watch',
+      broadcast: false,
       lock: st.mode === 'lock',
       collect: !!st.task,
       easy: !!st.easy
     };
     S.taskId = st.task ? st.task.id : '';
+    S.showing = '';
     T.setCode(code);
     addLog('teacher', '', '수업 열림 · 수업 코드 ' + code);
+
+    // 직접 연결 준비: 예전 신호를 지우고, 새 tsid를 알리면 학생들이 다시 연결을 신청해요
+    var stateRef = roomRef.child('state');
+    roomRef.child('signal').remove().catch(function () {}).then(function () {
+      if (!roomRef || roomRef.key !== code) return;
+      rtc = new CR.TeacherRTC(roomRef, rtcHooks());
+      return stateRef.update({ tsid: CR.rtc.uid().replace(/[^a-z0-9]/g, ''), teacherOnline: true, broadcasting: false,
+                               mode: S.mode.lock ? 'lock' : 'free' });
+    }).catch(fail);
+    // 선생님 화면이 꺼지면 teacherOnline=false (학생 화면에 "선생님 화면이 꺼져 있어요")
+    listen(F.db.ref('.info/connected'), 'value', function (s) {
+      if (s.val() !== true || !roomRef || roomRef.key !== code) return;
+      onlineRef = stateRef.child('teacherOnline');
+      stateRef.child('teacherOnline').onDisconnect().set(false).catch(function () {});
+      stateRef.child('teacherOnline').set(true).catch(function () {});
+    });
 
     // 학생 자리
     listen(roomRef.child('seats'), 'value', function (snap) {
@@ -109,7 +137,7 @@
         if (!s) {
           s = S.students[n] = { number: n, status: 'off', submitted: false, awaySince: 0 };
         }
-        s.uid = v.uid; s.nick = v.nick; s.char = v.char; s.device = v.device;
+        s.uid = v.uid; s.nick = v.nick; s.char = v.char; s.device = v.device; s.rtc = v.rtc || 'connecting';
         s.sharing = !!v.sharing && v.online !== false;
         s.locked = !!v.locked;
         var status = v.online === false ? 'off' : (v.away ? 'away' : 'on');
@@ -167,6 +195,16 @@
     subOff = function () { ref.off('value', fn); };
   }
 
+  /* ---------- 직접 연결(WebRTC)에서 오는 것 ---------- */
+  function rtcHooks() {
+    return {
+      status: function (n, status) {
+        var s = S.students[n];
+        if (s) { s.rtc = status; T.render(); }
+      }
+    };
+  }
+
   /* ---------- 버튼에서 부르는 것 ---------- */
   function stateObj() {
     var m = S.mode;
@@ -174,17 +212,32 @@
       mode: m.lock ? 'lock' : (m.broadcast ? 'watch' : 'free'),
       broadcasting: !!m.broadcast,
       easy: !!m.easy,
+      showing: m.broadcast ? (S.showing || '') : '',
       task: m.collect ? { id: S.taskId, title: '과제', openedAt: F.now() } : null
     };
   }
   function fail(err) { T.showError('저장하지 못했어요: ' + CR.fb.friendly(err)); }
 
   T.use({
+    startBroadcast: function () {
+      return CR.rtc.captureScreen({ width: 1280, height: 720, frameRate: 10, label: '선생님 화면' }).then(function (stream) {
+        stopScreen();
+        screen = stream;
+        var track = stream.getVideoTracks()[0];
+        // 브라우저의 "공유 중지"를 누르면 보내기도 멈춰요
+        track.addEventListener('ended', function () { if (screen === stream) T.stopBroadcast('화면 공유가 끝나서 보내기를 멈췄어요'); });
+        if (rtc) rtc.setTrack(track);
+        return true;
+      });
+    },
+    stopBroadcast: function () { stopScreen(); },
+    lowerQuality: function () { return rtc ? rtc.lowerQuality() : CR.TeacherRTC.QUALITY[0]; },
+    qualityLabel: function () { return rtc ? rtc.qualityLabel() : CR.TeacherRTC.QUALITY[0].label; },
     setMode: function () {
       if (!roomRef) return;
       var st = stateObj();
       // 과제가 이미 열려 있으면 여는 시각은 그대로 둬요
-      var upd = { mode: st.mode, broadcasting: st.broadcasting, easy: st.easy };
+      var upd = { mode: st.mode, broadcasting: st.broadcasting, easy: st.easy, showing: st.showing };
       var p = roomRef.child('state').update(upd);
       roomRef.child('state/task').once('value').then(function (s) {
         var cur = s.val();

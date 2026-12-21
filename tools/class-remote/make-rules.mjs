@@ -52,10 +52,15 @@ const rules = {
           mode: re('/^(free|lock|watch)$/'),
           broadcasting: bool,
           easy: bool,
+          teacherOnline: bool,               // 선생님 화면이 켜져 있는지(꺼지면 onDisconnect로 false)
+          tsid: re('/^[a-z0-9]{1,40}$/'),    // 선생님 화면을 새로 열 때마다 바뀜 → 학생이 WebRTC를 다시 연결
+          showing: str(20),                  // "반 전체에 보여 주기" 중인 학생(예: "5번 별빛")
           task: {
             '.validate': "newData.hasChildren(['id', 'openedAt'])",
             id: re('/^[A-Za-z0-9_-]{1,40}$/'),
             title: str(40),
+            accept: re('/^(any|image|pdf|doc|slide|sheet|hwp)$/'), // 낼 수 있는 파일 종류
+            maxMB: num(1, 20),
             openedAt: num(0),
             $other: no,
           },
@@ -86,6 +91,7 @@ const rules = {
             sharing: bool,
             away: bool,
             locked: bool,
+            rtc: re('/^(connecting|ok|failed)$/'), // 선생님과 직접 연결 상태
             joinedAt: num(0),
             lastSeen: num(0),
             $other: no,
@@ -125,6 +131,8 @@ const rules = {
               uid: str(128, 1),
               at: num(0),
               note: str(200),
+              name: str(120),
+              count: num(1, 99),
               $other: no,
             },
           },

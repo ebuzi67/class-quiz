@@ -11,6 +11,7 @@
   var roomRef = null, seatRef = null;
   var offs = [];
   var closing = false;
+  var rtc = null, lastTsid = '';
 
   function save() { localStorage.setItem(KEY, JSON.stringify({ code: me.code, n: me.number, nick: me.nick, char: me.char })); }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
@@ -21,6 +22,8 @@
   }
   function stop() {
     offs.forEach(function (f) { f(); }); offs = [];
+    if (rtc) { rtc.stop(); rtc = null; }
+    lastTsid = '';
     if (seatRef) seatRef.onDisconnect().cancel().catch(function () {});
     roomRef = null; seatRef = null;
   }
@@ -46,21 +49,33 @@
 
     // 연결될 때마다: 끊기면 online=false가 되도록 예약하고, 지금은 online=true
     listen(F.db.ref('.info/connected'), 'value', function (s) {
+      S.setOnline(s.val() === true);
       if (s.val() !== true || !seatRef) return;
       seatRef.onDisconnect().update({ online: false, sharing: false }).catch(function () {});
       seatRef.update({ online: true, sharing: false, away: !!document.hidden, lastSeen: F.TS }).catch(function () {});
     });
 
+    // 선생님과 직접 연결(WebRTC): 화면 영상·사진·파일이 이 길로 다녀요
+    rtc = new CR.StudentRTC(roomRef, me.number, rtcHooks());
+
     var task = '';
     listen(roomRef.child('state'), 'value', function (s) {
       var v = s.val() || {};
       task = v.task ? v.task.id : '';
+      S.setTeacherOnline(v.teacherOnline !== false);
+      // 선생님 화면을 새로 열었으면(tsid가 바뀜) 다시 연결해요
+      if (rtc && v.teacherOnline !== false && v.tsid && v.tsid !== lastTsid) {
+        lastTsid = v.tsid;
+        rtc.stopped = false;
+        rtc.connect();
+      }
       S.setRemote({
         broadcast: !!v.broadcasting || v.mode === 'watch',
         lock: v.mode === 'lock',
         collect: !!v.task,
         easy: !!v.easy,
-        taskId: task
+        taskId: task,
+        showing: v.showing || ''
       });
       if (task) {
         roomRef.child('submissions/' + task + '/' + me.number).once('value').then(function (x) {
@@ -92,6 +107,16 @@
 
     save();
     event(rejoin ? 'rejoin' : 'join');
+  }
+
+  function rtcHooks() {
+    return {
+      status: function (st) {
+        if (seatRef) seatRef.update({ rtc: st }).catch(function () {});
+        S.setRtc(st);
+      },
+      track: function (stream) { S.setStream(stream); }
+    };
   }
 
   /* ---------- 같은 브라우저 다시 들어오기 ---------- */

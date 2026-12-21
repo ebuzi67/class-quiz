@@ -35,6 +35,15 @@
           "easy": {
             ".validate": "newData.isBoolean()"
           },
+          "teacherOnline": {
+            ".validate": "newData.isBoolean()"
+          },
+          "tsid": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,40}$/)"
+          },
+          "showing": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20"
+          },
           "task": {
             ".validate": "newData.hasChildren(['id', 'openedAt'])",
             "id": {
@@ -42,6 +51,12 @@
             },
             "title": {
               ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "accept": {
+              ".validate": "newData.isString() && newData.val().matches(/^(any|image|pdf|doc|slide|sheet|hwp)$/)"
+            },
+            "maxMB": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20"
             },
             "openedAt": {
               ".validate": "newData.isNumber() && newData.val() >= 0"
@@ -89,6 +104,9 @@
             },
             "locked": {
               ".validate": "newData.isBoolean()"
+            },
+            "rtc": {
+              ".validate": "newData.isString() && newData.val().matches(/^(connecting|ok|failed)$/)"
             },
             "joinedAt": {
               ".validate": "newData.isNumber() && newData.val() >= 0"
@@ -157,6 +175,12 @@
               },
               "note": {
                 ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+              },
+              "name": {
+                ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+              },
+              "count": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
               },
               "$other": {
                 ".validate": false

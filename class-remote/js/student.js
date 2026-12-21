@@ -173,6 +173,20 @@
     show('scrMain');
   }
 
+  // 연결 알림 띠: 인터넷 끊김 > 선생님 화면 꺼짐 > 직접 연결 실패 순서로 하나만 보여 줘요
+  var net_ = { online: true, teacher: true, rtc: 'ok' };
+  function drawBand() {
+    var b = $('netBand'), text = '', info = false;
+    if (!net_.online) text = '인터넷 연결이 끊겼어요. 다시 연결하고 있어요…';
+    else if (!net_.teacher) { text = '선생님 화면이 꺼져 있어요. 선생님이 켜면 다시 이어져요.'; info = true; }
+    else if (net_.rtc === 'failed') text = '선생님 컴퓨터와 직접 연결이 안 돼요. 학교 인터넷에서 막혔을 수 있어요. 다시 연결하고 있어요…';
+    b.hidden = !text || !me.joined || PRACTICE;
+    b.textContent = text;
+    b.classList.toggle('info', info);
+    var sub = $('viewPhSub');
+    if (sub) sub.textContent = PRACTICE ? '(연습 모드에서는 영상이 오지 않아요)' : net_.rtc === 'failed' ? '직접 연결이 안 돼서 화면이 안 보여요' : (net_.rtc === 'ok' ? '' : '연결하고 있어요…');
+  }
+
   function applyMode() {
     document.body.classList.toggle('easy', !!mode.easy);
     var inMain = !$('scrMain').hidden;
@@ -336,6 +350,19 @@
       applyMode();
     },
     setLocked: function (on) { me.locked = !!on; applyMode(); },
+    setStream: function (stream) {
+      var v = $('viewVideo');
+      v.srcObject = stream;
+      v.play().catch(function () {});
+      v.onplaying = function () { $('viewStage').classList.add('playing'); };
+      stream.getVideoTracks().forEach(function (t) {
+        t.onmute = function () { $('viewStage').classList.remove('playing'); };
+        t.onunmute = function () { $('viewStage').classList.add('playing'); };
+      });
+    },
+    setRtc: function (st) { net_.rtc = st; drawBand(); },
+    setTeacherOnline: function (on) { net_.teacher = on; drawBand(); },
+    setOnline: function (on) { net_.online = on; drawBand(); },
     setSubmitted: function (on) { me.submitted = !!on; applyMode(); },
     use: function (backend) {
       net = backend;
@@ -349,5 +376,6 @@
 
   drawCode();
   show('scrCode');
+  drawBand();
   window.CRstudent = { me: me, get mode() { return mode; } }; // 시험용
 })();

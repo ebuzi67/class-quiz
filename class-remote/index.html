@@ -63,6 +63,9 @@
       <button class="btn small me-full" id="btnMeFull">전체화면</button>
     </header>
 
+    <!-- 연결 알림 띠(선생님 화면이 꺼짐·직접 연결 실패·인터넷 끊김) -->
+    <div class="net-band" id="netBand" hidden></div>
+
     <!-- 공유 중 표시 띠 -->
     <div class="share-band" id="shareBand" hidden>
       <span class="rec" aria-hidden="true"></span>
@@ -96,7 +99,8 @@
     <!-- 선생님 화면 보기 -->
     <div class="state view" id="stView" hidden>
       <div class="view-stage" id="viewStage">
-        <div class="view-ph"><span class="long">선생님 화면이 여기에 나와요</span><span class="short">선생님 화면</span><br><small>(영상 연결은 다음 단계에서 해요)</small></div>
+        <video id="viewVideo" autoplay playsinline muted></video>
+        <div class="view-ph" id="viewPh"><span class="long">선생님 화면을 기다려요</span><span class="short">기다려요</span><br><small id="viewPhSub"></small></div>
       </div>
       <button class="btn primary big" id="btnFull">
         <span class="long">전체화면으로 보기</span><span class="short">크게 보기</span>
@@ -146,6 +150,8 @@
 <script src="js/characters.js"></script>
 <script src="js/bus.js"></script>
 <script src="js/fb.js"></script>
+<script src="js/rtc.js"></script>
+<script src="js/student-rtc.js"></script>
 <script src="js/student.js"></script>
 <script src="js/student-practice.js"></script>
 <script src="js/student-firebase.js"></script>

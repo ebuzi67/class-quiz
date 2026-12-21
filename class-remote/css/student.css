@@ -171,3 +171,11 @@ body.easy .chars button .c { width: 5.5rem; height: 5.5rem; }
 }
 
 .me-full { margin-left: auto; background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }
+
+/* 4단계: 선생님 화면 영상, 연결 알림 띠 */
+.view-stage { position: relative; overflow: hidden; }
+.view-stage video { width: 100%; height: 100%; object-fit: contain; display: block; background: #111c2c; position: absolute; inset: 0; }
+.view-stage .view-ph { position: relative; z-index: 1; }
+.view-stage.playing .view-ph { display: none; }
+.net-band { background: #fde8e6; color: #9b2c22; font-weight: 800; text-align: center; padding: 10px 14px; font-size: 1.05rem; }
+.net-band.info { background: #e7f3fd; color: var(--navy); }

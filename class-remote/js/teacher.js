@@ -12,6 +12,7 @@
     size: Math.min(C.classSize, C.maxClassSize),
     mode: { broadcast: false, lock: false, collect: false, easy: false },
     taskId: '',
+    showing: '',    // 반 전체에 보여 주는 학생("5번 별빛"), 없으면 ''
     files: [],
     students: {},   // 번호 → { number, nick, char, device, status(on|off|away), submitted, sharing, locked, fake, ... }
     log: []
@@ -77,6 +78,10 @@
     if (st.submitted) tags.push('<span class="tag submitted">제출</span>');
     if (st.locked) tags.push('<span class="tag locked">잠금</span>');
     if (PRACTICE && !st.fake) tags.push('<span class="tag real">연습 창</span>');
+    if (!PRACTICE && st.status !== 'off') {
+      if (st.rtc === 'failed') tags.push('<span class="tag rtc-fail">연결 실패</span>');
+      else if (st.rtc !== 'ok') tags.push('<span class="tag rtc-wait">연결 중</span>');
+    }
 
     return '<button class="card s-' + st.status + (st.submitted ? ' done' : '') + '" data-num="' + st.number + '"' +
       ' aria-label="' + esc(whoOf(st)) + ' ' + STATE_NAME[st.status] + '">' +
@@ -106,7 +111,9 @@
     $('statusLine').textContent = parts.length ? parts.join(' · ') : '자유 시간이에요. 학생 화면에는 "선생님 신호를 기다려요"가 보여요.';
 
     $('btnBroadcast').classList.toggle('on', m.broadcast);
-    $('btnBroadcast').textContent = m.broadcast ? '화면 보내기 멈춤' : '내 화면 보내기';
+    $('btnBroadcast').textContent = m.broadcast ? (S.showing ? '보여 주기 멈춤' : '화면 보내기 멈춤') : '내 화면 보내기';
+    $('btnQuality').hidden = !(m.broadcast && net && net.lowerQuality);
+    if (net && net.qualityLabel) $('btnQuality').textContent = '화질 한 단계 내리기 (지금: ' + net.qualityLabel() + ')';
     $('btnLock').classList.toggle('on', m.lock);
     $('btnLock').textContent = m.lock ? '집중 모드 끄기' : '집중 모드';
     $('btnCollect').classList.toggle('on', m.collect);
@@ -159,7 +166,35 @@
     render();
   }
 
-  $('btnBroadcast').onclick = function () { toggleMode('broadcast', '내 화면 보내기 시작', '내 화면 보내기 멈춤'); };
+  // 내 화면 보내기: 실제 수업은 화면(창)을 고르면 WebRTC로 학생 기기에 바로 보내요
+  function stopBroadcast(why) {
+    if (!S.mode.broadcast) return;
+    if (net.stopBroadcast) net.stopBroadcast();
+    S.mode.broadcast = false;
+    S.showing = '';
+    addLog('teacher', '', why || '내 화면 보내기 멈춤');
+    net.setMode();
+    render();
+  }
+  $('btnBroadcast').onclick = function () {
+    if (S.mode.broadcast) { stopBroadcast(); return; }
+    Promise.resolve(net.startBroadcast ? net.startBroadcast() : true).then(function (ok) {
+      if (!ok) return;
+      S.mode.broadcast = true;
+      addLog('teacher', '', S.showing ? S.showing + ' 화면을 반 전체에 보여 주기' : '내 화면 보내기 시작');
+      net.setMode();
+      render();
+    }, function (err) {
+      showError('화면을 보내지 못했어요: ' + (err && err.message || err) + ' (창을 고르지 않았으면 다시 눌러 주세요)');
+      setTimeout(function () { showError(''); }, 6000);
+    });
+  };
+  $('btnQuality').onclick = function () {
+    if (!net.lowerQuality) return;
+    var q = net.lowerQuality();
+    addLog('teacher', '', '화질: ' + q.label);
+    render();
+  };
   $('btnLock').onclick = function () { toggleMode('lock', '집중 모드 켬', '집중 모드 끔'); };
   $('btnCollect').onclick = function () { toggleMode('collect', '과제 걷기 시작', '과제 걷기 끝'); };
   $('easyToggle').onchange = function () {
@@ -285,7 +320,7 @@
 
   CR.T = {
     S: S, PRACTICE: PRACTICE, render: render, renderLog: renderLog, addLog: addLog, whoOf: whoOf,
-    setStatus: setStatus, submit: submit, setCode: setCode, sorted: sorted, showError: showError,
+    setStatus: setStatus, submit: submit, stopBroadcast: stopBroadcast, setCode: setCode, sorted: sorted, showError: showError,
     renderSentFiles: renderSentFiles,
     use: function (backend) { net = backend; }
   };
