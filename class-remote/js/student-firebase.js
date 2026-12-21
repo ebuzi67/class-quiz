@@ -127,6 +127,11 @@
     event(rejoin ? 'rejoin' : 'join');
   }
 
+  // 기기가 잠들었다 깨거나 인터넷이 돌아오면 바로 다시 연결해요(끊김 복구)
+  function kick() { if (rtc && !rtc.stopped && rtc.status !== 'ok' && teacherOn) rtc.connect(); }
+  window.addEventListener('online', kick);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(kick, 500); });
+
   function rtcHooks() {
     return {
       status: function (st) {

@@ -180,6 +180,7 @@
     if (!net_.online) text = '인터넷 연결이 끊겼어요. 다시 연결하고 있어요…';
     else if (!net_.teacher) { text = '선생님 화면이 꺼져 있어요. 선생님이 켜면 다시 이어져요.'; info = true; }
     else if (net_.rtc === 'failed') text = '선생님 컴퓨터와 직접 연결이 안 돼요. 학교 인터넷에서 막혔을 수 있어요. 다시 연결하고 있어요…';
+    if (mode.easy && text) text = !net_.online ? '인터넷이 끊겼어요' : !net_.teacher ? '선생님을 기다려요' : '연결하고 있어요…';
     b.hidden = !text || !me.joined || PRACTICE;
     b.textContent = text;
     b.classList.toggle('info', info);
@@ -189,6 +190,7 @@
 
   function applyMode() {
     document.body.classList.toggle('easy', !!mode.easy);
+    drawBand();
     var inMain = !$('scrMain').hidden;
 
     // 잠금(모두 잠금 또는 나만 잠금): 앱 전체를 덮고, 앱 안 버튼은 눌리지 않게(inert)
@@ -222,7 +224,8 @@
     if (!sending) {
       var tk = mode.task, info = '';
       if (mode.collect && tk && !PRACTICE) info = '과제: "' + (tk.title || '과제') + '" · ' + taskType().label + ' · ' + (tk.maxMB || 10) + 'MB까지';
-      $('mainMsg').textContent = mode.collect
+      if (mode.easy && mode.collect) $('mainMsg').textContent = me.submitted ? '잘했어요!' : '과제를 내요';
+      else $('mainMsg').textContent = mode.collect
         ? (me.submitted ? info + (info ? ' — ' : '') + '냈어요. 고칠 게 있으면 다시 내도 돼요.' : (info ? info + ' — ' : '') + '선생님이 과제를 걷고 있어요. "과제 내기"를 눌러요.')
         : '';
     }

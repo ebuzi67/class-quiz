@@ -122,8 +122,26 @@
     fakeTimer = setTimeout(fakeTick, rand(C.fakeTickSec[0], C.fakeTickSec[1]) * 1000);
   }
 
+  // 가짜 학생 수: 기본 6명, 주소에 ?fake=30 처럼 쓰면 그만큼(최대 30명)
+  function fakeList() {
+    var want = Math.min(C.maxClassSize, Math.max(1, Number(new URLSearchParams(location.search).get('fake')) || C.fakeStudents.length));
+    var list = C.fakeStudents.slice(0, want), used = {};
+    list.forEach(function (f) { used[f.number] = true; });
+    var chars = CR.chars.list.map(function (c) { return c.id; });
+    for (var n = 1; list.length < want && n <= C.maxClassSize; n++) {
+      if (used[n]) continue;
+      var k = list.length;
+      list.push({ number: n, nick: C.nickIdeas[k % C.nickIdeas.length] + (k >= C.nickIdeas.length ? Math.floor(k / C.nickIdeas.length) + 1 : ''),
+                  char: chars[k % chars.length], device: k % 3 === 2 ? 'tablet' : 'pc' });
+    }
+    if (want > S.size) S.size = want;
+    return list;
+  }
+
   function addFakes() {
-    C.fakeStudents.forEach(function (f, i) {
+    var list = fakeList();
+    var gap = list.length > 10 ? 120 : 500;
+    list.forEach(function (f, i) {
       setTimeout(function () {
         if (S.students[f.number]) return;
         var st = { number: f.number, nick: f.nick, char: f.char, device: f.device, fake: true,
@@ -131,7 +149,7 @@
         S.students[f.number] = st;
         addLog('on', whoOf(st), '들어옴' + (st.device === 'tablet' ? ' (태블릿)' : ''));
         T.render();
-      }, 400 + i * 500);
+      }, 400 + i * gap);
     });
   }
 
@@ -145,6 +163,8 @@
     addFakes();
     fakeTimer = setTimeout(fakeTick, 4000);
     addLog('teacher', '', '연습 수업 시작 · 수업 코드 ' + S.code);
+    var rb = document.getElementById('ribbon');
+    if (bus.ok) rb.innerHTML = '연습 모드 · 가짜 학생 ' + fakeList().length + '명이 움직여요. 같은 브라우저에서 <b>학생 화면(index.html?practice=1)</b>을 열면 함께 연습할 수 있어요. (가짜 학생 수: 주소 끝 ?fake=30)';
   }
 
   T.use({

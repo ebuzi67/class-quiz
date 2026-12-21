@@ -101,6 +101,7 @@
     var on = list.filter(function (s) { return s.status !== 'off'; }).length;
     $('countOn').textContent = on;
     $('countAll').textContent = S.size;
+    if (Number($('sizePick').value) !== S.size) $('sizePick').value = String(S.size);
 
     var m = S.mode, parts = [];
     if (m.broadcast) parts.push('내 화면 보내는 중');
@@ -110,6 +111,10 @@
       parts.push('과제 "' + (S.task && S.task.title || '과제') + '" 걷는 중 (제출 ' + done + '/' + list.length + ')');
     }
     if (m.easy) parts.push('쉬운 화면');
+    if (!PRACTICE) {
+      var bad = list.filter(function (s) { return s.status !== 'off' && s.rtc === 'failed'; }).length;
+      if (bad) parts.push('직접 연결 실패 ' + bad + '명 — 학교 인터넷(방화벽)이 기기끼리 직접 연결을 막았을 수 있어요. 화면·파일·과제가 그 학생에게 안 가요(README "연결이 안 될 때")');
+    }
     $('statusLine').textContent = parts.length ? parts.join(' · ') : '자유 시간이에요. 학생 화면에는 "선생님 신호를 기다려요"가 보여요.';
 
     $('btnBroadcast').classList.toggle('on', m.broadcast);
@@ -388,6 +393,24 @@
       if (id === 'bigModal') closeBig(); else this.hidden = true;
     });
   });
+
+  // 우리 반 인원(1~30명): 학생 번호판에 나오는 번호 수예요
+  (function () {
+    var html = '';
+    for (var i = 1; i <= C.maxClassSize; i++) html += '<option value="' + i + '">' + i + '</option>';
+    $('sizePick').innerHTML = html;
+    var saved = Number(localStorage.getItem('class-remote.size'));
+    if (saved >= 1 && saved <= C.maxClassSize) S.size = saved;
+    var q = Number(params.get('size'));
+    if (q >= 1 && q <= C.maxClassSize) S.size = q;
+    $('sizePick').value = String(S.size);
+  })();
+  $('sizePick').onchange = function () {
+    S.size = Number(this.value);
+    localStorage.setItem('class-remote.size', String(S.size));
+    if (net.setSize) net.setSize(S.size);
+    render();
+  };
 
   $('clearLog').onclick = function () { S.log = []; renderLog(); };
 

@@ -199,3 +199,5 @@ body { display: flex; flex-direction: column; min-height: 100vh; }
 .chips button.sel { background: var(--sky); color: #fff; box-shadow: none; }
 .save-where { font-weight: 400; background: var(--paper); border-radius: 12px; padding: 10px 12px; line-height: 1.6; }
 .save-where .btn { margin-left: 6px; }
+.size-pick { font-weight: 700; color: var(--navy); }
+.size-pick select { min-height: 44px; font: inherit; border-radius: 10px; border: 2px solid var(--line); padding: 0 8px; }

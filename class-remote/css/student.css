@@ -181,3 +181,21 @@ body.easy .chars button .c { width: 5.5rem; height: 5.5rem; }
 .net-band.info { background: #e7f3fd; color: var(--navy); }
 .view-who { font-weight: 800; color: var(--navy); background: #fff5d6; border-radius: 999px; padding: 6px 16px; }
 .band-stop { margin-left: 10px; min-height: 38px; }
+
+/* 8단계: 쉬운 화면(1~2학년) 마무리 — 큰 그림 버튼, 짧은 글자, 큰 번호판 */
+body.easy .me { padding: 14px 20px; }
+body.easy .me-text { font-size: 1.5rem; }
+body.easy .me-char { width: 3.6rem; height: 3.6rem; }
+body.easy .numbers button { min-height: 4.6rem; font-size: 2rem; }
+body.easy .keypad button { min-height: 5rem; font-size: 2.4rem; }
+body.easy .nick-ideas button { min-height: 56px; font-size: 1.3rem; padding: 8px 18px; }
+body.easy #nick { min-height: 64px; font-size: 1.7rem; }
+body.easy .msg, body.easy #mainMsg { font-size: 1.4rem; font-weight: 800; color: var(--navy); }
+body.easy .share-band { font-size: 1.5rem; padding: 14px; }
+body.easy .net-band { font-size: 1.4rem; }
+body.easy .lock-char { width: min(20rem, 55vw); height: min(20rem, 55vw); }
+body.easy .file-list li { font-size: 1.3rem; padding: 16px; }
+body.easy .file-list .btn { min-height: 56px; font-size: 1.2rem; }
+body.easy .btn.big { min-height: 72px; font-size: 1.5rem; }
+body.easy .view-who { font-size: 1.3rem; }
+body.easy .tool .badge { min-width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }

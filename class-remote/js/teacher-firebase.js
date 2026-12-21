@@ -357,6 +357,7 @@
       if (rtc) rtc.setTrack(relay.stream.getVideoTracks()[0]);
       return Promise.resolve(true);
     },
+    setSize: function (n) { if (roomRef) roomRef.child('meta/size').set(n).catch(fail); },
     lowerQuality: function () { return rtc ? rtc.lowerQuality() : CR.TeacherRTC.QUALITY[0]; },
     qualityLabel: function () { return rtc ? rtc.qualityLabel() : CR.TeacherRTC.QUALITY[0].label; },
     setMode: function () {

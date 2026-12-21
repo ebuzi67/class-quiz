@@ -32,7 +32,7 @@ window.CR = window.CR || {};
       self.done[key] = true;
       var m = inbox[key];
       self.roomRef.child('signal/' + n + '/toTeacher/' + key).remove().catch(function () {});
-      if (m && m.type === 'offer') {
+      if (m && m.type === 'offer' && !TeacherRTC.blocked) {
         var d; try { d = JSON.parse(m.data); } catch (e) { return; }
         self.answer(Number(n), d).catch(function (err) { console.warn('answer 실패', err); self.setStatus(Number(n), 'failed'); });
       }
@@ -149,5 +149,7 @@ window.CR = window.CR || {};
     Object.keys(this.peers).forEach(function (n) { self.close(n); });
   };
 
+  // 시험용: 주소에 ?nortc=1 이면 연결 신청에 답하지 않아요(학교 망이 막힌 상황 흉내)
+  TeacherRTC.blocked = new URLSearchParams(location.search).get('nortc') === '1';
   CR.TeacherRTC = TeacherRTC;
 })();
