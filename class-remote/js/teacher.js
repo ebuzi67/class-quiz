@@ -1,25 +1,25 @@
-/* 선생님 화면 (1단계: 연습 모드)
-   - 가짜 학생 6명이 접속·끊김·다른 탭·제출 상태를 스스로 바꿔요.
-   - 같은 브라우저에서 연 학생 화면(index.html)도 진짜처럼 들어와요(BroadcastChannel). */
+/* 선생님 화면 — 화면 그리기와 버튼 (주고받기는 따로)
+   - 연습 모드(?practice=1): js/teacher-practice.js — 가짜 학생 6명 + 같은 브라우저 창(BroadcastChannel)
+   - 실제 수업(기본): js/teacher-firebase.js — Firebase(class-remote 프로젝트) */
 (function () {
   var C = CR.config, U = CR.util, esc = U.esc;
   var $ = function (id) { return document.getElementById(id); };
-  var bus = CR.makeBus('teacher');
+  var params = new URLSearchParams(location.search);
+  var PRACTICE = params.get('practice') === '1';
 
   var S = {
     code: '',
     size: Math.min(C.classSize, C.maxClassSize),
     mode: { broadcast: false, lock: false, collect: false, easy: false },
+    taskId: '',
     files: [],
-    students: {},   // 번호 → 학생
+    students: {},   // 번호 → { number, nick, char, device, status(on|off|away), submitted, sharing, locked, fake, ... }
     log: []
   };
 
-  function newCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
-
   /* ---------- 알림 기록 ---------- */
-  function addLog(kind, who, text) {
-    S.log.unshift({ kind: kind, who: who, time: U.hhmm(), text: text });
+  function addLog(kind, who, text, at) {
+    S.log.unshift({ kind: kind, who: who, time: U.hhmm(at ? new Date(at) : new Date()), text: text });
     if (S.log.length > 200) S.log.length = 200;
     renderLog();
   }
@@ -34,30 +34,32 @@
     }).join('');
   }
 
-  /* ---------- 학생 상태 바꾸기 ---------- */
-  function setStatus(st, status) {
+  /* ---------- 학생 상태 바꾸기 ----------
+     quiet: 알림 기록을 남기지 않아요(실제 수업은 학생이 남긴 알림(events)으로 기록해요) */
+  function setStatus(st, status, quiet) {
     if (st.status === status) return;
     var prev = st.status;
     if (prev === 'away' && st.awaySince) {
       var sec = (Date.now() - st.awaySince) / 1000;
-      if (sec >= C.awayLogMinSec) addLog('away', whoOf(st), '다른 탭 ' + U.dur(sec));
+      if (!quiet && sec >= C.awayLogMinSec) addLog('away', whoOf(st), '다른 탭 ' + U.dur(sec));
       st.awaySince = 0;
     }
     if (status === 'away') st.awaySince = Date.now();
-    if (status === 'off') { addLog('off', whoOf(st), '연결 끊김'); st.sharing = false; }
-    if (status === 'on' && prev === 'off') addLog('on', whoOf(st), '다시 들어옴');
+    if (status === 'off') { if (!quiet) addLog('off', whoOf(st), '연결 끊김'); st.sharing = false; }
+    if (status === 'on' && prev === 'off' && !quiet) addLog('on', whoOf(st), '다시 들어옴');
     st.status = status;
     render();
   }
 
-  function submit(st) {
+  function submit(st, quiet) {
     if (st.submitted) return;
     st.submitted = true;
-    addLog('done', whoOf(st), '과제 제출');
+    if (!quiet) addLog('done', whoOf(st), '과제 제출');
     render();
   }
 
   /* ---------- 화면 그리기 ---------- */
+  var STATE_NAME = { on: '접속 중', off: '끊김', away: '다른 탭' };
   function sorted() {
     return Object.keys(S.students).map(function (k) { return S.students[k]; })
       .sort(function (a, b) { return a.number - b.number; });
@@ -65,19 +67,19 @@
 
   function cardHTML(st) {
     var thumb, tags = [];
-    var stateName = { on: '접속 중', off: '끊김', away: '다른 탭' }[st.status];
     if (st.status === 'off') thumb = '<div class="thumb">연결 끊김</div>';
-    else if (st.status === 'away') thumb = '<div class="thumb">다른 탭 ' + U.dur((Date.now() - st.awaySince) / 1000) + '</div>';
+    else if (st.status === 'away') thumb = '<div class="thumb">다른 탭 ' + U.dur((Date.now() - (st.awaySince || Date.now())) / 1000) + '</div>';
     else if (st.sharing) thumb = '<div class="thumb sharing">화면 공유 중</div>';
     else thumb = '<div class="thumb">썸네일 자리</div>';
 
-    tags.push('<span class="tag state-' + st.status + '">' + stateName + '</span>');
+    tags.push('<span class="tag state-' + st.status + '">' + STATE_NAME[st.status] + '</span>');
     if (st.device === 'tablet') tags.push('<span class="tag tablet">태블릿</span>');
     if (st.submitted) tags.push('<span class="tag submitted">제출</span>');
-    if (!st.fake) tags.push('<span class="tag real">연습 창</span>');
+    if (st.locked) tags.push('<span class="tag locked">잠금</span>');
+    if (PRACTICE && !st.fake) tags.push('<span class="tag real">연습 창</span>');
 
     return '<button class="card s-' + st.status + (st.submitted ? ' done' : '') + '" data-num="' + st.number + '"' +
-      ' aria-label="' + esc(whoOf(st)) + ' ' + stateName + '">' +
+      ' aria-label="' + esc(whoOf(st)) + ' ' + STATE_NAME[st.status] + '">' +
       thumb +
       '<div class="card-who"><div class="card-char">' + CR.chars.svg(st.char) + '</div>' +
       '<div class="card-text"><div class="card-num">' + st.number + '번</div>' +
@@ -88,7 +90,7 @@
   function render() {
     var list = sorted();
     $('grid').innerHTML = list.length ? list.map(cardHTML).join('') :
-      '<p class="hint">아직 들어온 학생이 없어요. 학생에게 수업 코드 <b>' + S.code + '</b>를 알려 주세요.</p>';
+      '<p class="hint">아직 들어온 학생이 없어요. 학생에게 수업 코드 <b>' + esc(S.code || '…') + '</b>를 알려 주거나 QR을 보여 주세요.</p>';
     var on = list.filter(function (s) { return s.status !== 'off'; }).length;
     $('countOn').textContent = on;
     $('countAll').textContent = S.size;
@@ -114,20 +116,46 @@
     if (bigNum && !$('bigModal').hidden) fillBig();
   }
 
-  /* ---------- 학생 화면에 상태 알리기 ---------- */
-  function takenNumbers() { return Object.keys(S.students).map(Number); }
-  function sendState() {
-    bus.send({ t: 'state', code: S.code, size: S.size, mode: S.mode, files: S.files });
+  /* ---------- 수업 코드와 QR ---------- */
+  function studentURL(code) {
+    var u = new URL('index.html', location.href);
+    if (code) u.searchParams.set('code', code);
+    if (PRACTICE) u.searchParams.set('practice', '1');
+    if (params.get('emu') === '1') u.searchParams.set('emu', '1');
+    return u.href;
   }
+  function qrSVG(text) {
+    if (!window.qrcode) return '';
+    var q = qrcode(0, 'M');
+    q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  }
+  function setCode(code) {
+    S.code = code;
+    $('code').textContent = code || '----';
+    var svg = code ? qrSVG(studentURL(code)) : '';
+    $('qr').innerHTML = svg || '<span>QR<br><small>자리</small></span>';
+    $('qr').classList.toggle('has-qr', !!svg);
+    $('qrBig').innerHTML = svg;
+    $('qrCode').textContent = code;
+    $('qrLink').textContent = studentURL(code);
+    if ($('previewFrame').src !== 'about:blank') $('previewFrame').src = studentURL(code);
+    render();
+  }
+  $('qr').onclick = function () { if (S.code) $('qrModal').hidden = false; };
+  $('qrClose').onclick = function () { $('qrModal').hidden = true; };
 
   /* ---------- 버튼 ---------- */
+  var net = null; // 연습 또는 Firebase
+
   function toggleMode(key, onText, offText) {
     S.mode[key] = !S.mode[key];
     addLog('teacher', '', S.mode[key] ? onText : offText);
-    if (key === 'collect' && S.mode.collect) {
+    if (key === 'collect') {
       sorted().forEach(function (s) { s.submitted = false; });
+      S.taskId = S.mode.collect ? 'task-' + Date.now().toString(36) : '';
     }
-    sendState();
+    net.setMode();
     render();
   }
 
@@ -137,38 +165,46 @@
   $('easyToggle').onchange = function () {
     S.mode.easy = this.checked;
     addLog('teacher', '', S.mode.easy ? '쉬운 화면 켬' : '쉬운 화면 끔');
-    sendState(); render();
+    net.setMode(); render();
   };
 
-  // 파일 보내기 (연습: 이름만)
-  function sendFile(name, size) {
-    S.files.push({ name: name, size: size || 0, time: U.hhmm() });
-    addLog('teacher', '', '파일 보냄: ' + name);
+  // 파일 보내기: 지금은 파일 이름(과 https 링크)만 보내요. 실제 파일은 다음 단계에서 WebRTC로 바로 보내요.
+  function sendFile(f) {
+    f.time = U.hhmm();
+    S.files.push(f);
+    addLog('teacher', '', (f.url ? '링크 보냄: ' : '파일 보냄: ') + f.name);
     renderSentFiles();
-    sendState();
+    net.sendFile(f);
   }
   function renderSentFiles() {
     $('sentFiles').innerHTML = S.files.map(function (f) {
-      return '<li>' + esc(f.name) + ' <small>(' + f.time + ')</small></li>';
+      return '<li>' + esc(f.name) + (f.url ? ' <small>(링크)</small>' : '') + ' <small>' + esc(f.time || '') + '</small></li>';
     }).join('');
   }
-  $('btnFile').onclick = function () { renderSentFiles(); $('fileModal').hidden = false; };
+  $('btnFile').onclick = function () { renderSentFiles(); $('fileMsg').textContent = ''; $('fileModal').hidden = false; };
   $('fileClose').onclick = function () { $('fileModal').hidden = true; };
   $('fileInput').onchange = function () {
     var f = this.files && this.files[0];
-    if (f) sendFile(f.name, f.size);
+    if (f) sendFile({ name: Array.from(f.name).slice(0, 80).join(''), size: f.size });
     this.value = '';
   };
-  $('fileSample').onclick = function () { sendFile('연습용 학습지 ' + (S.files.length + 1) + '.pdf', 0); };
+  $('fileSample').onclick = function () { sendFile({ name: '연습용 학습지 ' + (S.files.length + 1) + '.pdf', size: 0 }); };
+  $('linkSend').onclick = function () {
+    var url = $('linkUrl').value.trim(), name = $('linkName').value.trim() || url;
+    if (!/^https:\/\/\S+$/.test(url)) { $('fileMsg').textContent = '링크는 https:// 로 시작해야 해요.'; return; }
+    sendFile({ name: Array.from(name).slice(0, 80).join(''), url: url.slice(0, 500) });
+    $('linkUrl').value = ''; $('linkName').value = ''; $('fileMsg').textContent = '';
+  };
 
   // 수업 끝내기
   $('btnEnd').onclick = function () { $('endModal').hidden = false; };
   $('endNo').onclick = function () { $('endModal').hidden = true; };
   $('endYes').onclick = function () {
     $('endModal').hidden = true;
-    bus.send({ t: 'end' });
-    startClass();
-    addLog('teacher', '', '수업을 끝내고 새 수업 코드 ' + S.code + '를 만들었어요');
+    var old = S.code;
+    Promise.resolve(net.endClass()).then(function () {
+      addLog('teacher', '', '수업 ' + old + '을 끝냈어요');
+    });
   };
 
   // 크게 보기
@@ -177,12 +213,13 @@
     var st = S.students[bigNum];
     if (!st) { $('bigModal').hidden = true; return; }
     $('bigTitle').textContent = whoOf(st) + ' 크게 보기';
-    var stateName = { on: '접속 중', off: '끊김', away: '다른 탭' }[st.status];
     $('bigInfo').innerHTML =
-      '<span class="tag state-' + st.status + '">' + stateName + '</span>' +
+      '<span class="tag state-' + st.status + '">' + STATE_NAME[st.status] + '</span>' +
       (st.device === 'tablet' ? '<span class="tag tablet">태블릿 · 화면 보여 주기 없음</span>' : '') +
       (st.sharing ? '<span class="tag state-on">화면 공유 중</span>' : '<span class="tag">공유 안 함</span>') +
-      (st.submitted ? '<span class="tag submitted">과제 제출 완료</span>' : '');
+      (st.submitted ? '<span class="tag submitted">과제 제출 완료</span>' : '') +
+      (st.locked ? '<span class="tag locked">이 학생만 잠금</span>' : '');
+    $('bigLock').textContent = st.locked ? '이 학생 잠금 풀기' : '이 학생만 잠그기';
   }
   $('grid').onclick = function (e) {
     var card = e.target.closest('.card');
@@ -192,167 +229,67 @@
     $('bigModal').hidden = false;
   };
   $('bigClose').onclick = function () { $('bigModal').hidden = true; bigNum = 0; };
+  $('bigLock').onclick = function () {
+    var st = S.students[bigNum];
+    if (!st) return;
+    st.locked = !st.locked;
+    addLog('teacher', whoOf(st), st.locked ? '한 명 잠금' : '한 명 잠금 풀기');
+    net.lockOne(st.number, st.locked);
+    render();
+  };
+  $('bigKick').onclick = function () {
+    var st = S.students[bigNum];
+    if (!st) return;
+    addLog('teacher', whoOf(st), '자리 비우기');
+    net.kick(st.number);
+    delete S.students[st.number];
+    $('bigModal').hidden = true; bigNum = 0;
+    render();
+  };
 
   // 창 바깥을 누르면 닫기
-  ['bigModal', 'fileModal', 'endModal'].forEach(function (id) {
+  ['bigModal', 'fileModal', 'endModal', 'qrModal'].forEach(function (id) {
     $(id).addEventListener('click', function (e) { if (e.target === this) { this.hidden = true; } });
   });
 
   $('clearLog').onclick = function () { S.log = []; renderLog(); };
 
-  // 연습 학생 화면
-  var studentURL = 'index.html?practice=1';
-  $('openStudent').onclick = function () { window.open(studentURL, '_blank'); };
+  // 학생 화면 미리보기(같은 브라우저)
+  $('openStudent').onclick = function () { window.open(studentURL(S.code), '_blank'); };
   $('togglePreview').onclick = function () {
     var wrap = $('previewWrap'), show = wrap.hidden;
     wrap.hidden = !show;
     document.querySelector('.layout').classList.toggle('with-preview', show);
-    if (show && $('previewFrame').src === 'about:blank') $('previewFrame').src = studentURL + '&code=' + S.code;
+    if (show) $('previewFrame').src = studentURL(S.code);
+    else $('previewFrame').src = 'about:blank';
     this.textContent = show ? '학생 화면 닫기' : '학생 화면 옆에 보기';
   };
 
-  /* ---------- 연습 창(진짜 학생 화면)에서 오는 말 ---------- */
-  function byId(id) {
-    var list = sorted();
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
-    return null;
-  }
+  // 연습 ↔ 실제 수업 바꾸기
+  var other = new URL(location.href);
+  if (PRACTICE) other.searchParams.delete('practice'); else other.searchParams.set('practice', '1');
+  $('switchMode').href = other.href;
+  $('switchMode').textContent = PRACTICE ? '실제 수업으로' : '연습 모드로';
 
-  bus.on(function (m) {
-    var st;
-    switch (m.t) {
-      case 'hello':
-        bus.send({ t: 'welcome', to: m.id, ok: m.code === S.code, taken: takenNumbers(), size: S.size });
-        break;
-      case 'join':
-        var n = Number(m.number), cur = S.students[n];
-        if (!(n >= 1 && n <= S.size) || (cur && cur.id !== m.id)) {
-          bus.send({ t: 'joined', to: m.id, ok: false, taken: takenNumbers() });
-          break;
-        }
-        var old = byId(m.id);
-        if (old && old.number !== n) delete S.students[old.number];
-        var nick = String(m.nick || '').trim();
-        nick = Array.from(nick).slice(0, C.nickMax).join('') || '학생';
-        st = cur || { number: n, fake: false, id: m.id, submitted: false, sharing: false, status: 'off' };
-        st.nick = nick; st.char = CR.chars.byId[m.char] ? m.char : 'cat';
-        st.device = m.device === 'tablet' ? 'tablet' : 'pc';
-        st.lastSeen = Date.now();
-        S.students[n] = st;
-        bus.send({ t: 'joined', to: m.id, ok: true, number: n });
-        if (!cur) {
-          st.status = m.away ? 'away' : 'on';
-          st.awaySince = m.away ? Date.now() : 0;
-          addLog('on', whoOf(st), '들어옴' + (st.device === 'tablet' ? ' (태블릿)' : ''));
-        } else {
-          setStatus(st, m.away ? 'away' : 'on');
-        }
-        sendState();
-        render();
-        break;
-      case 'ping':
-        st = byId(m.id);
-        if (!st) { bus.send({ t: 'rejoin', to: m.id }); break; }
-        st.lastSeen = Date.now();
-        if (st.status === 'off') setStatus(st, m.away ? 'away' : 'on');
-        break;
-      case 'away':
-        st = byId(m.id);
-        if (st) { st.lastSeen = Date.now(); setStatus(st, m.on ? 'away' : 'on'); }
-        break;
-      case 'share':
-        st = byId(m.id);
-        if (st && st.device !== 'tablet') {
-          st.sharing = !!m.on;
-          addLog('on', whoOf(st), m.on ? '내 화면 보여 주기 시작' : '내 화면 보여 주기 멈춤');
-          render();
-        }
-        break;
-      case 'submit':
-        st = byId(m.id);
-        if (st && S.mode.collect) submit(st);
-        break;
-      case 'bye':
-        st = byId(m.id);
-        if (st) setStatus(st, 'off');
-        break;
-      case 'need-state':
-        sendState();
-        break;
-    }
-  });
-
-  // 소식이 끊긴 연습 창은 '끊김'으로
+  // 다른 탭 시간이 카드에 계속 늘어나 보이게
   setInterval(function () {
-    var now = Date.now();
-    sorted().forEach(function (st) {
-      if (!st.fake && st.status !== 'off' && now - st.lastSeen > C.lostAfterSec * 1000) setStatus(st, 'off');
-    });
-    // 다른 탭 시간이 카드에 계속 늘어나 보이게
     if (sorted().some(function (s) { return s.status === 'away'; })) render();
   }, 1000);
 
-  /* ---------- 가짜 학생 6명 ---------- */
-  var fakeTimer = 0;
-  function rand(a, b) { return a + Math.random() * (b - a); }
-
-  function fakeTick() {
-    var fakes = sorted().filter(function (s) { return s.fake; });
-    if (fakes.length) {
-      var st = fakes[Math.floor(Math.random() * fakes.length)];
-      var r = Math.random();
-      if (st.status === 'off') {
-        if (r < 0.7) setStatus(st, 'on');
-      } else if (st.status === 'away') {
-        if (r < 0.65) setStatus(st, 'on');
-      } else if (S.mode.collect && !st.submitted && r < 0.45) {
-        submit(st);
-      } else if (r < (S.mode.lock ? 0.12 : 0.35)) {
-        setStatus(st, 'away');
-      } else if (r < 0.45) {
-        setStatus(st, 'off');
-      } else if (st.device === 'pc' && r < 0.6) {
-        st.sharing = !st.sharing;
-        render();
-      }
-    }
-    fakeTimer = setTimeout(fakeTick, rand(C.fakeTickSec[0], C.fakeTickSec[1]) * 1000);
+  function showError(text) {
+    $('netError').hidden = !text;
+    $('netError').textContent = text || '';
   }
 
-  function addFakes() {
-    C.fakeStudents.forEach(function (f, i) {
-      setTimeout(function () {
-        if (S.students[f.number]) return;
-        var st = { number: f.number, nick: f.nick, char: f.char, device: f.device, fake: true,
-                   status: 'off', submitted: false, sharing: false, awaySince: 0 };
-        S.students[f.number] = st;
-        st.status = 'on';
-        addLog('on', whoOf(st), '들어옴' + (st.device === 'tablet' ? ' (태블릿)' : ''));
-        render();
-      }, 400 + i * 500);
-    });
-  }
+  CR.T = {
+    S: S, PRACTICE: PRACTICE, render: render, renderLog: renderLog, addLog: addLog, whoOf: whoOf,
+    setStatus: setStatus, submit: submit, setCode: setCode, sorted: sorted, showError: showError,
+    renderSentFiles: renderSentFiles,
+    use: function (backend) { net = backend; }
+  };
 
-  function startClass() {
-    clearTimeout(fakeTimer);
-    S.code = newCode();
-    S.mode = { broadcast: false, lock: false, collect: false, easy: S.mode.easy };
-    S.files = [];
-    S.students = {};
-    $('code').textContent = S.code;
-    render();
-    sendState();
-    addFakes();
-    fakeTimer = setTimeout(fakeTick, 4000);
-    // 옆에 띄운 연습 학생 화면도 새 코드로
-    if ($('previewFrame').src !== 'about:blank') $('previewFrame').src = studentURL + '&code=' + S.code;
-  }
-
-  if (!bus.ok) $('ribbon').textContent = '연습 모드 · 이 브라우저는 창끼리 주고받기(BroadcastChannel)를 지원하지 않아 가짜 학생만 움직여요.';
+  $('ribbon').hidden = !PRACTICE;
   renderLog();
-  startClass();
-  addLog('teacher', '', '수업 시작 · 수업 코드 ' + S.code);
-
-  // 시험용
-  window.CRteacher = S;
+  render();
+  window.CRteacher = S; // 시험용
 })();
