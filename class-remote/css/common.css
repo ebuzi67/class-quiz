@@ -1,0 +1,97 @@
+/* 우리반 수업 리모컨 — 공통 색과 모양
+   기본 색 4가지: 남색(글자·바) · 하늘(주요 버튼) · 노랑(강조) · 연한 바탕 */
+:root {
+  --navy: #23395b;
+  --sky: #3f9ee8;
+  --yellow: #ffc94d;
+  --paper: #f3f6fb;
+
+  /* 학생 상태 색 (카드) */
+  --on: #2fb67c;      /* 접속 중 */
+  --off: #a3adb8;     /* 끊김 */
+  --away: #f08a24;    /* 다른 탭으로 나감 */
+  --done: #2f6fde;    /* 과제 제출 완료(테두리) */
+
+  --ink: #1d2b3f;
+  --muted: #6b7a8c;
+  --line: #dde4ee;
+  --white: #ffffff;
+  --danger: #e2574c;
+  --radius: 16px;
+  --shadow: 0 4px 14px rgba(35, 57, 91, .10);
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "WenQuanYi Zen Hei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+input { -webkit-user-select: text; user-select: text; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+
+.btn {
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--line);
+  transition: transform .08s, background .15s, box-shadow .15s;
+}
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn.primary { background: var(--sky); color: #fff; box-shadow: none; }
+.btn.accent { background: var(--yellow); color: var(--navy); box-shadow: none; }
+.btn.danger { background: var(--danger); color: #fff; box-shadow: none; }
+.btn.on { background: var(--navy); color: #fff; box-shadow: none; }
+.btn:disabled { opacity: .45; }
+
+.char-svg { width: 100%; height: 100%; display: block; }
+
+/* 창(모달) */
+.modal {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(20, 32, 52, .55);
+  padding: 20px;
+}
+.modal-box {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 22px;
+  width: min(720px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+}
+.modal-box h2 { margin: 0 0 12px; color: var(--navy); font-size: 1.3rem; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  background: var(--paper);
+  color: var(--navy);
+}
+.practice-ribbon {
+  background: var(--yellow);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: .85rem;
+  text-align: center;
+  padding: 4px 8px;
+}
