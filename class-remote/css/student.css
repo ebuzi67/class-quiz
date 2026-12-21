@@ -199,3 +199,7 @@ body.easy .file-list .btn { min-height: 56px; font-size: 1.2rem; }
 body.easy .btn.big { min-height: 72px; font-size: 1.5rem; }
 body.easy .view-who { font-size: 1.3rem; }
 body.easy .tool .badge { min-width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+
+/* 코드 화면 아래 작은 선생님 화면 링크(설치한 앱에서도 선생님이 들어갈 수 있게) */
+.teacher-link { display: block; margin-top: 14px; text-align: center; font-size: 14px; color: #6b7a8c; text-decoration: underline; }
+body.easy .teacher-link { display: none; }

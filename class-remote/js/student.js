@@ -8,6 +8,12 @@
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var PRACTICE = params.get('practice') === '1';
+  (function () { // 선생님 화면 링크에 연습·에뮬레이터 표시를 그대로 붙여요
+    var q = [];
+    if (PRACTICE) q.push('practice=1');
+    if (params.get('emu') === '1') q.push('emu=1');
+    var a = $('teacherLink'); if (a && q.length) a.href = 'teacher.html?' + q.join('&');
+  })();
 
   var me = {
     code: '', number: 0, nick: '', char: '', device: U.deviceType(),
