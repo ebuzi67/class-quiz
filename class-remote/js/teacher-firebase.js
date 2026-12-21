@@ -301,14 +301,14 @@
     var c = document.createElement('canvas');
     c.width = 1280; c.height = 720;
     var g = c.getContext('2d');
-    g.fillStyle = '#111c2c'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#1e252c'; g.fillRect(0, 0, c.width, c.height);
     var stream = c.captureStream(5);
     return {
       stream: stream,
       draw: function (blob) {
         createImageBitmap(blob).then(function (bmp) {
           var s = Math.min(c.width / bmp.width, c.height / bmp.height), w = bmp.width * s, h = bmp.height * s;
-          g.fillStyle = '#111c2c'; g.fillRect(0, 0, c.width, c.height);
+          g.fillStyle = '#1e252c'; g.fillRect(0, 0, c.width, c.height);
           g.drawImage(bmp, (c.width - w) / 2, (c.height - h) / 2, w, h);
           bmp.close && bmp.close();
         }).catch(function () {});

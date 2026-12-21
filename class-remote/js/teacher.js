@@ -76,7 +76,7 @@
     else if (st.sharing) thumb = '<div class="thumb sharing">화면 공유 중' + awayBadge + '</div>';
     else if (st.status === 'away') thumb = '<div class="thumb">' + awayText + '</div>';
     else if (st.wasSharing) thumb = '<div class="thumb share-off">공유 꺼짐</div>';
-    else thumb = '<div class="thumb">' + (st.device === 'tablet' ? '태블릿 (화면 공유 없음)' : '공유 안 함') + '</div>';
+    else thumb = '<div class="thumb">' + (st.device === 'tablet' ? '화면 공유 없음' : '공유 안 함') + '</div>';
 
     tags.push('<span class="tag state-' + st.status + '">' + STATE_NAME[st.status] + '</span>');
     if (st.device === 'tablet') tags.push('<span class="tag tablet">태블릿</span>');
@@ -101,7 +101,7 @@
   function render() {
     var list = sorted();
     $('grid').innerHTML = list.length ? list.map(cardHTML).join('') :
-      '<p class="hint">아직 들어온 학생이 없어요. 학생에게 수업 코드 <b>' + esc(S.code || '…') + '</b>를 알려 주거나 QR을 보여 주세요.</p>';
+      '<p class="hint">아직 들어온 학생이 없어요.<br>수업 코드 <b>' + esc(S.code || '…') + '</b><br><small>학생에게 이 숫자를 알려 주거나, 위쪽 QR을 눌러 크게 보여 주세요.</small></p>';
     var on = list.filter(function (s) { return s.status !== 'off'; }).length;
     $('countOn').textContent = on;
     $('countAll').textContent = S.size;
@@ -122,13 +122,13 @@
     $('statusLine').textContent = parts.length ? parts.join(' · ') : '자유 시간이에요. 학생 화면에는 "선생님 신호를 기다려요"가 보여요.';
 
     $('btnBroadcast').classList.toggle('on', m.broadcast);
-    $('btnBroadcast').textContent = m.broadcast ? (S.showing ? '보여 주기 멈춤' : '화면 보내기 멈춤') : '내 화면 보내기';
+    $('btnBroadcast').querySelector('.lbl').textContent = m.broadcast ? (S.showing ? '보여 주기 멈춤' : '화면 보내기 멈춤') : '내 화면 보내기';
     $('btnQuality').hidden = !(m.broadcast && net && net.lowerQuality);
     if (net && net.qualityLabel) $('btnQuality').textContent = '화질 한 단계 내리기 (지금: ' + net.qualityLabel() + ')';
     $('btnLock').classList.toggle('on', m.lock);
-    $('btnLock').textContent = m.lock ? '집중 모드 끄기' : '집중 모드';
+    $('btnLock').querySelector('.lbl').textContent = m.lock ? '집중 모드 끄기' : '집중 모드';
     $('btnCollect').classList.toggle('on', m.collect);
-    $('btnCollect').textContent = m.collect ? '과제 걷기 끝' : '과제 걷기';
+    $('btnCollect').querySelector('.lbl').textContent = m.collect ? '과제 걷기 끝' : '과제 걷기';
     $('easyToggle').checked = m.easy;
     $('downloadAll').hidden = PRACTICE || !CR.saver.memoryCount();
     $('downloadAll').textContent = '걷은 과제 모두 내려받기 (' + CR.saver.memoryCount() + '개)';
