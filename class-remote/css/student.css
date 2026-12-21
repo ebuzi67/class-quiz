@@ -1,0 +1,205 @@
+/* 학생 화면 — 태블릿·노트북·전자칠판에서 누르기만으로 써요 */
+html { font-size: clamp(15px, 0.6vw + 10px, 24px); }
+body { min-height: 100vh; display: flex; flex-direction: column; }
+#app { flex: 1; display: flex; flex-direction: column; }
+
+/* 쉬운 화면에서만 보이는 짧은 글자 */
+.short { display: none; }
+body.easy .long { display: none; }
+body.easy .short { display: inline; }
+
+.screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.panel {
+  background: var(--white); border-radius: 24px; box-shadow: var(--shadow);
+  padding: 24px; width: min(480px, 100%); text-align: center;
+}
+.panel.wide { width: min(860px, 100%); }
+.panel h1 { margin: 0 0 14px; font-size: 1.5rem; color: var(--navy); }
+.msg { color: var(--muted); min-height: 1.4em; margin: 8px 0; }
+.msg.err { color: var(--danger); font-weight: 700; }
+.row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.btn.big { min-height: 60px; font-size: 1.2rem; padding: 12px 28px; }
+.btn.small { min-height: 40px; padding: 6px 10px; font-size: .85rem; }
+
+/* 코드 칸과 숫자판 */
+.code-slots { display: flex; gap: 12px; justify-content: center; margin: 6px 0; }
+.code-slots i {
+  width: 3.4rem; height: 4rem; border-radius: 14px; background: var(--paper);
+  box-shadow: inset 0 0 0 3px var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 2.2rem; font-weight: 800; color: var(--navy);
+}
+.code-slots i.fill { box-shadow: inset 0 0 0 3px var(--sky); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.keypad button {
+  min-height: 4rem; border: 0; border-radius: 16px; background: var(--paper);
+  font-size: 1.8rem; font-weight: 800; color: var(--navy);
+  box-shadow: 0 3px 0 var(--line);
+}
+.keypad button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.keypad .k-sub { font-size: 1.1rem; background: #fff5d6; }
+
+/* 번호 고르기 */
+.numbers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.numbers button {
+  min-height: 3.6rem; border: 0; border-radius: 14px; background: #e7f3fd;
+  font-size: 1.5rem; font-weight: 800; color: var(--navy);
+  box-shadow: inset 0 0 0 3px #bfdff8;
+}
+.numbers button:disabled { background: #e6e9ee; color: #a7b0bb; box-shadow: none; text-decoration: line-through; }
+
+/* 별명·캐릭터 */
+.nick-row { display: flex; align-items: center; gap: 10px; justify-content: center; }
+#nick {
+  flex: 1; max-width: 340px; min-height: 56px; border-radius: 14px; border: 3px solid var(--line);
+  font-size: 1.4rem; text-align: center; font-family: inherit; color: var(--navy); padding: 0 12px;
+}
+#nick:focus { outline: none; border-color: var(--sky); }
+.nick-count { color: var(--muted); font-weight: 700; min-width: 3em; }
+.nick-ideas { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+.nick-ideas button {
+  min-height: 44px; padding: 6px 14px; border: 0; border-radius: 999px;
+  background: #fff5d6; color: var(--navy); font-weight: 700; font-size: 1rem;
+}
+.chars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 6px; }
+.chars button {
+  border: 0; background: var(--paper); border-radius: 18px; padding: 8px 6px 6px;
+  box-shadow: inset 0 0 0 3px transparent; font-weight: 700; font-size: .95rem; color: var(--navy);
+}
+.chars button .c { width: 4.4rem; height: 4.4rem; margin: 0 auto 4px; }
+.chars button.sel { background: #e7f3fd; box-shadow: inset 0 0 0 4px var(--sky); }
+
+/* 수업 화면 */
+.screen.main { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; }
+.me {
+  display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+  background: var(--navy); color: #fff;
+}
+.me-char { width: 2.8rem; height: 2.8rem; background: #fff; border-radius: 50%; padding: 2px; }
+.me-text { font-size: 1.15rem; }
+.me-text b { color: var(--yellow); }
+.tag.tablet { background: #ece7ff; color: #5a3fc0; }
+
+.share-band {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--yellow); color: var(--navy); font-weight: 800; font-size: 1.15rem;
+  padding: 10px;
+}
+.rec { width: 14px; height: 14px; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+.state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 24px; }
+.wait { text-align: center; }
+.wait-char { width: 9rem; height: 9rem; margin: 0 auto; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.wait-text { font-size: 1.9rem; font-weight: 800; color: var(--navy); margin: 12px 0 0; }
+
+.tools { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.tool {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-width: 10rem; min-height: 7rem; padding: 14px 18px;
+  border: 0; border-radius: 20px; background: var(--white); box-shadow: var(--shadow), inset 0 0 0 3px var(--line);
+  font-size: 1.1rem; font-weight: 800; color: var(--navy);
+}
+.tool svg { width: 2.6rem; height: 2.6rem; color: var(--sky); }
+.tool:active:not(:disabled) { transform: scale(.97); }
+.tool:disabled { opacity: .45; }
+.tool.on { background: var(--sky); color: #fff; box-shadow: none; }
+.tool.on svg { color: #fff; }
+.tool.ready { box-shadow: var(--shadow), inset 0 0 0 4px var(--yellow); }
+.tool.done { background: #dfe9ff; box-shadow: inset 0 0 0 4px var(--done); }
+.badge {
+  position: absolute; top: 8px; right: 10px; min-width: 1.6rem; height: 1.6rem; padding: 0 6px;
+  border-radius: 999px; background: var(--danger); color: #fff; font-size: .9rem;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* 선생님 화면 보기 */
+.state.view { padding: 12px; gap: 12px; }
+.view-stage {
+  width: 100%; flex: 1; min-height: 50vh; background: #111c2c; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+.view-stage:fullscreen { border-radius: 0; }
+.view-ph { color: #cfe0f5; text-align: center; font-size: 1.5rem; font-weight: 700; line-height: 1.6; }
+.view-ph small { font-size: .9rem; font-weight: 400; }
+
+/* 잠금 */
+.lock {
+  position: fixed; inset: 0; z-index: 40;
+  background: var(--navy);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; text-align: center; padding: 20px;
+}
+.lock-char { width: min(16rem, 45vw); height: min(16rem, 45vw); background: #fff; border-radius: 50%; padding: 10px; animation: bob 2.4s ease-in-out infinite; }
+.lock-text { font-size: clamp(2rem, 5vw, 4rem); font-weight: 900; color: var(--yellow); margin: 24px 0 0; }
+
+.end-char { width: 8rem; height: 8rem; margin: 0 auto 10px; }
+
+.file-list { list-style: none; padding: 0; margin: 0; }
+.file-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 12px; background: var(--paper); margin-bottom: 8px; font-weight: 700; color: var(--navy); }
+.file-list li small { font-weight: 400; color: var(--muted); }
+.file-list .empty { background: none; color: var(--muted); font-weight: 400; }
+
+.solo {
+  position: fixed; left: 10px; bottom: 10px; z-index: 60;
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  background: rgba(255, 255, 255, .95); padding: 8px 10px; border-radius: 14px; box-shadow: var(--shadow);
+  font-size: .85rem; max-width: calc(100% - 20px);
+}
+.solo .btn.on { background: var(--navy); color: #fff; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 70;
+  background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 999px; font-weight: 700;
+}
+
+/* 쉬운 화면: 큰 그림 버튼 */
+body.easy .tool { min-width: 12rem; min-height: 11rem; font-size: 1.6rem; border-radius: 28px; }
+body.easy .tool svg { width: 4.5rem; height: 4.5rem; }
+body.easy .wait-text { font-size: 2.6rem; }
+body.easy .panel h1 { font-size: 2rem; }
+body.easy .chars button { font-size: 1.2rem; }
+body.easy .chars button .c { width: 5.5rem; height: 5.5rem; }
+
+@media (max-width: 600px) {
+  .numbers { grid-template-columns: repeat(5, 1fr); }
+  .chars { grid-template-columns: repeat(4, 1fr); }
+  .chars button .c { width: 3.4rem; height: 3.4rem; }
+  .tool { min-width: 8rem; }
+}
+
+.me-full { margin-left: auto; background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }
+
+/* 4단계: 선생님 화면 영상, 연결 알림 띠 */
+.view-stage { position: relative; overflow: hidden; }
+.view-stage video { width: 100%; height: 100%; object-fit: contain; display: block; background: #111c2c; position: absolute; inset: 0; }
+.view-stage .view-ph { position: relative; z-index: 1; }
+.view-stage.playing .view-ph { display: none; }
+.net-band { background: #fde8e6; color: #9b2c22; font-weight: 800; text-align: center; padding: 10px 14px; font-size: 1.05rem; }
+.net-band.info { background: #e7f3fd; color: var(--navy); }
+.view-who { font-weight: 800; color: var(--navy); background: #fff5d6; border-radius: 999px; padding: 6px 16px; }
+.band-stop { margin-left: 10px; min-height: 38px; }
+
+/* 8단계: 쉬운 화면(1~2학년) 마무리 — 큰 그림 버튼, 짧은 글자, 큰 번호판 */
+body.easy .me { padding: 14px 20px; }
+body.easy .me-text { font-size: 1.5rem; }
+body.easy .me-char { width: 3.6rem; height: 3.6rem; }
+body.easy .numbers button { min-height: 4.6rem; font-size: 2rem; }
+body.easy .keypad button { min-height: 5rem; font-size: 2.4rem; }
+body.easy .nick-ideas button { min-height: 56px; font-size: 1.3rem; padding: 8px 18px; }
+body.easy #nick { min-height: 64px; font-size: 1.7rem; }
+body.easy .msg, body.easy #mainMsg { font-size: 1.4rem; font-weight: 800; color: var(--navy); }
+body.easy .share-band { font-size: 1.5rem; padding: 14px; }
+body.easy .net-band { font-size: 1.4rem; }
+body.easy .lock-char { width: min(20rem, 55vw); height: min(20rem, 55vw); }
+body.easy .file-list li { font-size: 1.3rem; padding: 16px; }
+body.easy .file-list .btn { min-height: 56px; font-size: 1.2rem; }
+body.easy .btn.big { min-height: 72px; font-size: 1.5rem; }
+body.easy .view-who { font-size: 1.3rem; }
+body.easy .tool .badge { min-width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+
+/* 코드 화면 아래 작은 선생님 화면 링크(설치한 앱에서도 선생님이 들어갈 수 있게) */
+.teacher-link { display: block; margin-top: 14px; text-align: center; font-size: 14px; color: #6b7a8c; text-decoration: underline; }
+body.easy .teacher-link { display: none; }
