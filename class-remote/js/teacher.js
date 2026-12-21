@@ -68,15 +68,19 @@
 
   function cardHTML(st) {
     var thumb, tags = [];
+    var awayText = '다른 탭 ' + U.dur((Date.now() - (st.awaySince || Date.now())) / 1000);
+    // 공유 중이면 다른 탭에 가 있어도 화면을 가리지 않고, 위에 작은 띠로만 알려요
+    var awayBadge = st.status === 'away' ? '<span class="away-badge">' + awayText + '</span>' : '';
     if (st.status === 'off') thumb = '<div class="thumb">연결 끊김</div>';
-    else if (st.status === 'away') thumb = '<div class="thumb">다른 탭 ' + U.dur((Date.now() - (st.awaySince || Date.now())) / 1000) + '</div>';
-    else if (st.sharing && st.thumb) thumb = '<div class="thumb"><img src="' + st.thumb + '" alt=""></div>';
-    else if (st.sharing) thumb = '<div class="thumb sharing">화면 공유 중</div>';
+    else if (st.sharing && st.thumb) thumb = '<div class="thumb"><img src="' + st.thumb + '" alt="">' + awayBadge + '</div>';
+    else if (st.sharing) thumb = '<div class="thumb sharing">화면 공유 중' + awayBadge + '</div>';
+    else if (st.status === 'away') thumb = '<div class="thumb">' + awayText + '</div>';
     else if (st.wasSharing) thumb = '<div class="thumb share-off">공유 꺼짐</div>';
     else thumb = '<div class="thumb">' + (st.device === 'tablet' ? '태블릿 (화면 공유 없음)' : '공유 안 함') + '</div>';
 
     tags.push('<span class="tag state-' + st.status + '">' + STATE_NAME[st.status] + '</span>');
     if (st.device === 'tablet') tags.push('<span class="tag tablet">태블릿</span>');
+    if (st.sharing && st.status !== 'off') tags.push('<span class="tag sharing">공유 중</span>');
     if (st.submitted) tags.push('<span class="tag submitted">제출</span>');
     if (st.locked) tags.push('<span class="tag locked">잠금</span>');
     if (PRACTICE && !st.fake) tags.push('<span class="tag real">연습 창</span>');

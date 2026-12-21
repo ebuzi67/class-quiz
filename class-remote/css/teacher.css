@@ -201,3 +201,8 @@ body { display: flex; flex-direction: column; min-height: 100vh; }
 .save-where .btn { margin-left: 6px; }
 .size-pick { font-weight: 700; color: var(--navy); }
 .size-pick select { min-height: 44px; font: inherit; border-radius: 10px; border: 2px solid var(--line); padding: 0 8px; }
+
+/* 공유 중인 학생이 다른 탭에 있을 때: 화면은 그대로 보이고 위에 작은 주황 띠만 */
+.away-badge { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 999px; background: var(--away, #f08a24); color: #fff; font-size: .7rem; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.card.s-away .thumb.sharing { background: repeating-linear-gradient(45deg, #e3f1fd, #e3f1fd 10px, #d3e8fb 10px, #d3e8fb 20px); color: var(--navy); }
+.tag.sharing { background: #e3f1fd; color: #1f6fb8; }

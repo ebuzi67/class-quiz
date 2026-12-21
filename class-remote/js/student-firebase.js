@@ -141,7 +141,6 @@
       track: function (stream) { S.setStream(stream); },
       open: function (link) {
         link.send({ t: 'hello', have: Object.keys(got) });
-        if (share) sendFrame();
       },
       progress: function (meta, n) {
         if (meta.kind !== 'tfile' || !meta.size) return;
@@ -159,48 +158,29 @@
       },
       json: function (m) {
         if (m.t === 'saved' && waitingSaved[m.id]) { waitingSaved[m.id](m); return; }
-        if (m.t === 'live' && share) { share.live = !!m.on; schedule(0); }
+        if (m.t === 'live' && rtc) rtc.setShareLive(!!m.on);
       }
     };
   }
 
   /* ---------- 내 화면 보여 주기 ----------
-     평소에는 3초마다 320×180 사진 한 장, 선생님이 크게 볼 때만 초당 5장(960×540).
-     사진은 선생님에게만 바로 가고 어디에도 저장하지 않아요. */
-  function sendFrame() {
-    if (!share) return Promise.resolve();
-    var big = share.live;
-    return CR.rtc.grab(share.video, big ? 960 : 320, big ? 540 : 180, big ? 0.6 : 0.7).then(function (buf) {
-      var link = rtc && rtc.ready();
-      if (buf && link) link.sendFrame(buf);
-    });
-  }
-  function schedule(ms) {
-    if (!share) return;
-    clearTimeout(share.timer);
-    share.timer = setTimeout(function () {
-      sendFrame().then(function () { schedule(share && share.live ? 200 : 3000); });
-    }, ms);
-  }
+     화면을 WebRTC 영상으로 선생님에게만 바로 보내요(평소 작게 초당 2장, 크게 볼 때 초당 5장).
+     타이머로 사진을 찍지 않아서 다른 탭을 봐도 멈추지 않아요. 어디에도 저장하지 않아요. */
   function stopShare() {
     if (!share) return;
-    clearTimeout(share.timer);
+    if (rtc) rtc.setShareTrack(null);
     share.stream.getTracks().forEach(function (t) { t.stop(); });
-    share.video.srcObject = null;
     share = null;
   }
   function startShare() {
     return CR.rtc.captureScreen({ width: 1280, height: 720, frameRate: 5, label: me.number + '번 화면' }).then(function (stream) {
       stopShare();
-      var video = document.createElement('video');
-      video.muted = true; video.playsInline = true; video.srcObject = stream;
-      video.play().catch(function () {});
-      share = { stream: stream, video: video, live: false, timer: 0 };
+      share = { stream: stream };
+      if (rtc) rtc.setShareTrack(stream.getVideoTracks()[0]);
       // 브라우저의 "공유 중지"를 누르면 보여 주기도 꺼져요
       stream.getVideoTracks()[0].addEventListener('ended', function () {
         if (share && share.stream === stream) { api.setShare(false); S.shareStopped(); }
       });
-      schedule(500);
     });
   }
 

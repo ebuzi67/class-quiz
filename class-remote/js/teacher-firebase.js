@@ -144,6 +144,7 @@
         if (s.sharing && !sharing) { s.wasSharing = true; if (s.thumb) { URL.revokeObjectURL(s.thumb); s.thumb = ''; } if (relayN === n) T.stopBroadcast(whoOf(s) + ' 화면 공유가 꺼져서 보여 주기를 멈췄어요'); }
         if (sharing) s.wasSharing = false;
         s.sharing = sharing;
+        applyShare(n);
         s.locked = !!v.locked;
         var status = v.online === false ? 'off' : (v.away ? 'away' : 'on');
         // 끊김은 학생이 알릴 수 없으니 선생님 쪽에서 기록해요
@@ -255,7 +256,12 @@
   var watching = {};      // 실시간으로 보고 있는 학생 번호
   var relayN = 0, relay = null;   // "반 전체에 보여 주기" 중인 학생과 그 그림판
   function wantLive(n) { return !!watching[n] || relayN === n; }
-  function sendLive(n) { if (rtc) rtc.send(n, { t: 'live', on: wantLive(n) }); }
+  function sendLive(n) { if (rtc) rtc.send(n, { t: 'live', on: wantLive(n) }); applyShare(n); }
+  // 공유 중인 학생만 사진을 떠요(크게 보거나 반 전체에 보여 줄 때는 자주, 크게)
+  function applyShare(n) {
+    var s = S.students[n];
+    if (rtc) rtc.setShareMode(n, s && s.sharing ? (wantLive(n) ? 'live' : 'thumb') : 'off');
+  }
 
   function rtcHooks() {
     return {

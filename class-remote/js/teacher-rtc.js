@@ -1,7 +1,9 @@
 /* 선생님 쪽 WebRTC 관리 — 학생마다 연결 하나(1:N)
    - 학생이 먼저 연결 신청(offer)을 signal/{번호}/toTeacher에 적으면, 선생님이 답(answer)을 toStudent에 적어요.
    - 선생님 화면(영상)은 모든 연결에 같은 트랙을 넣어요. 1280×720, 초당 10장 안팎, 선명도 우선.
-   - "화질 한 단계 내리기": 해상도·전송량을 한 단계씩 줄여요. */
+   - "화질 한 단계 내리기": 해상도·전송량을 한 단계씩 줄여요.
+   - 학생 화면은 학생이 보내는 두 번째 영상으로 받아요. 여기서 3초마다(크게 볼 때는 0.2초마다)
+     사진을 떠서 카드에 보여 줘요(hooks.frame). 저장하지 않아요. */
 window.CR = window.CR || {};
 (function () {
   var QUALITY = [
@@ -17,6 +19,7 @@ window.CR = window.CR || {};
     this.track = null;
     this.quality = 0;
     this.done = {};      // 처리한 신호
+    this.shareMode = {}; // 번호 → 'off' | 'thumb' | 'live'
     var self = this;
     var sig = roomRef.child('signal');
     this._onSig = function (snap) { self.readSignals(snap.key, snap.val() || {}); };
@@ -49,7 +52,7 @@ window.CR = window.CR || {};
     var self = this;
     this.close(n);
     var pc = CR.rtc.newPC();
-    var peer = { pc: pc, link: null, sender: null, status: 'connecting', offerId: d.id };
+    var peer = { pc: pc, link: null, sender: null, status: 'connecting', offerId: d.id, video: null, timer: 0 };
     this.peers[n] = peer;
     var chans = {};
     pc.ondatachannel = function (ev) {
@@ -72,7 +75,18 @@ window.CR = window.CR || {};
     };
     this.setStatus(n, 'connecting');
     return pc.setRemoteDescription({ type: 'offer', sdp: d.sdp }).then(function () {
-      var tr = pc.getTransceivers().filter(function (t) { return t.receiver.track && t.receiver.track.kind === 'video'; })[0];
+      var vids = pc.getTransceivers().filter(function (t) { return t.receiver.track && t.receiver.track.kind === 'video'; });
+      var tr = vids[0], shareTr = vids[1];
+      if (shareTr) {
+        // 학생 화면 받기: 화면에 붙이지 않은 비디오에 틀어 두고 사진을 떠요
+        shareTr.direction = 'recvonly';
+        var v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.autoplay = true;
+        v.srcObject = new MediaStream([shareTr.receiver.track]);
+        v.play().catch(function () {});
+        peer.video = v;
+        self.loopShare(n);
+      }
       if (tr) {
         tr.direction = 'sendonly';
         peer.sender = tr.sender;
@@ -89,6 +103,29 @@ window.CR = window.CR || {};
       return self.roomRef.child('signal/' + n + '/toStudent').push({
         type: 'answer', data: JSON.stringify({ sdp: pc.localDescription.sdp, id: d.id }), at: Date.now()
       });
+    });
+  };
+
+  // 학생 화면 사진 뜨기: off(공유 안 함) / thumb(3초마다 작게) / live(0.2초마다 크게)
+  TeacherRTC.prototype.setShareMode = function (n, mode) {
+    if (this.shareMode[n] === mode) return;
+    this.shareMode[n] = mode;
+    this.loopShare(n);
+  };
+  TeacherRTC.prototype.loopShare = function (n) {
+    var self = this, peer = this.peers[n];
+    if (!peer || !peer.video) return;
+    clearTimeout(peer.timer);
+    var mode = this.shareMode[n] || 'off';
+    if (mode === 'off') return;
+    var live = mode === 'live';
+    CR.rtc.grab(peer.video, live ? 960 : 320, live ? 540 : 180, live ? 0.7 : 0.75).then(function (buf) {
+      if (self.peers[n] !== peer || self.shareMode[n] === 'off') return;
+      if (buf && self.hooks.frame) self.hooks.frame(n, buf);
+      // 아직 영상이 안 왔으면 0.5초 뒤 다시 봐요
+      peer.timer = setTimeout(function () { self.loopShare(n); }, !buf ? 500 : (self.shareMode[n] === 'live' ? 200 : 3000));
+    }).catch(function () {
+      peer.timer = setTimeout(function () { self.loopShare(n); }, 1000);
     });
   };
 
@@ -139,6 +176,8 @@ window.CR = window.CR || {};
     var p = this.peers[n];
     if (!p) return;
     delete this.peers[n];
+    clearTimeout(p.timer);
+    if (p.video) p.video.srcObject = null;
     try { if (p.link) p.link.close(); } catch (e) {}
     try { p.pc.close(); } catch (e) {}
   };
