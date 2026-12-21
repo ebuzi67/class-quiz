@@ -1,6 +1,9 @@
 /* 학생 쪽 WebRTC — 선생님과 직접 연결 하나
    - 연결 신청(offer)을 signal/{내 번호}/toTeacher에 적고, 선생님 답(answer)을 toStudent에서 읽은 뒤 지워요.
    - 선생님 화면 영상을 받고, 통로(ctl·media)로 사진·파일을 주고받아요.
+   - 내 화면 보여 주기는 두 번째 영상 칸(shareTx)으로 보내요. 타이머로 사진을 찍지 않아서
+     리모컨 탭이 뒤로 숨어도(다른 탭을 봐도) 브라우저가 계속 보내 줘요.
+     평소에는 작게(180줄, 초당 2장), 선생님이 크게 볼 때만 크게(540줄, 초당 5장).
    - 끊기거나 실패하면 조금 기다렸다가 다시 연결해요. 20초 넘게 안 되면 "직접 연결이 막혔을 수 있어요"를 알려요. */
 window.CR = window.CR || {};
 (function () {
@@ -9,6 +12,7 @@ window.CR = window.CR || {};
     this.n = n;
     this.hooks = hooks || {};
     this.pc = null; this.link = null; this.offerId = '';
+    this.shareTx = null; this.shareTrack = null; this.shareLive = false;
     this.status = 'connecting';
     this.retry = 0; this.retryTimer = 0; this.failTimer = 0;
     this.stopped = false;
@@ -38,7 +42,9 @@ window.CR = window.CR || {};
     this.closePC();
     var pc = CR.rtc.newPC();
     this.pc = pc;
-    pc.addTransceiver('video', { direction: 'recvonly' });
+    pc.addTransceiver('video', { direction: 'recvonly' });       // 선생님 화면 받기
+    this.shareTx = pc.addTransceiver('video', { direction: 'sendonly' }); // 내 화면 보내기
+    if (this.shareTrack) this.shareTx.sender.replaceTrack(this.shareTrack).catch(function () {});
     var ctl = pc.createDataChannel('ctl', { ordered: true });
     var media = pc.createDataChannel('media', { ordered: true });
     var link = new CR.rtc.Link(ctl, media);
@@ -58,6 +64,7 @@ window.CR = window.CR || {};
         self.retry = 0;
         clearTimeout(self.failTimer);
         self.setStatus('ok');
+        self.applyShare();
       } else if (s === 'failed') {
         self.fail();
       } else if (s === 'disconnected') {
@@ -83,6 +90,31 @@ window.CR = window.CR || {};
     }).catch(function (err) { console.warn('offer 실패', err); self.fail(); });
   };
 
+  // 내 화면 영상 넣기(null이면 멈춤)
+  StudentRTC.prototype.setShareTrack = function (track) {
+    var self = this;
+    this.shareTrack = track || null;
+    if (track && 'contentHint' in track) track.contentHint = 'detail';
+    if (this.shareTx) this.shareTx.sender.replaceTrack(this.shareTrack).then(function () { self.applyShare(); }).catch(function () {});
+  };
+  StudentRTC.prototype.setShareLive = function (on) {
+    this.shareLive = !!on;
+    this.applyShare();
+  };
+  StudentRTC.prototype.applyShare = function () {
+    var tx = this.shareTx, t = this.shareTrack;
+    if (!tx || !t || !tx.sender.getParameters) return;
+    var h = (t.getSettings && t.getSettings().height) || 720;
+    var live = this.shareLive;
+    var p = tx.sender.getParameters();
+    if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    p.encodings[0].scaleResolutionDownBy = Math.max(1, h / (live ? 540 : 180));
+    p.encodings[0].maxFramerate = live ? 5 : 2;
+    p.encodings[0].maxBitrate = live ? 1200000 : 150000;
+    p.degradationPreference = 'maintain-resolution';
+    tx.sender.setParameters(p).catch(function (e) { console.warn('화면 보내기 설정', e); });
+  };
+
   StudentRTC.prototype.fail = function () {
     var self = this;
     if (this.stopped) return;
@@ -98,7 +130,7 @@ window.CR = window.CR || {};
   StudentRTC.prototype.closePC = function () {
     if (this.link) { try { this.link.close(); } catch (e) {} }
     if (this.pc) { try { this.pc.close(); } catch (e) {} }
-    this.pc = null; this.link = null;
+    this.pc = null; this.link = null; this.shareTx = null;
   };
 
   StudentRTC.prototype.ready = function () { return this.link && this.link.isOpen() ? this.link : null; };

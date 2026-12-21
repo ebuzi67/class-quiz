@@ -2,7 +2,7 @@
 // 이 앱 파일만 맡아요. 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // Firebase 연결(수업 방·로그인)은 늘 인터넷으로 가요. 화면·파일은 WebRTC라 여기를 지나지 않아요.
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올려요.
-const CACHE = "class-remote-v1";
+const CACHE = "class-remote-v2";
 const FILES = [
   "./",
   "./index.html",
