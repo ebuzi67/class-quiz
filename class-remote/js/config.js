@@ -6,6 +6,18 @@ CR.config = {
   maxClassSize: 30,
   nickMax: 8,               // 별명 글자 수 제한
   fileMaxMB: 20,            // 선생님이 보내는 파일 하나 크기 제한(MB)
+
+  // 과제로 낼 수 있는 파일 종류(이름은 보안 규칙의 task.accept와 같아야 해요)
+  taskTypes: {
+    any:   { label: '모든 파일',   accept: '',                          ext: [] },
+    image: { label: '사진·그림',   accept: 'image/*',                   ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'svg'] },
+    pdf:   { label: 'PDF',         accept: '.pdf,application/pdf',      ext: ['pdf'] },
+    doc:   { label: '문서(워드)',   accept: '.doc,.docx,.odt,.txt,.rtf', ext: ['doc', 'docx', 'odt', 'txt', 'rtf'] },
+    slide: { label: '발표(PPT)',   accept: '.ppt,.pptx,.key,.odp',      ext: ['ppt', 'pptx', 'key', 'odp'] },
+    sheet: { label: '표(엑셀)',     accept: '.xls,.xlsx,.csv,.ods',      ext: ['xls', 'xlsx', 'csv', 'ods'] },
+    hwp:   { label: '한글(HWP)',   accept: '.hwp,.hwpx',                ext: ['hwp', 'hwpx'] }
+  },
+  taskSizes: [1, 5, 10, 20],  // 과제 파일 크기 제한 고르기(MB)
   awayLogMinSec: 5,         // 다른 탭에 이만큼(초) 넘게 있으면 알림 기록에 남겨요
   pingEverySec: 2,          // 학생 화면이 "나 여기 있어요"를 보내는 간격
   lostAfterSec: 7,          // 이 시간 동안 소식이 없으면 '끊김'

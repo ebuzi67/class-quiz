@@ -213,12 +213,19 @@
 
     // 과제
     var sb = $('btnSubmit');
-    sb.disabled = !mode.collect && !me.submitted;
+    var again = !PRACTICE && mode.collect && me.submitted;
+    sb.disabled = (!mode.collect && !me.submitted) || sending;
     sb.classList.toggle('ready', mode.collect && !me.submitted);
     sb.classList.toggle('done', me.submitted);
-    $('submitLabel').textContent = me.submitted ? '냈어요!' : '과제 내기';
-    $('submitShort').textContent = me.submitted ? '냈어요' : '내기';
-    $('mainMsg').textContent = mode.collect && !me.submitted ? '선생님이 과제를 걷고 있어요. "과제 내기"를 눌러요.' : '';
+    $('submitLabel').textContent = sending ? '보내는 중…' : again ? '냈어요! (다시 내기)' : me.submitted ? '냈어요!' : '과제 내기';
+    $('submitShort').textContent = sending ? '보내요' : me.submitted ? '냈어요' : '내기';
+    if (!sending) {
+      var tk = mode.task, info = '';
+      if (mode.collect && tk && !PRACTICE) info = '과제: "' + (tk.title || '과제') + '" · ' + taskType().label + ' · ' + (tk.maxMB || 10) + 'MB까지';
+      $('mainMsg').textContent = mode.collect
+        ? (me.submitted ? info + (info ? ' — ' : '') + '냈어요. 고칠 게 있으면 다시 내도 돼요.' : (info ? info + ' — ' : '') + '선생님이 과제를 걷고 있어요. "과제 내기"를 눌러요.')
+        : '';
+    }
 
     // 받은 파일 수
     $('fileBadge').hidden = !files.length;
@@ -244,12 +251,45 @@
     });
   };
 
+  /* 과제 내기: 실제 수업은 파일을 골라 선생님 컴퓨터로 바로 보내요(서버에 올리지 않아요). 다시 내도 돼요. */
+  var sending = false;
   $('btnSubmit').onclick = function () {
-    if (!mode.collect || me.submitted) return;
-    me.submitted = true;
-    applyMode();
-    Promise.resolve(net.submit(mode.taskId)).then(function () { toast('과제를 냈어요!'); }, function () {
-      me.submitted = false; applyMode(); toast('내지 못했어요. 다시 눌러 주세요.');
+    if (!mode.collect || sending) return;
+    if (PRACTICE) {
+      if (me.submitted) return;
+      me.submitted = true; applyMode();
+      Promise.resolve(net.submit(mode.taskId)).then(function () { toast('과제를 냈어요!'); });
+      return;
+    }
+    var chk = net.canSubmit();
+    if (!chk.ok) { toast(chk.msg); $('mainMsg').textContent = chk.msg; return; }
+    var t = taskType();
+    $('submitInput').accept = t.accept;
+    $('submitInput').click();
+  };
+  function taskType() { return C.taskTypes[(mode.task && mode.task.accept) || 'any'] || C.taskTypes.any; }
+  function extOk(name) {
+    var t = taskType();
+    if (!t.ext.length) return true;
+    var i = name.lastIndexOf('.'), ext = i > 0 ? name.slice(i + 1).toLowerCase() : '';
+    return t.ext.indexOf(ext) >= 0;
+  }
+  $('submitInput').onchange = function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f || !mode.collect) return;
+    var maxMB = (mode.task && mode.task.maxMB) || 10;
+    if (f.size > maxMB * 1048576) { toast('파일이 너무 커요. ' + maxMB + 'MB까지 낼 수 있어요.'); return; }
+    if (!extOk(f.name) && !(mode.task && mode.task.accept === 'image' && /^image\//.test(f.type))) { toast(taskType().label + ' 파일만 낼 수 있어요.'); return; }
+    sending = true; applyMode();
+    net.submit(mode.taskId, f, function (got, total) {
+      $('mainMsg').textContent = '보내는 중… ' + Math.floor(got / total * 100) + '%';
+    }).then(function () {
+      sending = false; me.submitted = true; applyMode();
+      toast('과제를 냈어요!');
+    }, function (err) {
+      sending = false; applyMode();
+      toast('내지 못했어요: ' + (err && err.message || err));
     });
   };
 

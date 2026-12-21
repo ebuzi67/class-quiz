@@ -64,6 +64,17 @@ await t('선생님은 한 명 잠금을 켜요', () => assertSucceeds(update(ref
 await t('잠긴 A가 locked 없이 자리를 덮어써서 풀지 못해요', () => assertFails(set(ref(A, `${R}/seats/5`), (() => { const s = seat('ua'); delete s.locked; return s; })())));
 await t('잠긴 A도 접속 상태는 고쳐요', () => assertSucceeds(update(ref(A, `${R}/seats/5`), { online: false })));
 await t('선생님은 상태를 바꿔요(집중 모드·과제 열기)', () => assertSucceeds(update(ref(T, `${R}/state`), { mode: 'lock', task: { id: 'task1', title: '과제', openedAt: now } })));
+await t('과제 종류·크기 제한은 정해진 값만', async () => {
+  await assertSucceeds(set(ref(T, `${R}/state/task`), { id: 'task1', title: '지도', accept: 'image', maxMB: 5, openedAt: now }));
+  await assertFails(set(ref(T, `${R}/state/task`), { id: 'task1', title: '지도', accept: 'exe', maxMB: 5, openedAt: now }));
+  await assertFails(set(ref(T, `${R}/state/task`), { id: 'task1', title: '지도', accept: 'image', maxMB: 50, openedAt: now }));
+});
+await t('선생님 상태: tsid·teacherOnline·showing', () => assertSucceeds(update(ref(T, `${R}/state`), { tsid: 'abc123', teacherOnline: true, showing: '5번 별빛' })));
+await t('A는 자기 연결 상태(rtc)를 적어요, 이상한 값은 안 돼요', async () => {
+  await assertSucceeds(update(ref(A, `${R}/seats/5`), { rtc: 'ok' }));
+  await assertFails(update(ref(A, `${R}/seats/5`), { rtc: 'hack' }));
+});
+await t('A는 teacherOnline을 못 바꿔요', () => assertFails(set(ref(A, `${R}/state/teacherOnline`), false)));
 await t('state.mode는 free|lock|watch만', () => assertFails(set(ref(T, `${R}/state/mode`), 'party')));
 await t('파일: 이름 80자·https 링크', async () => {
   await assertSucceeds(push(ref(T, `${R}/files`), { name: '학습지.pdf', size: 10, url: 'https://example.com/a.pdf', at: now }));
@@ -74,7 +85,7 @@ await t('파일: 이름 80자·https 링크', async () => {
 await t('A는 자기 번호로 알림을 남겨요', () => assertSucceeds(push(ref(A, `${R}/events`), { n: '5', kind: 'away', sec: 40, at: now })));
 await t('A는 남의 번호로 알림을 못 남겨요', () => assertFails(push(ref(A, `${R}/events`), { n: '7', kind: 'away', sec: 40, at: now })));
 await t('학생은 알림을 못 읽어요(선생님만)', () => assertFails(get(ref(A, `${R}/events`))));
-await t('A는 열린 과제에 자기 번호로 내요', () => assertSucceeds(set(ref(A, `${R}/submissions/task1/5`), { uid: 'ua', at: now })));
+await t('A는 열린 과제에 자기 번호로 내요(받은 이름·몇 번째)', () => assertSucceeds(set(ref(A, `${R}/submissions/task1/5`), { uid: 'ua', at: now, name: '05번_별빛_지도.png', count: 1 })));
 await t('A는 남의 번호로 못 내요', () => assertFails(set(ref(A, `${R}/submissions/task1/7`), { uid: 'ua', at: now })));
 await t('닫힌(다른) 과제에는 못 내요', () => assertFails(set(ref(A, `${R}/submissions/old/5`), { uid: 'ua', at: now })));
 await t('A는 B의 제출을 못 읽어요', () => assertFails(get(ref(A, `${R}/submissions/task1/7`))));

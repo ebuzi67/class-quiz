@@ -107,7 +107,7 @@
     if (m.lock) parts.push('집중 모드 켜짐');
     if (m.collect) {
       var done = list.filter(function (s) { return s.submitted; }).length;
-      parts.push('과제 걷는 중 (제출 ' + done + '/' + list.length + ')');
+      parts.push('과제 "' + (S.task && S.task.title || '과제') + '" 걷는 중 (제출 ' + done + '/' + list.length + ')');
     }
     if (m.easy) parts.push('쉬운 화면');
     $('statusLine').textContent = parts.length ? parts.join(' · ') : '자유 시간이에요. 학생 화면에는 "선생님 신호를 기다려요"가 보여요.';
@@ -121,6 +121,8 @@
     $('btnCollect').classList.toggle('on', m.collect);
     $('btnCollect').textContent = m.collect ? '과제 걷기 끝' : '과제 걷기';
     $('easyToggle').checked = m.easy;
+    $('downloadAll').hidden = PRACTICE || !CR.saver.memoryCount();
+    $('downloadAll').textContent = '걷은 과제 모두 내려받기 (' + CR.saver.memoryCount() + '개)';
 
     if (bigNum && !$('bigModal').hidden) fillBig();
   }
@@ -198,7 +200,60 @@
     render();
   };
   $('btnLock').onclick = function () { toggleMode('lock', '집중 모드 켬', '집중 모드 끔'); };
-  $('btnCollect').onclick = function () { toggleMode('collect', '과제 걷기 시작', '과제 걷기 끝'); };
+  /* 과제 걷기: 과제 이름·파일 종류·크기 제한을 고르고 시작해요 */
+  S.task = { title: '', accept: 'any', maxMB: 10 };
+  function drawTaskModal() {
+    $('taskTypes').innerHTML = Object.keys(C.taskTypes).map(function (k) {
+      return '<button data-type="' + k + '"' + (S.task.accept === k ? ' class="sel"' : '') + '>' + C.taskTypes[k].label + '</button>';
+    }).join('');
+    $('taskSizes').innerHTML = C.taskSizes.map(function (mb) {
+      return '<button data-mb="' + mb + '"' + (S.task.maxMB === mb ? ' class="sel"' : '') + '>' + mb + 'MB</button>';
+    }).join('');
+    var w = $('saveWhere');
+    if (PRACTICE) w.innerHTML = '연습 모드에서는 파일을 받지 않고 "냈어요" 표시만 해요.';
+    else if (CR.saver.canFolder()) {
+      w.innerHTML = CR.saver.hasFolder()
+        ? '저장 폴더: <b>' + esc(CR.saver.folderLabel()) + '</b> 안에 "날짜_과제명" 폴더를 만들어 "05번_별빛_원래이름"으로 저장해요. <button class="btn small" id="pickFolder">폴더 바꾸기</button>'
+        : '걷은 파일을 저장할 폴더를 한 번 골라 주세요. <button class="btn small primary" id="pickFolder">저장 폴더 고르기</button>';
+    } else {
+      w.innerHTML = '이 브라우저는 폴더에 바로 저장할 수 없어요. 걷은 파일을 모아 두었다가 <b>"걷은 과제 모두 내려받기"</b>로 한 번에(ZIP) 받아요. (크롬·엣지는 폴더에 바로 저장돼요)';
+    }
+    var pf = $('pickFolder');
+    if (pf) pf.onclick = function () {
+      CR.saver.pickFolder().then(drawTaskModal, function () {});
+    };
+  }
+  $('taskTypes').onclick = function (e) { var b = e.target.closest('button'); if (b) { S.task.accept = b.dataset.type; drawTaskModal(); } };
+  $('taskSizes').onclick = function (e) { var b = e.target.closest('button'); if (b) { S.task.maxMB = Number(b.dataset.mb); drawTaskModal(); } };
+  $('taskNo').onclick = function () { $('taskModal').hidden = true; };
+  $('taskGo').onclick = function () {
+    var title = $('taskTitle').value.trim();
+    if (!title) { $('taskMsg').textContent = '과제 이름을 적어 주세요.'; return; }
+    S.task.title = Array.from(title).slice(0, 40).join('');
+    $('taskMsg').textContent = '';
+    // 크롬·엣지: 버튼을 누른 이 순간에 폴더 권한을 확인해요(없으면 고르기)
+    var ready = PRACTICE || !CR.saver.canFolder() ? Promise.resolve(true)
+      : CR.saver.ensurePermission().then(function (ok) { return ok || CR.saver.pickFolder().then(function () { return true; }, function () { return false; }); });
+    ready.then(function () {
+      $('taskModal').hidden = true;
+      toggleMode('collect', '과제 걷기 시작: ' + S.task.title + ' (' + C.taskTypes[S.task.accept].label + ', ' + S.task.maxMB + 'MB까지' +
+        (!PRACTICE && !CR.saver.hasFolder() ? ', 마지막에 모두 내려받기' : '') + ')', '');
+    });
+  };
+  $('btnCollect').onclick = function () {
+    if (S.mode.collect) {
+      toggleMode('collect', '', '과제 걷기 끝: ' + S.task.title);
+      // 폴더에 바로 저장하지 못한 브라우저는 마지막에 한 번에 내려받아요
+      if (!PRACTICE && CR.saver.memoryCount()) CR.saver.downloadAll();
+      return;
+    }
+    CR.saver.loadDir().then(function () {
+      $('taskTitle').value = S.task.title;
+      drawTaskModal();
+      $('taskModal').hidden = false;
+    });
+  };
+  $('downloadAll').onclick = function () { CR.saver.downloadAll(); };
   $('easyToggle').onchange = function () {
     S.mode.easy = this.checked;
     addLog('teacher', '', S.mode.easy ? '쉬운 화면 켬' : '쉬운 화면 끔');
@@ -327,7 +382,7 @@
   };
 
   // 창 바깥을 누르면 닫기
-  ['bigModal', 'fileModal', 'endModal', 'qrModal'].forEach(function (id) {
+  ['bigModal', 'fileModal', 'endModal', 'qrModal', 'taskModal'].forEach(function (id) {
     $(id).addEventListener('click', function (e) {
       if (e.target !== this) return;
       if (id === 'bigModal') closeBig(); else this.hidden = true;

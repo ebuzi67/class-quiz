@@ -107,6 +107,7 @@
       easy: !!st.easy
     };
     S.taskId = st.task ? st.task.id : '';
+    if (st.task) S.task = { title: st.task.title || '과제', accept: st.task.accept || 'any', maxMB: st.task.maxMB || 10 };
     S.showing = '';
     T.setCode(code);
     addLog('teacher', '', '수업 열림 · 수업 코드 ' + code);
@@ -227,6 +228,30 @@
     T.renderSentFiles();
   }
 
+  /* ---------- 과제 받기 ----------
+     학생 파일은 서버를 거치지 않고 이 기기로 바로 와요. 확인한 뒤 폴더(크롬·엣지) 또는 메모리에 저장하고 학생에게 알려 줘요. */
+  function extOf(name) { var i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase() : ''; }
+  function receiveSubmit(n, meta, blob) {
+    var s = S.students[n];
+    function reply(ok, msg, name) { if (rtc) rtc.send(n, { t: 'saved', id: meta.id, ok: ok, msg: msg || '', name: name || '' }); }
+    if (!s) return reply(false, '자리가 없어요');
+    if (!S.mode.collect || meta.taskId !== S.taskId) return reply(false, '지금은 과제를 걷지 않아요');
+    if (blob.size > S.task.maxMB * 1048576) return reply(false, '파일이 너무 커요(' + S.task.maxMB + 'MB까지)');
+    var type = C.taskTypes[S.task.accept] || C.taskTypes.any;
+    if (type.ext.length && type.ext.indexOf(extOf(meta.name || '')) < 0 && !(S.task.accept === 'image' && /^image\//.test(blob.type))) {
+      return reply(false, type.label + ' 파일만 낼 수 있어요');
+    }
+    CR.saver.save(S.task, n, s.nick, meta.name || '파일', blob).then(function (r) {
+      addLog('done', whoOf(s), '과제 받음: ' + r.name + (r.where === 'folder' ? '' : ' (모아 두기)'));
+      s.submitted = true;
+      T.render();
+      reply(true, '', r.name);
+    }, function (err) {
+      addLog('off', whoOf(s), '과제 저장 실패: ' + (err && err.message || err));
+      reply(false, '선생님 컴퓨터에 저장하지 못했어요');
+    });
+  }
+
   var watching = {};      // 실시간으로 보고 있는 학생 번호
   var relayN = 0, relay = null;   // "반 전체에 보여 주기" 중인 학생과 그 그림판
   function wantLive(n) { return !!watching[n] || relayN === n; }
@@ -253,6 +278,9 @@
           blobs[m.id].got[n] = true;
           refreshFiles();
         }
+      },
+      file: function (n, meta, blob) {
+        if (meta.kind === 'submit') receiveSubmit(n, meta, blob);
       },
       frame: function (n, buf) {
         var blob = new Blob([buf], { type: 'image/jpeg' });
@@ -297,7 +325,7 @@
       broadcasting: !!m.broadcast,
       easy: !!m.easy,
       showing: m.broadcast ? (S.showing || '') : '',
-      task: m.collect ? { id: S.taskId, title: '과제', openedAt: F.now() } : null
+      task: m.collect ? { id: S.taskId, title: S.task.title || '과제', accept: S.task.accept || 'any', maxMB: S.task.maxMB || 10, openedAt: F.now() } : null
     };
   }
   function fail(err) { T.showError('저장하지 못했어요: ' + CR.fb.friendly(err)); }

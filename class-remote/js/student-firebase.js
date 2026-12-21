@@ -16,6 +16,8 @@
   var got = {};       // 받은 파일: id → { blob, url }
   var pct = {};       // 받는 중: id → 0~100
   var fileRecs = [];  // Firebase files 목록(이름·링크)
+  var waitingSaved = {};  // 과제 보낸 뒤 선생님 답 기다리기: id → 함수
+  var teacherOn = true, submitCount = 0;
   function drawFiles() {
     S.setFiles(fileRecs.map(function (f) {
       var g = got[f.id];
@@ -73,8 +75,10 @@
     var task = '';
     listen(roomRef.child('state'), 'value', function (s) {
       var v = s.val() || {};
+      if ((v.task ? v.task.id : '') !== task) submitCount = 0;
       task = v.task ? v.task.id : '';
       S.setTeacherOnline(v.teacherOnline !== false);
+      teacherOn = v.teacherOnline !== false;
       // 선생님 화면을 새로 열었으면(tsid가 바뀜) 다시 연결해요
       if (rtc && v.teacherOnline !== false && v.tsid && v.tsid !== lastTsid) {
         lastTsid = v.tsid;
@@ -87,6 +91,7 @@
         collect: !!v.task,
         easy: !!v.easy,
         taskId: task,
+        task: v.task || null,
         showing: v.showing || ''
       });
       if (task) {
@@ -148,6 +153,7 @@
         S.toast('파일을 받았어요: ' + meta.name);
       },
       json: function (m) {
+        if (m.t === 'saved' && waitingSaved[m.id]) { waitingSaved[m.id](m); return; }
         if (m.t === 'live' && share) { share.live = !!m.on; schedule(0); }
       }
     };
@@ -260,10 +266,30 @@
       seatRef.update({ away: !!on, lastSeen: F.TS }).catch(function () {});
       if (!on && sec > 0) event('away', { sec: Math.min(86400, sec) });
     },
-    submit: function (taskId) {
-      if (!roomRef || !taskId) return Promise.reject(new Error('과제가 없어요'));
-      return roomRef.child('submissions/' + taskId + '/' + me.number).set({ uid: F.uid, at: F.TS }).then(function () {
-        return event('submit');
+    canSubmit: function () {
+      if (!teacherOn) return { ok: false, msg: '선생님 화면이 꺼져 있어서 지금은 낼 수 없어요.' };
+      if (!rtc || !rtc.ready()) return { ok: false, msg: '선생님 컴퓨터와 아직 연결되지 않아서 낼 수 없어요. 잠시 뒤 다시 눌러 봐요.' };
+      return { ok: true };
+    },
+    submit: function (taskId, file, onProgress) {
+      var link = rtc && rtc.ready();
+      if (!roomRef || !taskId || !file) return Promise.reject(new Error('과제가 없어요'));
+      if (!link) return Promise.reject(new Error('선생님 컴퓨터와 연결되지 않았어요'));
+      var id = CR.rtc.uid();
+      var answer = new Promise(function (ok, bad) {
+        var t = setTimeout(function () { delete waitingSaved[id]; bad(new Error('선생님 컴퓨터가 답하지 않아요')); }, 120000);
+        waitingSaved[id] = function (m) {
+          clearTimeout(t); delete waitingSaved[id];
+          if (m.ok) ok(m); else bad(new Error(m.msg || '선생님이 받지 못했어요'));
+        };
+      });
+      return link.sendFile({ id: id, name: file.name, kind: 'submit', taskId: taskId }, file, onProgress).then(function () {
+        return answer;
+      }).then(function (m) {
+        submitCount = Math.min(99, submitCount + 1);
+        return roomRef.child('submissions/' + taskId + '/' + me.number).set({
+          uid: F.uid, at: F.TS, name: String(m.name || file.name).slice(0, 120), count: submitCount
+        }).then(function () { return event('submit'); });
       });
     },
     leave: function () {}
