@@ -164,7 +164,7 @@
     fakeTimer = setTimeout(fakeTick, 4000);
     addLog('teacher', '', '연습 수업 시작 · 수업 코드 ' + S.code);
     var rb = document.getElementById('ribbon');
-    if (bus.ok) rb.innerHTML = '연습 모드 · 가짜 학생 ' + fakeList().length + '명이 움직여요. 같은 브라우저에서 <b>학생 화면(index.html?practice=1)</b>을 열면 함께 연습할 수 있어요. (가짜 학생 수: 주소 끝 ?fake=30)';
+    if (bus.ok) rb.textContent = '연습 모드 · 가짜 학생 ' + fakeList().length + '명 · 더보기 → 학생 화면 열기로 함께 연습해요';
   }
 
   T.use({
