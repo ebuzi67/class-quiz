@@ -4,7 +4,8 @@
    - 내 화면 보여 주기는 두 번째 영상 칸(shareTx)으로 보내요. 타이머로 사진을 찍지 않아서
      리모컨 탭이 뒤로 숨어도(다른 탭을 봐도) 브라우저가 계속 보내 줘요.
      평소에는 작게(180줄, 초당 2장), 선생님이 크게 볼 때만 크게(540줄, 초당 5장).
-   - 끊기거나 실패하면 조금 기다렸다가 다시 연결해요. 20초 넘게 안 되면 "직접 연결이 막혔을 수 있어요"를 알려요. */
+   - 끊기거나 실패하면 조금 기다렸다가(3·5·10·20초) 다시 연결해요.
+     한 번 실패는 흔해서 "연결하고 있어요"로 두고, 두 번 연달아(약 35초) 실패해야 "직접 연결이 막혔을 수 있어요"(failed)를 알려요. */
 window.CR = window.CR || {};
 (function () {
   function StudentRTC(roomRef, n, hooks) {
@@ -74,7 +75,7 @@ window.CR = window.CR || {};
     };
     this.setStatus('connecting');
     clearTimeout(this.failTimer);
-    this.failTimer = setTimeout(function () { if (self.pc === pc && pc.connectionState !== 'connected') self.fail(); }, 20000);
+    this.failTimer = setTimeout(function () { if (self.pc === pc && pc.connectionState !== 'connected') self.fail(); }, 15000);
 
     this.offerId = CR.rtc.uid();
     var id = this.offerId;
@@ -119,10 +120,10 @@ window.CR = window.CR || {};
     var self = this;
     if (this.stopped) return;
     clearTimeout(this.failTimer);
-    this.setStatus('failed');
     this.closePC();
     this.retry++;
-    var wait = Math.min(30, 5 * Math.pow(2, Math.min(this.retry - 1, 3))) * 1000;
+    this.setStatus(this.retry >= 2 ? 'failed' : 'connecting');
+    var wait = [3, 5, 10, 20][Math.min(this.retry - 1, 3)] * 1000;
     clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(function () { self.connect(); }, wait);
   };

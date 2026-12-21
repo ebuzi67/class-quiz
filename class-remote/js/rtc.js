@@ -15,10 +15,19 @@ window.CR = window.CR || {};
   function newPC() { return new RTCPeerConnection({ iceServers: ICE }); }
 
   // 후보(ICE)를 다 모을 때까지(또는 ms까지) 기다려요 → 신호를 한 번만 주고받으면 돼요
-  function waitIce(pc, ms) {
+  // 기본 ms(2.5초)가 지났어도 공유기 밖 주소(srflx, STUN으로 알아낸 주소)가 아직 없으면 max(4.5초)까지 더 기다려요.
+  // 안드로이드 크롬은 기기 안 주소를 이름(.local)으로 숨겨서, 처음 한 번은 STUN 답이 늦으면 연결이 잘 안 돼요.
+  function waitIce(pc, ms, max) {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();
+    ms = ms || 2500; max = Math.max(ms, max || 4500);
+    var start = Date.now();
     return new Promise(function (ok) {
-      var t = setTimeout(done, ms || 2500);
+      var t = setTimeout(tick, ms);
+      function hasOutside() { return /typ (srflx|relay)/.test((pc.localDescription && pc.localDescription.sdp) || ''); }
+      function tick() {
+        if (hasOutside() || Date.now() - start >= max) return done();
+        t = setTimeout(tick, 250);
+      }
       function done() { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', check); ok(); }
       function check() { if (pc.iceGatheringState === 'complete') done(); }
       pc.addEventListener('icegatheringstatechange', check);

@@ -128,7 +128,8 @@
   }
 
   // 기기가 잠들었다 깨거나 인터넷이 돌아오면 바로 다시 연결해요(끊김 복구)
-  function kick() { if (rtc && !rtc.stopped && rtc.status !== 'ok' && teacherOn) rtc.connect(); }
+  // 연결하는 중(신청을 보내고 답을 기다리는 중)에는 건드리지 않고, 실패해서 다음 시도를 기다릴 때만 바로 다시 해요
+  function kick() { if (rtc && !rtc.stopped && !rtc.pc && teacherOn) rtc.connect(); }
   window.addEventListener('online', kick);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(kick, 500); });
 
