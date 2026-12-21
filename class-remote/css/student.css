@@ -169,3 +169,5 @@ body.easy .chars button .c { width: 5.5rem; height: 5.5rem; }
   .chars button .c { width: 3.4rem; height: 3.4rem; }
   .tool { min-width: 8rem; }
 }
+
+.me-full { margin-left: auto; background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }

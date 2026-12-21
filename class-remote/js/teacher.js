@@ -202,8 +202,10 @@
   $('endYes').onclick = function () {
     $('endModal').hidden = true;
     var old = S.code;
+    // 알림 기록은 수업이 끝나면 지워요
+    S.log = []; renderLog();
     Promise.resolve(net.endClass()).then(function () {
-      addLog('teacher', '', '수업 ' + old + '을 끝냈어요');
+      addLog('teacher', '', '수업 ' + old + '을 끝내고 알림 기록을 지웠어요');
     });
   };
 

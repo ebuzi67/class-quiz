@@ -186,7 +186,8 @@
     // 선생님 화면 보기 ↔ 자유 시간
     $('stView').hidden = !mode.broadcast;
     $('stFree').hidden = !!mode.broadcast;
-    if (!mode.broadcast && document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    if (!mode.broadcast && document.fullscreenElement === $('viewStage')) document.exitFullscreen().catch(function () {});
+    $('btnMeFull').textContent = document.fullscreenElement ? '전체화면 끝' : '전체화면';
 
     // 공유 중 띠
     $('shareBand').hidden = !(inMain && me.sharing);
@@ -249,21 +250,47 @@
     else toast('이 기기는 전체화면이 안 돼요');
   };
 
-  // 다른 탭으로 나가면 선생님에게 알려요(돌아오면 몇 초 나가 있었는지도)
-  var awaySince = 0;
-  document.addEventListener('visibilitychange', function () {
+  /* 다른 탭·다른 프로그램으로 나가면(visibilitychange·blur·fullscreenchange) 5초가 지났을 때만 선생님에게 알려요.
+     돌아오면 몇 초 나가 있었는지 알리고 "선생님 화면으로 돌아왔어요"를 보여 줘요. 벌점·순위는 없어요. */
+  var awaySince = 0, awayMarked = false, awayTimer = 0;
+  function isAway() { return document.hidden || !document.hasFocus(); }
+  function checkAway() {
     if (!me.joined) return;
-    if (document.hidden) { awaySince = Date.now(); net.setAway(true, 0); }
-    else {
-      var sec = awaySince ? Math.round((Date.now() - awaySince) / 1000) : 0;
+    if (isAway()) {
+      if (awaySince) return;
+      awaySince = Date.now();
+      clearTimeout(awayTimer);
+      awayTimer = setTimeout(function () {
+        if (awaySince && isAway()) { awayMarked = true; net.setAway(true, 0); }
+      }, C.awayLogMinSec * 1000);
+    } else if (awaySince) {
+      var sec = Math.round((Date.now() - awaySince) / 1000);
+      clearTimeout(awayTimer);
       awaySince = 0;
-      net.setAway(false, sec);
+      if (awayMarked) {
+        awayMarked = false;
+        net.setAway(false, sec);
+        toast('선생님 화면으로 돌아왔어요');
+      }
     }
-  });
+  }
+  document.addEventListener('visibilitychange', checkAway);
+  window.addEventListener('blur', function () { setTimeout(checkAway, 50); });
+  window.addEventListener('focus', checkAway);
+  document.addEventListener('fullscreenchange', function () { setTimeout(checkAway, 50); applyMode(); });
+
+  // 학생 전체화면 버튼(앱 전체를 꽉 채워요)
+  $('btnMeFull').onclick = function () {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); return; }
+    var el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(function () { toast('이 기기는 전체화면이 안 돼요'); });
+    else toast('이 기기는 전체화면이 안 돼요');
+  };
   window.addEventListener('pagehide', function () { if (me.joined && net.leave) net.leave(); });
 
   /* ---------- 수업 끝·자리 비움 ---------- */
   function ended(text) {
+    clearTimeout(awayTimer); awaySince = 0; awayMarked = false;
     me.joined = false; me.sharing = false; me.submitted = false; me.locked = false; me.number = 0;
     mode = { broadcast: false, lock: false, collect: false, easy: mode.easy, taskId: '' };
     files = [];
