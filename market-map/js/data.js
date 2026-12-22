@@ -53,7 +53,7 @@
         ["mill", 3, 4], ["firestation", 6, 4], ["farm", 0, 5], ["orchard", 2, 5], ["farm", 3, 5], ["paddy", 5, 5]]
     },
     solsup: {
-      n: "솔숲마을", river: 4, road: { row: 4, col: 3, from: 0, to: 5 },
+      n: "솔숲마을", river: 4, riverFrom: 2, road: { row: 4, col: 3, from: 0, to: 5 },
       // 높이: 0 낮은 곳(초록) 1(노랑) 2(갈색) 3 가장 높은 곳(고동)
       high: ["1233321", "1223221", "0122210", "0011100", "0000000", "0000000"],
       at: [["dairy", 3, 1], ["beehive", 5, 1], ["farm", 1, 2], ["library", 1, 3], ["school", 0, 4], ["market", 3, 4], ["bridge", 4, 4], ["postoffice", 5, 4], ["mill", 2, 5], ["clinic", 6, 5]]
