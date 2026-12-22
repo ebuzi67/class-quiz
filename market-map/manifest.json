@@ -1,0 +1,17 @@
+{
+  "name": "우리 동네 장터 지도",
+  "short_name": "장터 지도",
+  "description": "지도를 읽어 재료를 찾고, 정해진 돈으로 골라 장터에 가게를 여는 3~4학년 사회 놀이",
+  "lang": "ko",
+  "id": "/class-quiz/market-map/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E9E6D6",
+  "theme_color": "#2F4A7A",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
