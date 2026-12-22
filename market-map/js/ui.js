@@ -39,7 +39,7 @@
   const backBtn = (fn, icon) => btn("round", icon || ICON.back, "뒤로 가기", fn, "back");
   const heading = (t) => el("h2", "heading fit", `<span>${t}</span>`, "title");
   // 읽어 주는 단추가 붙은 글. 단위(m)는 말로 바꿔 읽어요.
-  const speech = (t) => t.replace(/<[^>]+>/g, " ").replace(/(\d[\d,]*) m\b/g, "$1미터").replace(/\s+/g, " ").trim();
+  const speech = (t) => t.replace(/<[^>]+>/g, " ").replace(/(\d[\d,]*)\sm\b/g, "$1미터").replace(/\s+/g, " ").trim();
   const sayBtn = (text) => btn("say-btn", ICON.say, "읽어 주기", (e) => { const b = e.currentTarget; b.classList.add("on"); S.say(speech(typeof text === "function" ? text() : text)).then(() => b.classList.remove("on")); });
 
   // 가운데에 펼치는 종이. close가 없으면 안쪽 단추로만 닫혀요.

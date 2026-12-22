@@ -22,7 +22,7 @@
   const kinds = (map) => [...new Set(map.at.map((a) => a[0]))];
   function legend(day, map) {
     const e = el("div", "legend note", "", "legend");
-    if (day.kind === "symbol") e.innerHTML = `<h3>범례</h3><ul class="syms">${kinds(map).map((p) => `<li>${SYM[p]}<span>${PLACES[p]}</span></li>`).join("")}</ul><p class="unit">한 칸은 ${day.m} m예요.</p>`;
+    if (day.kind === "symbol") e.innerHTML = `<h3>범례</h3><ul class="syms">${kinds(map).map((p) => `<li class="k-${p}">${SYM[p]}<span>${PLACES[p]}</span></li>`).join("")}</ul><p class="unit">한 칸은 ${day.m} m예요.</p>`;
     else if (day.kind === "height") e.innerHTML = `<h3>땅의 높이</h3><ul class="highs">${HEIGHTS.map((n, i) => `<li><i class="h${i}"></i><span>${n}</span><em>${["100 m보다 낮아요", "100~200 m", "200~300 m", "300 m보다 높아요"][i]}</em></li>`).reverse().join("")}</ul><p class="unit">한 칸은 ${day.m} m예요.</p>`;
     else e.innerHTML = `<div class="way">${rose(true)}</div><p class="unit">지도의 위쪽이 북쪽이에요.</p>`;
     return e;

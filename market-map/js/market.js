@@ -53,7 +53,7 @@
     root.append(U.backBtn(() => buy(d)), U.heading("이웃 마을과 바꾸기"), U.soundBtn(), map, ex, info);
     function draw() { $$(".extra", ex).forEach((e) => e.classList.toggle("on", e.dataset.g === pick)); $$(".town", map).forEach((e) => e.classList.toggle("on", e.dataset.k === town)); }
     function say(html, plain, ...bs) { info.innerHTML = ""; const p = el("div", "body fit", html); info.append(p, U.sayBtn(plain || html)); if (bs.length) { const r = el("div", "acts"); r.append(...bs); info.appendChild(r); } U.fit(p); }
-    function hello() { say(`<p>지도가 멀어졌어요. 이제 자의 길이가 5 km를 뜻해요.</p><p>수레는 하루에 <b>한 번</b>만 떠나요. 마을을 눌러 어떤 곳인지 읽고, 넉넉한 것을 골라 보내요.</p>`); }
+    function hello() { say(`<p>지도가 멀어졌어요. 이제 자의 길이가 5\u00a0km를 뜻해요.</p><p>수레는 하루에 <b>한 번</b>만 떠나요. 마을을 눌러 어떤 곳인지 읽고, 넉넉한 것을 골라 보내요.</p>`); }
     function tap(k) { town = k; S.sfx("pick"); draw(); if (pick) offer(k, pick); else about(k); }
     function about(k) { const T = TOWNS[k], t = day.trade.find((x) => x.town === k); say(`<h3>${T.n}</h3><p class="view">${img("towns", k)}</p><p>${T.dir}에 있어요. ${T.land}</p><p class="gives">${goods(t.give)}<span>${R.josa(GOODS[t.give].n, "이", "가")} 많이 나요.</span></p><p>무엇이 부족할까요?</p>`); }
     function offer(k, g) {
