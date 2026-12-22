@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>글자 공방 마을 녹음실</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face { font-family: "NSR"; src: url("fonts/nsr-bold.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "NSR"; src: url("fonts/nsr-extrabold.woff2") format("woff2"); font-weight: 800; }
+:root { --ink: #22303C; --blue: #2B6CB8; --yellow: #FFC93C; --sky: #E8F3FA; } * { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--sky) url("img/bg/table.webp") center / cover fixed; color: var(--ink); font: 700 19px/1.5 "NSR", sans-serif; word-break: keep-all; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 330px 1fr; gap: 18px; } h1 { font-size: 32px; font-weight: 800; margin: 0; } p { margin: 6px 0; }
+.box { background: #fff; border: 3.5px solid var(--ink); border-radius: 22px 30px 24px 32px / 30px 22px 32px 24px; padding: 18px 22px; box-shadow: 0 6px 0 var(--ink); } .top { grid-column: 1 / 3; }
+button { font: inherit; font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 16px 22px 17px 24px / 22px 16px 24px 17px; padding: 12px 22px; min-height: 58px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); } button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); } button:disabled { opacity: .45; } button:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+.list { max-height: 68vh; overflow: auto; } .list h2 { font-size: 20px; font-weight: 800; margin: 14px 0 4px; } .list h2:first-child { margin-top: 0; }
+.row { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; box-shadow: none; padding: 7px 10px; min-height: 0; border-radius: 10px; font-weight: 700; } .row.now { background: var(--yellow); } .row small { opacity: .6; white-space: nowrap; }
+.stage { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 420px; } .stage img { height: 150px; } .say { font-size: 58px; font-weight: 800; line-height: 1.25; }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; } .rec { background: var(--blue); color: #fff; font-size: 27px; padding: 18px 44px; } .rec.on { background: var(--yellow); color: var(--ink); } .meter { width: 320px; max-width: 90%; height: 16px; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--blue); }
+@media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } .top { grid-column: 1; } .list { max-height: 34vh; order: 3; } .say { font-size: 44px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="box top"><h1>글자 공방 마을 녹음실</h1><p id="info"></p><p>조용한 곳에서 한 뼘 떨어져 또박또박 읽어요. 녹음은 이 기기에만 있고, 다음에 열어도 이어서 할 수 있어요.</p>
+    <div class="acts" style="justify-content:flex-start"><button id="zip">녹음 파일 모두 받기</button><button id="wipe">녹음 모두 지우기</button></div></header>
+  <nav class="box list" id="list"></nav>
+  <main class="box stage"><div id="pic"></div><div class="say" id="say"></div><p id="note"></p><div class="meter"><i id="bar"></i></div>
+    <div class="acts"><button class="rec" id="rec">녹음하기</button></div>
+    <div class="acts"><button id="play">들어 보기</button><button id="prev">앞으로</button><button id="next">다음으로</button><button id="del">이것만 지우기</button></div></main>
+</div>
+<script src="js/hangul.js"></script>
+<script src="js/words.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), W = Words, H = Hangul, RATE = 24000, LONG = 12;
+const all = W.SHOPS.flatMap((s) => s.stages.flat()), used = new Set(all.flatMap((x) => [...H.pieces(x.w), ...H.pieces(x.wrong), ...x.extra]));
+const GROUPS = [["낱말", all.map((x) => ({ key: "word/" + x.art, say: x.w, img: "things/" + x.art, note: "손님이 찾는 낱말이에요. 글자를 띄지 말고 자연스럽게 읽어요." }))],
+  ["함께 쓰는 말", Object.values(W.LINES).map((l) => ({ key: "common/" + l[0], say: l[1], note: "손님과 안내 말이에요." }))],
+  ["숨은 소리", all.filter((x) => x.hint).map((x) => ({ key: "hint/" + x.art, say: x.hint.say, img: "things/" + x.art, note: `낱말은 '${x.w}'예요. 쉼표에서 살짝 쉬면서 적힌 대로 한 글자씩 읽어요.` }))],
+  ["마을 사람", Object.values(W.PEOPLE).flat().map((p) => ({ key: "people/" + p.id, say: `${p.name}. ${p.say}`, img: "people/" + p.id, note: "카드가 나올 때 읽는 말이에요." }))],
+  ["글자 조각", H.CHO.concat(H.JUNG).map((j, i) => ({ key: "jamo/" + i, say: H.NAMES[j], j, note: `조각 ${j}을 누르면 나와요.` })).filter((x) => used.has(x.j))]];
+const items = GROUPS.flatMap((g) => g[1]), have = new Map(); let at = 0, db = null, ctx = null, rec = null, player = null;
+
+const store = (mode) => db && db.transaction("wav", mode).objectStore("wav"), done = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function openDB() {
+  try { const r = indexedDB.open("hangul-town-recorder", 1); r.onupgradeneeded = () => r.result.createObjectStore("wav"); db = await done(r); const keys = await done(store("readonly").getAllKeys()), vals = await done(store("readonly").getAll()); keys.forEach((k, i) => have.set(k, vals[i])); } catch (e) { db = null; }
+}
+async function keep(key, wav) { if (wav) have.set(key, wav); else have.delete(key); try { if (db) await done(wav ? store("readwrite").put(wav, key) : store("readwrite").delete(key)); } catch (e) { $("note").textContent = "이 기기에 저장하지 못했어요. 창을 닫기 전에 꼭 모두 받기를 눌러 주세요."; } }
+
+// 앞뒤 조용한 곳을 자르고, 크기를 맞추고, 한 줄 소리(모노) WAV로 만들어요
+async function toWav(blob) {
+  const raw = await ctx.decodeAudioData(await blob.arrayBuffer()), off = new OfflineAudioContext(1, Math.max(1, Math.ceil(raw.duration * RATE)), RATE), s = off.createBufferSource(); s.buffer = raw; s.connect(off.destination); s.start();
+  const d = (await off.startRendering()).getChannelData(0); let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v)); if (peak < 0.02) return null;
+  return encode(trim(d, peak), 0.85 / peak);
+}
+function trim(d, peak) { // 10ms씩 재서 가장 큰 소리의 6%보다 큰 곳만 남겨요
+  const n = RATE / 100, on = []; for (let i = 0; i + n <= d.length; i += n) { let e = 0; for (let k = 0; k < n; k++) e += d[i + k] * d[i + k]; if (Math.sqrt(e / n) > peak * 0.06) on.push(i); }
+  if (!on.length) return d; return d.slice(Math.max(0, on[0] - RATE * 0.08), Math.min(d.length, on[on.length - 1] + n + RATE * 0.18));
+}
+function encode(d, gain) {
+  const b = new DataView(new ArrayBuffer(44 + d.length * 2)), str = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); b.setUint32(4, 36 + d.length * 2, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, "data"); b.setUint32(40, d.length * 2, true);
+  const fade = RATE * 0.01; d.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v * gain * Math.min(1, i / fade, (d.length - 1 - i) / fade))) * 32767, true)); return new Uint8Array(b.buffer);
+}
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) { // 압축하지 않고 묶기만 하는 zip
+  const parts = [], dir = []; let at = 0; const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, date = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+  for (const [name, data] of files) {
+    const nm = new TextEncoder().encode(name); let c = 0xffffffff; for (const v of data) c = CRC[(c ^ v) & 255] ^ (c >>> 8); c = (c ^ 0xffffffff) >>> 0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra ? 46 : 30)); let o = 0; const u4 = (x) => { v.setUint32(o, x, true); o += 4; }, u2 = (x) => { v.setUint16(o, x, true); o += 2; }; u4(sig); if (extra) u2(20); u2(20); u2(0x800); u2(0); u2(time); u2(date); u4(c); u4(data.length); u4(data.length); u2(nm.length); u2(0); if (extra) { u2(0); u2(0); u2(0); u4(0); u4(at); } return new Uint8Array(v.buffer); };
+    dir.push(head(0x02014b50, true), nm); const h = head(0x04034b50, false); parts.push(h, nm, data); at += h.length + nm.length + data.length;
+  }
+  const size = dir.reduce((a, x) => a + x.length, 0), end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true); return new Blob([...parts, ...dir, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+function bundle() { const map = {}, files = []; items.forEach((x) => { if (have.has(x.key)) { map[x.key] = x.key + ".wav"; files.push(["audio/" + x.key + ".wav", have.get(x.key)]); } }); files.push(["audio/list.js", new TextEncoder().encode("// 녹음실에서 만든 녹음 파일 목록\nwindow.AUDIO_FILES = " + JSON.stringify(map, null, 2) + ";\n")]); return files; }
+
+function paint() {
+  const x = items[at], got = have.has(x.key); $("say").textContent = x.j ? `${x.j}  ${x.say}` : x.say; $("note").textContent = x.note; $("pic").innerHTML = x.img ? `<img alt="" src="img/${x.img}.webp">` : "";
+  $("play").disabled = $("del").disabled = !got; $("prev").disabled = !at; $("next").disabled = at === items.length - 1; $("rec").textContent = got ? "다시 녹음하기" : "녹음하기"; $("rec").classList.remove("on");
+  $("info").textContent = `모두 ${items.length}개 가운데 ${items.filter((i) => have.has(i.key)).length}개를 녹음했어요. 녹음하지 않은 말은 태블릿이 읽어 줘요.`; $("zip").disabled = $("wipe").disabled = !have.size;
+  const top = $("list").scrollTop; $("list").innerHTML = ""; let i = 0; GROUPS.forEach(([name, list]) => { const h = document.createElement("h2"); h.textContent = `${name} ${list.filter((v) => have.has(v.key)).length}/${list.length}`; $("list").append(h); list.forEach((v) => { const b = document.createElement("button"), n = i++; b.className = "row" + (n === at ? " now" : ""); b.innerHTML = `<span>${v.j ? v.j + " " : ""}${v.say}</span><small>${have.has(v.key) ? "녹음함" : ""}</small>`; b.onclick = () => go(n); $("list").append(b); }); });
+  $("list").scrollTop = top; const now = $("list").querySelector(".now"); if (now.offsetTop < top || now.offsetTop > top + $("list").clientHeight - 60) $("list").scrollTop = now.offsetTop - 120;
+}
+function go(n) { if (rec) return; if (player) player.pause(); at = Math.max(0, Math.min(items.length - 1, n)); paint(); }
+function play() { const v = have.get(items[at].key); if (!v) return; if (player) player.pause(); const u = URL.createObjectURL(new Blob([v], { type: "audio/wav" })); player = new Audio(u); player.onended = () => URL.revokeObjectURL(u); player.play(); }
+async function record() {
+  if (rec) { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $("note").textContent = "이 브라우저에서는 녹음할 수 없어요. 크롬이나 사파리 새 버전으로 열어 주세요."; return; }
+  let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); } catch (e) { $("note").textContent = "마이크를 쓸 수 없어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요."; return; }
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); const an = ctx.createAnalyser(), src = ctx.createMediaStreamSource(mic), buf = new Uint8Array(an.fftSize), bits = [], x = items[at]; src.connect(an);
+  rec = new MediaRecorder(mic); rec.ondataavailable = (e) => bits.push(e.data); const stop = setTimeout(() => rec && rec.stop(), LONG * 1000);
+  const meter = () => { if (!rec) { $("bar").style.width = 0; return; } an.getByteTimeDomainData(buf); let p = 0; buf.forEach((v) => { p = Math.max(p, Math.abs(v - 128)); }); $("bar").style.width = Math.min(100, p / 1.1) + "%"; requestAnimationFrame(meter); };
+  rec.onstop = async () => { clearTimeout(stop); mic.getTracks().forEach((t) => t.stop()); src.disconnect(); const type = rec.mimeType; rec = null; let wav = null; try { wav = await toWav(new Blob(bits, { type })); } catch (e) { /* 아래에서 알려요 */ } if (wav) await keep(x.key, wav); paint(); if (wav) play(); else $("note").textContent = "소리가 거의 안 들렸어요. 조금 더 가까이에서 다시 해 주세요."; };
+  rec.start(); $("rec").textContent = "다 읽었어요"; $("rec").classList.add("on"); $("note").textContent = "지금 읽어 주세요."; meter();
+}
+$("rec").onclick = record; $("play").onclick = play; $("prev").onclick = () => go(at - 1); $("next").onclick = () => go(at + 1); $("del").onclick = async () => { await keep(items[at].key, null); paint(); };
+$("zip").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(zip(bundle())); a.download = "글자공방마을_녹음.zip"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); $("note").textContent = "받은 묶음을 Claude Code에 주고 '녹음을 넣어 줘'라고 하면 돼요."; };
+let sure = 0; $("wipe").onclick = async () => { if (Date.now() - sure > 5000) { sure = Date.now(); $("wipe").textContent = "정말 모두 지울까요? 한 번 더 누르기"; setTimeout(() => { $("wipe").textContent = "녹음 모두 지우기"; }, 5000); return; } sure = 0; for (const k of [...have.keys()]) await keep(k, null); $("wipe").textContent = "녹음 모두 지우기"; go(0); };
+window.Recorder = { items, trim, encode, zip, bundle, have, go }; openDB().then(() => { const n = items.findIndex((x) => !have.has(x.key)); at = n < 0 ? 0 : n; paint(); });
+</script>
+</body>
+</html>

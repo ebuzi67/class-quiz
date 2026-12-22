@@ -18,6 +18,7 @@
 ├─ history/                  역사 탐험대 (5-2 한국사 예습·복습, history/README.md)
 ├─ motion/                   무브무브 놀이터 (모션 게임 8가지, 앱 하나)
 ├─ village/                  꼬마 발명가 마을
+├─ hangul-town/              글자 공방 마을 (1~2학년, 듣고 자음·모음으로 낱말 만들기, hangul-town/README.md)
 ├─ pixel-lab/                픽셀 마법사 연구소 (코딩 블록으로 픽셀 그림·애니메이션 만들기)
 ├─ help/                     저요! 저요! 도와주세요 (학급 도움 요청, 방 번호로 선생님 화면에 실시간 알림 — help/README.md)
 ├─ endermite-chat/           엔더마이트와 대화하기 (마인크래프트 엔더마이트 채팅, 앱 하나)

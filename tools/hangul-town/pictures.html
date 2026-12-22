@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>글자 공방 마을 그림 확인</title>
+<style>body{margin:0;padding:20px;background:#E8F3FA;color:#22303C;font:700 18px/1.4 sans-serif}h2{margin:22px 0 8px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}figure{margin:0;padding:12px;background:#fff;border-radius:16px;text-align:center}img{width:100%;height:140px;object-fit:contain}.hide figcaption{visibility:hidden}button{font:inherit;padding:14px 24px}</style></head>
+<body><h1>그림 확인</h1><p>이름을 가리고 아이에게 "이게 뭐예요?"라고 물어보세요. 못 알아보는 그림은 hangul-town/img/things/ 안의 같은 이름 파일을 바꾸면 돼요.</p><button onclick="document.body.classList.toggle('hide')">이름 가리기 / 보이기</button><div id="o"></div>
+<script src="../../hangul-town/js/words.js"></script><script>
+const fig = (d, a, n) => `<figure><img src="../../hangul-town/img/${d}/${a}.webp" alt=""><figcaption>${n}</figcaption></figure>`, box = (t, h) => `<h2>${t}</h2><div class="g">${h}</div>`;
+document.getElementById("o").innerHTML = Words.SHOPS.map((s) => box(s.name, s.stages.flat().map((x) => fig("things", x.art, x.w)).join(""))).join("") + box("마을 사람", Object.values(Words.PEOPLE).flat().map((p) => fig("people", p.id, p.name)).join("")) + box("건물", Object.values(Words.PEOPLE).flat().map((p) => fig("places", p.place, p.placeName)).join(""));
+</script></body></html>
