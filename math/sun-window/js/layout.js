@@ -43,7 +43,9 @@
     L.pick = tall ? box(p, sy + 5, room, sh - 10) : box(p, sy + 5, room, sh - 10); // 떠올리기의 세 모양
     // 할아버지, 말, 도움 등, 숫자
     if (!tall) { const x0 = p * 2 + room, mh = sh - 6, mw = mh * .354, lw = clamp(58, sh * .56, 104), sx = x0 + mw + p, sw = w1 - p * 2 - lw - sx; L.man = box(x0, sy + 6, mw, mh); L.say = box(sx, sy + 8, sw, sh - 16); L.lamp = box(w1 - p - lw, sy + (sh - lw * 1.27) / 2, lw, lw * 1.27); const nb = clamp(54, sh * .44, 80), nw = nb * 3 + p * 2; L.nums = [0, 1, 2].map((i) => box(w1 - p - nw + i * (nb + p), sy + (sh - nb) / 2, nb, nb)); L.sayAsk = box(sx, sy + 8, w1 - p * 2 - nw - sx, sh - 16); }
-    else { const [x0, y0, cw, ch] = L.col, lw = clamp(56, cw * .42, 92), lh = lw * 1.27, mh = Math.min(ch * (lib ? .46 : .38), (cw - lw - 6) / .354, 330), mw = mh * .354, top2 = lib ? Math.min(ch * .33, 300) : ch - mh - 8, nv = Math.min(74, (ch - top2 - mh - 44) / 3); L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); if (lib) L.nums = [0, 1, 2].map((i) => box(x0 + (cw - nv) / 2, y0 + top2 + 12 + i * (nv + 8), nv, nv)); }
+    else { const [x0, y0, cw, ch] = L.col, lw = Math.min(clamp(56, cw * .42, 92), Math.max(48, ch * (lib ? 1 : .42) / 1.27)), lh = lw * 1.27, top1 = Math.min(ch * .33, 300), man = (k) => Math.min(k, (cw - lw - 6) / .354, 330), nr = Math.min(74, (cw - 24) / 3);
+      const row = lib && (ch - top1 - man(ch * .46) - 44) / 3 < 54, mh = man(row ? ch - top1 - nr - 28 : ch * (lib ? .46 : .38)), mw = mh * .354, top2 = lib ? top1 : ch - Math.max(mh, lh) - 8, nv = Math.min(74, (ch - top2 - mh - 44) / 3); // 기둥이 짧으면 숫자를 옆으로 늘어놓아요
+      L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); if (lib) L.nums = [0, 1, 2].map((i) => row ? box(x0 + (cw - nr * 3 - 16) / 2 + i * (nr + 8), y0 + top2 + 12, nr, nr) : box(x0 + (cw - nv) / 2, y0 + top2 + 12 + i * (nv + 8), nv, nv)); }
     return L;
   }
   // 작업대에서 조각의 네모가 놓이는 왼쪽 위. 도서관은 유리창과 모눈이 이어지고, 떠올리기 조각은 제자리와 같은 줄이에요.
