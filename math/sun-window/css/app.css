@@ -1,0 +1,54 @@
+/* 햇살 유리창 공방: 색 네 가지는 여기 한 곳(먹색, 쪽빛, 겨자, 모시). 그림만 제 색을 가져요.
+   자리는 js/layout.js가 정하고, 글자 크기는 js/type.js가 재요. 여기서는 생김새만 정해요. --u는 화면에 맞춘 기본 크기. */
+:root { --ink: #2A2733; --indigo: #2F4A7A; --mustard: #E6AE3C; --mosi: #E9E6D6; --u: 18px; }
+@font-face { font-family: "SunWindowTitle"; src: url("../fonts/title.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "SunWindowText"; src: url("../fonts/text-bold.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "SunWindowText"; src: url("../fonts/text-extrabold.woff2") format("woff2"); font-weight: 800; font-display: block; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--mosi); color: var(--ink); font: 700 var(--u)/1.36 "SunWindowText", sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; word-break: keep-all; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#app, .wrap, .veil { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+img, svg { display: block; } img { -webkit-user-drag: none; } h1, h2, h3, p { margin: 0; font-weight: 700; } i { font-style: normal; } svg { overflow: visible; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; } button:focus-visible { outline: 4px solid var(--mustard); outline-offset: 2px; }
+.icon { width: 1em; height: 1em; display: block; } .ic { display: block; flex: none; } .line { white-space: nowrap; }
+
+/* 종이, 나무 푯말, 둥근 종이 */
+.note, .paper, .toast, .bench { border: 13px solid transparent; border-image: url("../img/ui/note.webp") 34 fill / 25px stretch; }
+.note.on { border-image-source: url("../img/ui/note_on.webp"); }
+.sign { border: 14px solid transparent; border-bottom-width: 21px; border-image: url("../img/ui/sign.webp") 40 44 48 44 fill / 27px 30px 33px 30px stretch; font-family: "SunWindowTitle", "SunWindowText"; font-weight: 400; }
+.disc { background: url("../img/ui/disc.webp") center / 100% 100% no-repeat; color: var(--indigo); } .disc.num { color: var(--ink); } .disc.on { background-image: url("../img/ui/disc_on.webp"); color: var(--ink); }
+.btn { display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; transition: transform .09s; } .btn > .in { display: flex; align-items: center; justify-content: center; } .btn > .in > .ic + .t { margin-left: 7px; } .btn:active { transform: translateY(3px) scale(.98); } .btn:disabled { cursor: default; opacity: .55; } .btn:disabled:active { transform: none; } .note .ic { color: var(--indigo); } .sign .t, .sign > .in { font-weight: 400; }
+.txt { display: flex; align-items: center; justify-content: center; text-align: center; } .txt.l { justify-content: flex-start; text-align: left; } .txt.x { font-weight: 800; } .txt.blue { color: var(--indigo); } .txt.tt { font-family: "SunWindowTitle"; font-weight: 400; color: var(--indigo); }
+.heading { display: flex; align-items: center; justify-content: center; border: 9px solid transparent; border-image: url("../img/ui/note.webp") 34 fill / 18px stretch; } .heading h2 { font-family: "SunWindowTitle", "SunWindowText"; font-weight: 400; color: var(--indigo); text-align: center; margin: -9px; }
+.say-btn { color: var(--indigo); display: flex; align-items: center; justify-content: center; } .say-btn.on { color: var(--mustard); }
+.frame { border: 20px solid transparent; border-image: url("../img/ui/frame.webp") 48 stretch; pointer-events: none; }
+.wrap { background: var(--mosi) url("../img/ui/wall.webp") center / cover; }
+.dusk { background-image: url("../img/ui/dusk.webp"); background-position: center 60%; } .tall .dusk { background-image: url("../img/ui/dusk_tall.webp"); }
+.sky div { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: url("../img/ui/dusk_warm.webp") center 60% / cover; } .tall .sky div { background-image: url("../img/ui/dusk_tall_warm.webp"); } .warming { animation: warming 1.6s ease-out both; } @keyframes warming { from { opacity: var(--was); } }
+
+/* 공방: 손가락은 버튼과 바깥 #app만 받아요 */
+.shop-wrap { pointer-events: none; } .shop-wrap button, .shop-wrap .veil-tap { pointer-events: auto; }
+.shadow { box-shadow: 0 9px 14px rgba(42, 39, 51, .34); }
+.shelf { background: url("../img/ui/shelf.webp") center top / cover; box-shadow: 0 -5px 0 rgba(42, 39, 51, .72), 0 -10px 16px rgba(42, 39, 51, .22); }
+.at { position: absolute; pointer-events: none; } .ghost { opacity: .3; } .float { z-index: 40; } .off { visibility: hidden; }
+.ringed { animation: ringed 1.1s ease-in-out infinite alternate; } @keyframes ringed { from { opacity: .62; } to { opacity: 1; } }
+.dot { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--mustard); border: 3px solid var(--ink); position: absolute; z-index: 5; animation: dot .35s ease-out; pointer-events: none; } @keyframes dot { from { transform: scale(.2); } 70% { transform: scale(1.3); } }
+.blink { animation: blink .7s ease-in-out 1; } @keyframes blink { 40% { transform: translateY(-7px) scale(1.06); } } .settle { animation: settle .3s ease-out; } @keyframes settle { from { transform: scale(1.09); } }
+.starred { position: absolute; font-size: calc(var(--u) * 1.5); z-index: 3; pointer-events: none; }
+.speech { border: 12px solid transparent; border-image: url("../img/ui/note.webp") 34 fill / 22px stretch; } .man img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.lamp { background: url("../img/ui/lamp.webp") center / contain no-repeat; } .lamp.on { background-image: url("../img/ui/lamp_on.webp"); } .lamp.call { animation: call 1s ease-in-out infinite; } @keyframes call { 50% { transform: rotate(-7deg) scale(1.08); } } .lamp b { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font-weight: 800; font-size: calc(var(--u) * .86); line-height: 1.25; background: var(--mosi); border-radius: .6em; padding: 0 .5em; white-space: nowrap; }
+.info { border-radius: 14px 18px 13px 19px; background: var(--mustard); box-shadow: inset 0 0 0 2.5px var(--ink); } .fly { animation: fly 1.5s ease-in-out 2 both; opacity: .72; } @keyframes fly { 0%, 12% { transform: none; } 70%, 92% { transform: translate(var(--dx), var(--dy)); } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.option { border: 10px solid transparent; border-image: url("../img/ui/note.webp") 34 fill / 20px stretch; } .option svg { margin: 0 auto; } .option { display: flex; align-items: center; justify-content: center; }
+.sunray { pointer-events: none; opacity: 0; animation: sun 2.6s ease-in-out both; } @keyframes sun { 25%, 100% { opacity: 1; } } .beam { background: linear-gradient(105deg, rgba(230, 174, 60, 0) 8%, rgba(233, 230, 214, .62) 22%, rgba(230, 174, 60, .16) 36%, rgba(233, 230, 214, .5) 52%, rgba(230, 174, 60, 0) 74%); } .pool { transform: skewX(-24deg); filter: blur(9px) saturate(1.5); opacity: .72; border-radius: 30px; overflow: hidden; } .pool img { width: 100%; height: 100%; transform: scaleY(-1); }
+
+/* 시작, 마을 */
+.name svg { position: absolute; left: 0; top: 0; }
+.house img { position: absolute; left: 0; top: 0; width: 100%; } .house { transition: transform .1s; } .house:active { transform: scale(.98); } .house .new { animation: lit 1.2s ease-out both; } @keyframes lit { from { opacity: 0; } 50% { opacity: 1; } 65% { opacity: .5; } } .label { position: absolute; display: flex; align-items: center; justify-content: center; gap: 6px; border: 8px solid transparent; border-image: url("../img/ui/note.webp") 34 fill / 16px stretch; font-weight: 800; white-space: nowrap; } .label .icon { color: var(--indigo); } .house.now .label { border-image-source: url("../img/ui/note_on.webp"); }
+.folk { position: absolute; bottom: 0; } .folk img { position: absolute; bottom: 0; }
+.cell { border: 12px solid transparent; border-image: url("../img/ui/note.webp") 34 fill / 22px stretch; } .cell.now { border-image-source: url("../img/ui/note_on.webp"); } .thumb { position: absolute; } .glowing .gl { box-shadow: 0 0 20px 7px rgba(230, 174, 60, .75); } .stamp { position: absolute; background: var(--indigo); color: var(--mosi); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px var(--mosi); z-index: 3; }
+.pic { position: absolute; border-radius: 10px; box-shadow: 0 0 0 2.5px var(--ink); object-fit: cover; }
+
+/* 문장 만들기, 무늬, 펼치는 종이 */
+.blank { display: inline-block; text-align: center; border-bottom: 3px solid var(--indigo); color: var(--indigo); font-weight: 800; line-height: 1.12; } .blank.now { background: rgba(230, 174, 60, .55); border-radius: 8px 9px 0 0; } .blank.no { background: var(--mustard); color: var(--ink); border-radius: 8px 9px 0 0; }
+.tile { position: absolute; } .tile img { width: 100%; height: 100%; } .tile.in { animation: settle .3s ease-out; } .hole { background: rgba(233, 230, 214, .9); box-shadow: inset 0 0 0 1.5px rgba(42, 39, 51, .35); } .hole.now { box-shadow: inset 0 0 0 5px var(--mustard); }
+.veil { background: rgba(42, 39, 51, .55); z-index: 30; } .paper { animation: open .24s ease-out; border-image-width: 32px; } @keyframes open { from { transform: scale(.94); opacity: 0; } } .toast { z-index: 60; display: flex; align-items: center; justify-content: center; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ringed, .lamp.call, .blink, .settle, .dot, .paper { animation: none; } }

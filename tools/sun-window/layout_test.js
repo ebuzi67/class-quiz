@@ -1,0 +1,25 @@
+// 자리 검사: node tools/sun-window/layout_test.js  (여러 화면 크기에서 겹치거나 화면 밖으로 나가는 자리가 없는지)
+const J = "../../math/sun-window/js/", { PUZZLES } = require(J + "puzzles.js"), R = require(J + "rules.js"), L = require(J + "layout.js"); let ok = 0, bad = 0; L.edge = +process.env.EDGE || 0;
+const SIZES = [[1280, 800], [1024, 768], [962, 601], [601, 962], [960, 540], [1024, 600], [1180, 820], [1194, 834], [1280, 648], [1366, 625], [1366, 768], [1368, 912], [1536, 730], [1920, 1080], [800, 1280], [820, 1180], [768, 1024], [600, 1024], [912, 1368], [1080, 1920]];
+const hit = (a, b) => a[0] < b[0] + b[2] - 1 && b[0] < a[0] + a[2] - 1 && a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1, low = {};
+const run = (at, w, h, B, free) => {
+  const t = (c, m) => { if (c) ok++; else { bad++; if (bad < 60) console.log("✗", at, `${w}×${h}`, m); } }, K = Object.keys(B);
+  K.forEach((k) => { const [x, y, a, b] = B[k]; t([x, y, a, b].every(Number.isFinite) && a > 0 && b > 0, `${k} 크기 ${B[k]}`); t(x >= 0 && y >= 0 && x + a <= w + 1 && y + b <= h + 1, `${k} 화면 밖 ${B[k]}`); });
+  K.forEach((a, i) => K.slice(i + 1).forEach((b) => { if (!free(a, b)) t(!hit(B[a], B[b]), `${a} 와 ${b} 겹침 ${B[a]} / ${B[b]}`); })); return t;
+};
+for (const [w, h] of SIZES) {
+  for (const q of PUZZLES) {
+    const l = L.shop(w, h, q), B = {}, s = l.s, tall = h > w; ["back", "title", "info", "reset", "window", "bench", "shelf", "left", "right", "up", "down", "cw", "ccw", "cwName", "ccwName", "flipName", "turnName", "turnName2", "man", "say", "lamp"].forEach((k) => { if (l[k]) B[k] = l[k]; }); Object.keys(l.slot).forEach((k) => { B["slot" + k] = l.slot[k].hit; });
+    const inB = ["left", "right", "up", "down", "cw", "ccw", "cwName", "ccwName", "flipName", "turnName", "turnName2", "bench"].concat(tall ? ["info"] : []), t = run(q.id, w, h, B, (a, b) => (a === "bench" && inB.includes(b)) || (b === "bench" && inB.includes(a)) || ((a === "shelf" || b === "shelf")));
+    low[`${w}×${h}`] = Math.min(low[`${w}×${h}`] || 999, s); t(s >= 52, "한 칸이 작음 " + s); inB.forEach((k) => { if (l[k] && k !== "bench") t(l[k][0] >= l.bench[0] && l[k][1] >= l.bench[1] - 1 && l[k][0] + l[k][2] <= l.bench[0] + l.bench[2] && l[k][1] + l[k][3] <= l.bench[1] + l.bench[3] + 1, k + " 작업대 밖"); });
+    ["man", "say", "lamp"].concat(Object.keys(l.slot).map((k) => "slot" + k)).forEach((k) => { if (!tall) t(B[k][1] >= l.shelf[1], k + " 선반 위로 나감"); }); ["left", "right", "up", "down", "cw", "ccw", "back", "reset", "lamp"].forEach((k) => { if (l[k]) t(l[k][2] >= 48 && l[k][3] >= 48, k + " 누르기에 작음 " + l[k]); }); t(l.say[2] >= 140 && l.say[3] >= 90, "말이 좁음 " + l.say);
+    // 여섯 움직임 어느 모양으로 놓여도 작업대 안에 있고 화살표를 가리지 않는지
+    R.pieceKeys(q).forEach((k) => R.placeOf(q).moves.forEach((m) => { const c = R.movedCells(q, k, m), pw = Math.max(...c.map((v) => v[0])) + 1, ph = Math.max(...c.map((v) => v[1])) + 1, [px, py] = L.benchSpot(l, q, k, pw, ph, false), b = [px, py, pw * s, ph * s]; t(px >= l.bench[0] && py >= l.bench[1] && px + b[2] <= l.bench[0] + l.bench[2] && py + b[3] <= l.bench[1] + l.bench[3], `${k} ${m} 작업대 밖`); inB.forEach((n) => { if (n !== "bench" && l[n]) c.forEach(([a, d]) => t(!hit([px + a * s, py + d * s, s, s], l[n]), `${k} ${m} 조각이 ${n} 가림`)); }); }));
+    if (l.benchGrid) { const st = R.slide(q, q.star, tall), c = R.startCells(q, q.star), pw = Math.max(...c.map((v) => v[0])) + 1, ph = Math.max(...c.map((v) => v[1])) + 1, [px, py] = L.benchSpot(l, q, q.star, pw, ph, true), at = R.home(q, q.star), far = tall ? (py - l.grid[1]) / s - at.y : (px - l.grid[0]) / s - at.x; t(far === st.steps && (tall ? px === l.grid[0] + at.x * s : py === l.grid[1] + at.y * s), `떠올리기 거리 ${far} ≠ ${st.steps}`); l.nums.forEach((n) => t(n[2] >= 50 && !hit(n, l.sayAsk) && !hit(n, l.man) && n[0] + n[2] <= w && !hit(n, l.bench), "숫자 단추 " + n)); t(l.sayAsk[2] >= 140, "묻는 말이 좁음 " + l.sayAsk); }
+    const y = L.story(w, h, q); run("이야기 " + q.id, w, h, { back: y.back, title: y.title, sound: y.sound, window: y.window, paper: y.paper, b1: y.b1, b2: y.b2 }, () => false)(y.paper[2] >= 380 && y.paper[3] >= 300, "종이가 작음 " + y.paper);
+  }
+  const T = L.title(w, h); run("시작", w, h, { name: T.name, start: T.start, scene: T.scene }, () => false); const V = L.village(w, h); run("마을", w, h, Object.fromEntries(["back", "title", "sound", "music", "library", "post", "greenhouse", "market", "book", "pattern"].map((k) => [k, V[k]])), () => false)(V.library[2] >= 150, "건물이 작음 " + V.library);
+  [{}, { tabs: 1 }].forEach((o) => { const A = L.place(w, h, o), B = { back: A.back, title: A.title, sound: A.sound }; for (let i = 0; i < 6; i++) B["c" + i] = A["c" + i]; if (o.tabs) for (let i = 0; i < 4; i++) B["tab" + i] = A["tab" + i]; run("창 다섯 장", w, h, B, () => false)(A.c0[2] >= 200 && A.c0[3] >= 150, "창 자리가 작음 " + A.c0); });
+  const M = L.pattern(w, h); run("무늬", w, h, { back: M.back, title: M.title, sound: M.sound, window: M.window, panel: M.panel }, () => false)(M.panel[2] >= 300 && M.panel[3] >= 330, "무늬 판이 작음 " + M.panel);
+}
+console.log(`자리 확인 ${ok}개, 문제 ${bad}개`); console.log("가장 작은 한 칸:", Object.entries(low).map(([k, v]) => `${k} ${v}px`).join(", ")); process.exit(bad ? 1 : 0);

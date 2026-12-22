@@ -9,7 +9,7 @@
 ```
 /class-quiz/                 학습 앱 모음 (전체 메뉴)
 ├─ math/                     수학 퀴즈
-│  ├─ yulmath/  math5/  math1/  area5/  fraction4/
+│  ├─ yulmath/  math5/  math1/  area5/  fraction4/  sun-window/
 ├─ europe/                   유럽 탐방
 │  ├─ london/ paris/ rome/ italy/ spain/ portugal/ germany/ austria/ czech/ hungary/
 ├─ pe/                       체육시간
@@ -38,6 +38,7 @@
 | 앱 | 폴더 | 내용 |
 |---|---|---|
 | 나율이의 달콤 수학 (초4~중3) | `math/yulmath/` | 단원 45개 꿀받기 게임. 단원마다 기본·응용·심화, 실수형 오답과 실수 설명, 오답노트, 벌 표본 상자, 진도 설정 |
+| 햇살 유리창 공방 (4학년) | `math/sun-window/` | 평면도형의 이동: 유리 조각을 밀고, 뒤집고, 돌려 마을 유리창 20장의 그림 맞추기. 떠올리기, 창 이야기, 내 무늬 창, 선생님 메뉴 (자세한 내용은 math/sun-window/README.md) |
 | 분수 퀴즈 (4학년) | `math/fraction4/` | 분수의 뜻, 크기 비교, 덧셈과 뺄셈 |
 | 수학 모험 (1학년) | `math/math1/` | 1-1 1~5단원 게임. 단원마다 개념·기본·응용·유형·준심화 5단계, 10문제 중 8개 맞히면 통과 |
 | 수학 방탈출 (5학년) | `math/math5/` | 5-1 1~6단원 방탈출 게임. 단원마다 개념·기본·응용·유형·준심화 방, 10문제 중 8개 맞히면 통과 |
