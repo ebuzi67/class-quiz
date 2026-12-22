@@ -39,6 +39,16 @@ for f, (folder, size, names) in SHEETS.items():
     p = f"{SRC}/{f}.png"
     if not os.path.exists(p): print("아직 없음", f); continue
     for n, im in zip(names, split(Image.open(p), 3, 3)): save(brown(im) if n == "forest" else im, folder, n, size, HOLE.get(n, 0))
+def one(f, n):
+    p = f"{SRC}/gemini/{f}.png"; k = 3 if f == "foods" else 2; return split(Image.open(p), k, k)[n] if os.path.exists(p) else None
+def pole(im):
+    """깃발은 넓은 흙더미를 잘라 깃대 밑동 둘레만 남긴다. 작은 칸 위에서도 깃발이 크게 보인다."""
+    a = np.asarray(im.convert("RGB")).copy(); H, W = a.shape[:2]; y, x = np.mgrid[:H, :W]; cy, cx = H * .80, W * .40
+    a[(y > H * .60) & (((x - cx) / (W * .19)) ** 2 + ((y - cy) / (H * .085)) ** 2 > 1) & ~((abs(x - cx - (y - cy) * .12) < W * .045) & (y < cy))] = 255; return Image.fromarray(a)
+MORE = [("foods", i, "menus", n, (400, 400)) for i, n in enumerate("redporridge redbun corncheese gimbap yakgwa applepie".split())] + [("foods", 6, "places", "beehive", (460, 420)), ("foods", 8, "ui", "flag", (260, 260))] + [("towns", i, "towns", n, (560, 440)) for i, n in enumerate("haessal pado solsup neoreun".split())]
+for f, i, folder, n, size in MORE:
+    im = one(f, i)
+    if im: save(pole(im) if n == "flag" else im, folder, n, size, {"flag": 60, "corncheese": 200, "haessal": 60, "beehive": 60}.get(n, 0))
 COPY = {"goods": "milk peach carrot onion mushroom cheese corn redbean persimmon tomato".split(), "menus": {"mandu": "mandu", "noodles": "noodles", "hotteok": "hotteok", "pizza": "pizza"}}
 for n in COPY["goods"]: shutil.copy(f"{OLD}/things/{n}.webp", f"{OUT}/goods/{n}.webp")
 for n, o in COPY["menus"].items(): shutil.copy(f"{OLD}/things/{o}.webp", f"{OUT}/menus/{n}.webp")
@@ -46,7 +56,7 @@ for n in "library clinic postoffice firestation greenhouse farm cart".split(): s
 os.makedirs(f"{OUT}/people", exist_ok=True)
 for n in "boy girl father woman grandma".split():
     for s in ("", "_happy"): shutil.copy(f"{OLD}/customers/{n}{s}.webp", f"{OUT}/people/{n}{s}.webp")
-for n in "mailcarrier librarian cleaner stationer nurse florist busdriver firefighter police farmer greengrocer cook".split(): shutil.copy(f"{OLD}/people/{n}.webp", f"{OUT}/people/{n}.webp")
+for n in "mailcarrier librarian cleaner stationer nurse florist busdriver firefighter police".split(): shutil.copy(f"{OLD}/people/{n}.webp", f"{OUT}/people/{n}.webp")
 # 꿀복숭아: 복숭아와 꿀단지를 함께 놓은 그림
 o = lambda f, h: (lambda i: i.resize((round(i.width * h / i.height), h), Image.LANCZOS))(Image.open(f"{OUT}/goods/{f}.webp").convert("RGBA"))
 C = Image.new("RGBA", (420, 400)); h, p1, p2 = o("honey", 300), o("peach", 210), o("peach", 190); C.alpha_composite(h, (70, 10)); C.alpha_composite(p2.transpose(Image.FLIP_LEFT_RIGHT), (10, 190)); C.alpha_composite(p1, (205, 180)); C.crop(C.getbbox()).save(f"{OUT}/menus/honeypeach.webp", quality=86, method=5)
