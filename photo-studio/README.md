@@ -97,7 +97,7 @@
 ### 만든 사람을 위한 메모
 
 - 빌드 없이 HTML·CSS·JS만 써요. `js/` 파일을 script 태그로 차례대로 불러와요. (store → fake-camera → camera → clip → saver → frames → stickers → app → decorate → booth → group → gallery → print)
-- 색 4가지(남색 #26344F, 크림 #FFF8EE, 코랄 #FF6B5B, 민트 #5DBFA8)는 `css/style.css` 맨 위 변수에 있어요. 글꼴 Jua·Pretendard는 `fonts/`에 들어 있어요.
+- 색 4가지(남색 #26344F, 크림 #FFF8EE, 코랄 #FF6B5B, 민트 #5DBFA8)는 `css/style.css` 맨 위 변수에 있어요. 글꼴 Jua·PhotoStudioSans는 `fonts/`에 들어 있어요. PhotoStudioSans는 프리텐다드에서 필요한 글자만 남겨 줄인 글꼴이에요. 줄인 글꼴에는 원래 이름을 쓰지 않는 것이 라이선스 약속이라 이름을 바꿨어요(`fonts/OFL-pretendard.txt`).
 - 설정 저장: localStorage `photo-studio.settings` / 폴더 연결: IndexedDB `photo-studio` › `handles` › `dir`
 - 오프라인: `sw.js` (저장소 이름 `photo-studio-v숫자`). js 파일을 넣거나 빼면 `FILES`와 `CACHE` 숫자를 고쳐요.
 - 아이콘: `python3 photo-studio/tools/make_icons.py`

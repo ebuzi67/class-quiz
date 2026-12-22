@@ -631,9 +631,9 @@
     var lines = [];
     var name = (s.className || '').trim() || '우리반';
     var msg = (s.message || '').trim();
-    if (s.showName) lines.push({ t: name, size: 96, fam: "Jua, 'Pretendard', sans-serif", w: '' });
-    if (s.showMessage && msg) lines.push({ t: msg, size: 50, fam: "Pretendard, sans-serif", w: '700' });
-    if (s.showDate) lines.push({ t: dateText(d), size: 40, fam: "Pretendard, sans-serif", w: '400' });
+    if (s.showName) lines.push({ t: name, size: 96, fam: "Jua, 'PhotoStudioSans', sans-serif", w: '' });
+    if (s.showMessage && msg) lines.push({ t: msg, size: 50, fam: "PhotoStudioSans, sans-serif", w: '700' });
+    if (s.showDate) lines.push({ t: dateText(d), size: 40, fam: "PhotoStudioSans, sans-serif", w: '400' });
     if (!lines.length) return;
     var maxW = x1 - x0;
     lines.forEach(function (ln) { ln.size = fitText(ctx, ln.t, maxW, ln.size, ln.fam, ln.w); });
@@ -666,7 +666,7 @@
   function prepare(settings) {
     var arts = settings.showArt ? settings.classArt : [];
     var fonts = document.fonts && document.fonts.load
-      ? Promise.all([document.fonts.load('96px Jua'), document.fonts.load('700 50px Pretendard'), document.fonts.load('400 40px Pretendard')]).catch(function () {})
+      ? Promise.all([document.fonts.load('96px Jua'), document.fonts.load('700 50px PhotoStudioSans'), document.fonts.load('400 40px PhotoStudioSans')]).catch(function () {})
       : Promise.resolve();
     return Promise.all([fonts, Promise.all(arts.map(function (a) { return loadImg(a.data); }))]).then(function (r) { return r[1].filter(Boolean); });
   }
