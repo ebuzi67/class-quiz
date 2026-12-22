@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 
 export const TITLE_FONT = "'Gowun Batang', 'Nanum Myeongjo', serif";
-export const BODY_FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+export const BODY_FONT = "'XmasVillageSans', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 
 // 글꼴 파일이 늦게 도착하면, 그때 간판·이름표 글자를 새 글꼴로 다시 그려요
 const redraws = new Set();
 if (typeof document !== 'undefined' && document.fonts) {
   Promise.all([
     document.fonts.load(`700 40px 'Gowun Batang'`),
-    document.fonts.load(`700 40px 'Pretendard'`),
+    document.fonts.load(`700 40px 'XmasVillageSans'`),
   ]).then(() => redraws.forEach((f) => f())).catch(() => {});
 }
 

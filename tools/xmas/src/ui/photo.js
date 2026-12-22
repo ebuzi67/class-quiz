@@ -41,7 +41,7 @@ export async function framePhoto(shotUrl, { name = '', className = '' } = {}) {
   x.font = "700 46px 'Gowun Batang', serif";
   x.fillText(`🎄 ${FRAME_TITLE} 🎄`, W / 2, by + 68);
   const d = new Date();
-  x.font = "400 30px 'Gaegu', 'Pretendard', sans-serif";
+  x.font = "400 30px 'Gaegu', 'XmasVillageSans', sans-serif";
   x.fillStyle = '#6B5E52';
   const who = [className, name].filter(Boolean).join(' · ');
   x.fillText(`${who ? who + ' · ' : ''}${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 메리 크리스마스!`, W / 2, by + 116);
