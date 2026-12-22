@@ -21,10 +21,10 @@
   const NUM = ["", "한", "두", "세", "네", "다섯", "여섯"];
   function clueText(day, map, c, name) {
     const from = name || PLACES[c.from], to = PLACES[c.at], shade = map.high ? HEIGHTS[high(map, ...goal(map, c))] : "";
-    if (c.up) return `${from}에서 ${DIR[c.up][2]}으로 쭉 올라가요. 땅 색이 ${josa(shade, "으로", "로")} 바뀌는 첫 칸에 ${josa(to, "이", "가")} 있어요.`;
+    if (c.up) return `${from}에서 ${DIR[c.up][2]}으로 쭉 올라가요. ${shade} 땅이 나오면 멈춰요. 그 칸에 ${josa(to, "이", "가")} 있어요.`;
     const far = (n) => day.m ? (n * day.m).toLocaleString("ko-KR") + "\u00a0m" : NUM[n] + "\u00a0칸";
-    const way = c.go.map(([d, n], i) => `${i ? "거기서 " : ""}${DIR[d][2]}으로 ${far(n)}`).join(", ");
-    return `${from}에서 ${way} 가면 ${shade ? shade + " 땅에 " : ""}${josa(to, "이", "가")} 있어요.`;
+    const two = c.go.length > 1, way = c.go.map(([d, n], i) => `${i ? "그다음 " : `${from}에서 ${two ? "먼저 " : ""}`}${DIR[d][2]}으로 ${far(n)} 가요.`).join(" ");
+    return `${way} ${shade ? shade + " 땅에" : "거기에"} ${josa(to, "이", "가")} 있어요.`;
   }
   const canMake = (list, have) => list.filter((m) => MENUS[m].need.every((g) => have.includes(g)));
   const cost = (set) => set.reduce((a, g) => a + GOODS[g].p, 0);

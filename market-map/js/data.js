@@ -44,6 +44,12 @@
     forest: "숲", henhouse: "양계장", greenhouse: "온실", dairy: "목장", mill: "방앗간", farm: "밭", orchard: "과수원", paddy: "논", beehive: "양봉장"
   };
 
+  // 어려운 곳 이름 풀이. 단서 아래에 작게 보여 줘요
+  const ABOUT = {
+    henhouse: "양계장은 닭을 기르는 곳이에요.", greenhouse: "온실은 유리로 만든 따뜻한 집이에요.", dairy: "목장은 소를 기르는 곳이에요.", mill: "방앗간은 쌀과 밀을 빻는 곳이에요.",
+    orchard: "과수원은 과일나무를 기르는 곳이에요.", paddy: "논은 벼를 기르는 땅이에요.", farm: "밭은 채소와 곡식을 기르는 땅이에요.", beehive: "양봉장은 꿀벌을 기르는 곳이에요."
+  };
+
   // 마을 지도: 가로 7칸, 세로 6칸. [곳, x, y] x는 왼쪽(서)에서, y는 위(북)에서 0부터 세요.
   const W = 7, H = 6;
   const MAPS = {
@@ -61,17 +67,17 @@
   };
   const HEIGHTS = ["초록색", "노란색", "갈색", "고동색"];
 
-  // 이웃 마을: land는 땅 모양, has는 많이 나는 것, want는 어느 장날에 무엇이 부족한지와 까닭
+  // 이웃 마을: kind와 land는 어떤 마을인지. 장날마다 부족한 것과 까닭은 아래 trade에 있어요
   const TOWNS = {
-    haessal: { n: "햇살마을", land: "냇물이 흐르는 들판" },
-    pado: { n: "파도마을", dir: "서쪽", land: "바다와 맞닿은 마을이에요. 바닷바람이 세게 불어요.", plenty: "김, 멸치" },
-    solsup: { n: "솔숲마을", dir: "북쪽", land: "산이 높은 마을이에요. 비탈진 땅이 많고 봄이 늦게 와요.", plenty: "꿀, 버섯" },
-    neoreun: { n: "너른들마을", dir: "동쪽", land: "넓고 평평한 들판 마을이에요. 가까이에 숲이 없어요.", plenty: "사과" }
+    haessal: { n: "햇살마을", kind: "들판 마을", land: "냇물이 흘러요." },
+    pado: { n: "파도마을", dir: "서쪽", kind: "바닷가 마을", land: "바람이 세게 불어요.", plenty: "김, 멸치" },
+    solsup: { n: "솔숲마을", dir: "북쪽", kind: "높은 산속 마을", land: "땅이 기울어 있고 봄이 늦게 와요.", plenty: "꿀, 버섯" },
+    neoreun: { n: "너른들마을", dir: "동쪽", kind: "넓은 들판 마을", land: "가까이에 숲이 없어요.", plenty: "사과" }
   };
 
   // 장날 세 번. clue의 go는 [방향, 칸 수]. m은 한 칸의 거리(m), kind는 지도 종류(그림·기호·높낮이)
   const DAYS = [
-    { n: "첫째 장날", shop: "새참 가게", map: "haessal", kind: "picture", m: 0, learn: "방위",
+    { n: "첫째 장날", shop: "간식 가게", map: "haessal", kind: "picture", m: 0, learn: "동서남북 찾기",
       hide: ["greenhouse", "dairy", "orchard", "paddy", "farm", "mill", "henhouse"],
       clues: [
         { at: "orchard", from: "market", go: [["s", 2]], sell: ["peach"] },
@@ -80,9 +86,9 @@
         { at: "greenhouse", from: "postoffice", go: [["n", 3], ["e", 1]], sell: ["strawberry"] }],
       menus: ["berrymilk", "hwachae", "milkporridge", "ricecake", "honeypeach", "riceball"],
       extra: ["tomato", "carrot"],
-      trade: [{ town: "pado", want: "tomato", give: "gim", why: "바닷바람이 세서 토마토를 기르기 어려웠어요." }, { town: "solsup", want: "carrot", give: "honey", why: "비탈진 땅이 많아서 당근밭이 거의 없어요." }],
+      trade: [{ town: "pado", want: "tomato", give: "gim", why: "바람이 세서 토마토가 잘 자라지 않아요." }, { town: "solsup", want: "carrot", give: "honey", why: "땅이 기울어서 당근밭이 거의 없어요." }],
       guests: [["boy", "cool"], ["father", "full"], ["girl", "sweet"], ["grandma", "warm"], ["woman", "full"]] },
-    { n: "둘째 장날", shop: "점심 가게", map: "haessal", kind: "symbol", m: 100, learn: "기호와 축척",
+    { n: "둘째 장날", shop: "점심 가게", map: "haessal", kind: "symbol", m: 100, learn: "기호와 거리 읽기",
       hide: [],
       clues: [
         { at: "henhouse", from: "school", go: [["w", 2]], sell: ["egg"] },
@@ -91,9 +97,9 @@
         { at: "forest", from: "postoffice", go: [["w", 5], ["n", 3]], sell: ["mushroom"] }],
       menus: ["mandu", "jeon", "eggbread", "steamegg", "stirfry", "noodles", "hotteok"],
       extra: ["rice", "strawberry"],
-      trade: [{ town: "pado", want: "rice", give: "anchovy", why: "바닷가라서 논이 거의 없어요." }, { town: "solsup", want: "strawberry", give: "honey", why: "봄이 늦게 와서 아직 딸기가 안 났어요." }],
+      trade: [{ town: "pado", want: "rice", give: "anchovy", why: "바닷가라서 논이 거의 없어요." }, { town: "solsup", want: "strawberry", give: "honey", why: "봄이 늦게 와서 아직 딸기가 없어요." }],
       guests: [["mailcarrier", "warm"], ["librarian", "sweet"], ["cleaner", "full"], ["stationer", "salty"], ["nurse", "warm"]] },
-    { n: "셋째 장날", shop: "잔치 가게", map: "solsup", kind: "height", m: 200, learn: "땅의 높낮이",
+    { n: "셋째 장날", shop: "잔치 가게", map: "solsup", kind: "height", m: 200, learn: "땅의 높이 읽기",
       hide: ["dairy", "beehive", "farm", "mill"],
       clues: [
         { at: "mill", from: "bridge", go: [["s", 1], ["w", 2]], sell: ["rice", "flour"] },
@@ -102,11 +108,11 @@
         { at: "dairy", from: "market", up: "n", sell: ["cheese"] }],
       menus: ["redporridge", "redbun", "corncheese", "pizza", "yakgwa", "gimbap", "applepie"],
       extra: ["persimmon", "mushroom"],
-      trade: [{ town: "pado", want: "persimmon", give: "gim", why: "바닷바람에 감꽃이 다 떨어져 버려요." }, { town: "neoreun", want: "mushroom", give: "apple", why: "숲이 없어서 버섯이 귀해요." }],
+      trade: [{ town: "pado", want: "persimmon", give: "gim", why: "바람이 세서 감꽃이 다 떨어져요." }, { town: "neoreun", want: "mushroom", give: "apple", why: "숲이 없어서 버섯이 나지 않아요." }],
       guests: [["florist", "sweet"], ["busdriver", "full"], ["firefighter", "salty"], ["police", "warm"], ["grandma", "sweet"]] }
   ];
-  const REASONS = [["use", "여러 차림에 쓸 수 있어서"], ["like", "손님이 좋아할 것 같아서"], ["price", "값이 알맞아서"]];
+  const REASONS = [["use", "여러 음식에 쓸 수 있어서"], ["like", "손님이 좋아할 것 같아서"], ["price", "값이 알맞아서"]];
   const GUESTS = { boy: "노란 옷 어린이", girl: "초록 옷 어린이", father: "아기와 아빠", woman: "초록 목도리 이모", grandma: "장바구니 할머니",
     mailcarrier: "집배원", librarian: "도서관 사서", cleaner: "환경미화원", stationer: "문방구 주인", nurse: "보건소 간호사", florist: "꽃집 주인", busdriver: "버스 기사", firefighter: "소방관", police: "경찰관" };
-  window.Data = { BUDGET, TASTES, GOODS, PLATES, MENUS, PLACES, W, H, MAPS, HEIGHTS, TOWNS, DAYS, REASONS, GUESTS };
+  window.Data = { BUDGET, TASTES, GOODS, PLATES, MENUS, PLACES, ABOUT, W, H, MAPS, HEIGHTS, TOWNS, DAYS, REASONS, GUESTS };
 })();

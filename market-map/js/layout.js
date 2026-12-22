@@ -15,7 +15,7 @@
       const side = clamp(284, w * .29, 440), rb = clamp(52, side * .2, b), mw = Math.min(w - side - p * 3, (h - p * 2) * MAP), mh = mw / MAP, x = p + mw + p, sw = w - x - p, y1 = p + b + p, yb = h - p - btn, lg = clamp(150, u * 10.4, 260), st = clamp(56, u * 3.7, 86);
       return { map: box(p, (h - mh) / 2, mw, mh), back: box(x, p, rb, b), sound: box(x + sw - rb, p, rb, b), found: box(x + rb + p / 2, p, sw - rb * 2 - p, b), clue: box(x, y1, sw, yb - p - lg - p - y1), legend: box(x, yb - p - lg, sw, lg), go: box(x, yb, sw, btn), u, st };
     }
-    const top = p + b + p, mw = Math.min(w - p * 2, (h * .56) * MAP), mh = mw / MAP, y = top + mh + p, left = (w - p * 3) * .54, rest = h - y - p;
+    const top = p + b + p, mw = Math.min(w - p * 2, (h * .56) * MAP), mh = mw / MAP, y = top + mh + p, left = (w - p * 3) * .6, rest = h - y - p;
     return { back: box(p, p, b, b), found: box(p * 2 + b, p, w - (p * 2 + b) * 2, b), sound: box(w - p - b, p, b, b), map: box((w - mw) / 2, top, mw, mh), clue: box(p, y, left, rest - btn - p), legend: box(p * 2 + left, y, w - p * 3 - left, rest), go: box(p, h - p - btn, left, btn), u, st: 0 };
   }
   function buy(w, h) {
@@ -30,11 +30,13 @@
   function trade(w, h) {
     const B = base(w, h), { p, b, u } = B, L = { ...bar(w, B), u }, y0 = p + b + p, btn = clamp(66, u * 4.6, 104);
     if (!B.tall) {
-      const side = clamp(284, w * .3, 440), ex = clamp(104, h * .2, 190), mw = Math.min(w - side - p * 3, (h - y0 - ex - p * 2) * REGION), mh = mw / REGION, x = p + mw + p, sw = w - x - p;
-      return { ...L, region: box(p, y0, mw, mh), extras: box(p, h - p - ex, mw, ex), info: box(x, y0, sw, h - y0 - p) };
+      const side = clamp(330, w * .36, 560), ex = clamp(118, h * .19, 180), all = h - y0 - p, low = Math.min(w - side - p * 3, (all - ex - p) * REGION);
+      if (low > (w - side - p * 3) * .86) { const mh = low / REGION, x = p * 2 + low; return { ...L, region: box(p, y0, low, mh), extras: box(p, y0 + mh + p, low, all - mh - p), info: box(x, y0, w - x - p, all) }; } // 세로가 길면 물건을 지도 아래에
+      const mw = Math.min(w - side - p * 3, all * REGION), mh = mw / REGION, x = p + mw + p, sw = w - x - p;
+      return { ...L, region: box(p, y0 + (all - mh) / 2, mw, mh), info: box(x, y0, sw, all - ex - p), extras: box(x, h - p - ex, sw, ex) };
     }
-    const mw = Math.min(w - p * 2, h * .46 * REGION), mh = mw / REGION, ex = clamp(110, h * .14, 200), y1 = y0 + mh + p;
-    return { ...L, region: box((w - mw) / 2, y0, mw, mh), extras: box(p, y1, w - p * 2, ex), info: box(p, y1 + ex + p, w - p * 2, h - y1 - ex - p * 2) };
+    const mw = Math.min(w - p * 2, h * .42 * REGION), mh = mw / REGION, ex = clamp(100, h * .12, 170), y1 = y0 + mh + p;
+    return { ...L, region: box((w - mw) / 2, y0, mw, mh), info: box(p, y1, w - p * 2, h - y1 - ex - p * 2), extras: box(p, h - p - ex, w - p * 2, ex) };
   }
   function shop(w, h) {
     const B = base(w, h), { p, b, u } = B, L = { ...bar(w, B), u }, y0 = p + b + p;

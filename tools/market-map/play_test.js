@@ -1,7 +1,7 @@
 // 놀이 검사: JSDOM=<jsdom 폴더> node tools/market-map/play_test.js [너비 높이]
 // 가짜 브라우저에서 아이처럼 누르고 끌며 장날 세 번을 끝까지 해 보고, 틀린 답과 돌발 상황도 넣어 봐요.
 const boot = require("./harness.js");
-const SIZES = process.argv.length > 3 ? [[+process.argv[2], +process.argv[3]]] : [[1280, 800], [962, 601], [601, 962], [1024, 768]];
+const SIZES = process.argv.length > 3 ? [[+process.argv[2], +process.argv[3]]] : [[1280, 800], [1280, 505], [962, 601], [601, 962], [1024, 768]];
 let ok = 0, bad = 0; const t = (c, m) => { if (c) ok++; else { bad++; console.log("✗", m); } };
 
 async function play(w, h) {
@@ -38,15 +38,15 @@ async function play(w, h) {
     top.set.forEach(buy); t($$(".menus li.ok").length === R.canMake(day.menus, top.set).length, at("되는 차림이 환해짐")); await press(); t($$(".why-row button").length === 3, at("까닭 고르기 세 가지")); click($$(".why-row button")[d]);
     // 바꾸기: 틀린 짝 두 번, 맞는 짝
     t($(".trade-wrap"), at("이웃 마을로")); const wrongGood = day.extra.find((g) => g !== top.tr.want), town = () => $(`.town[data-k=${top.tr.town}]`);
-    click(town()); t(body().includes("부족할까요"), at("마을 소개: " + body())); for (let k = 0; k < 2; k++) { click(`.extra[data-g=${wrongGood}]`); t(body().includes("우리 마을에도 있어요"), at("안 맞는 물건: " + body())); } t(body().includes(top.tr.why), at("두 번째에는 까닭을 알려 줌"));
-    if (drags) dragTo($(`.extra[data-g=${top.tr.want}]`), ...mid(town())); else click(`.extra[data-g=${top.tr.want}]`); t(body().includes("반가워요") && !/undefined|NaN/.test(body()), at("맞는 물건: " + body())); click(byText("바꾸기")); await settle(); t(W.Market.run.trade.got === top.tr.give, at("바꿔 옴")); click(byText("가게 열기"));
+    click(town()); t(body().includes("부족한 것은 무엇일까요"), at("마을 소개: " + body())); for (let k = 0; k < 2; k++) { click(`.extra[data-g=${wrongGood}]`); t(body().includes("지금 필요하지 않아요"), at("안 맞는 물건: " + body())); } t(body().includes(top.tr.why), at("두 번째에는 까닭을 알려 줌")); t($(".extras").classList.contains("ask") && !$(".region").classList.contains("ask") && $$(".steps .now").length === 1, at("지금 누를 곳 하나만 밝게"));
+    if (drags) dragTo($(`.extra[data-g=${top.tr.want}]`), ...mid(town())); else click(`.extra[data-g=${top.tr.want}]`); t(body().includes("꼭 필요해요") && !/undefined|NaN/.test(body()), at("맞는 물건: " + body())); click(byText("수레 보내기")); await settle(); t(W.Market.run.trade.got === top.tr.give, at("바꿔 옴")); click(byText("가게 열기"));
     // 가게: 원하는 맛 차례로
     let happy = 0; for (let i = 0; i < 5; i++) { const want = day.guests[i][1], leftNow = W.Market.serve.now.left, later = day.guests.slice(i + 1).map((g) => g[1]); t(body().includes(D.TASTES[want]), at("손님 말: " + body()));
       const opts = top.list.filter((m) => leftNow[m]).map((m) => { const st = { ...leftNow }; st[m]--; const rest = (function rec(k) { if (k === later.length) return 0; let b = rec(k + 1); top.list.forEach((x) => { if (st[x]) { st[x]--; b = Math.max(b, (R.react(later[k], x) === 2) + rec(k + 1)); st[x]++; } }); return b; })(0); return [m, (R.react(want, m) === 2) + rest]; }).sort((a, b) => b[1] - a[1]);
       if (!opts.length) { click(byText("다 팔렸다고")); } else { const e = $(`.dish[data-m=${opts[0][0]}]`); if (R.react(want, opts[0][0]) === 2) happy++; if (drags) dragTo(e, ...mid($("[data-r=guest]"))); else click(e); click(e); } await settle(); }
     t(happy === top.f, at(`${day.n} 기뻐한 손님 ${happy}/${top.f}`)); t($(".story-wrap") && $$(".guests li").length === 5 && !/undefined|NaN/.test($(".story-wrap").textContent), at("이야기: " + $(".story-wrap").textContent.slice(0, 200))); t(saved().tries[d].length === 1, at("장날 저장"));
     // 다르게 골라 보고 나란히 보기
-    if (d === 0) { click(byText("다르게 골라 보기")); const alt = all.find((g) => R.canMake(day.menus, [g, day.trade[0].give]).length); click(`.good[data-g=${alt}]`); await press(); if ($(".veil")) { click(".x"); t(!$(".veil"), at("까닭 창 닫기")); await press(); click($$(".why-row button")[0]); click(`.town[data-k=${day.trade[0].town}]`); click(`.extra[data-g=${day.trade[0].want}]`); click(byText("바꾸기")); await settle(); click(byText("가게 열기")); for (let i = 0; i < 5; i++) { const b = $$(".dish").find((x) => !x.disabled); click(b || byText("다 팔렸다고")); await settle(); } click(byText("나란히 보기")); t($$(".cols article").length === 2 && !/undefined|NaN/.test($(".compare").textContent), at("나란히 보기")); click("[data-r=back]"); } else t(false, at("두 번째 고르기에서 막힘")); }
+    if (d === 0) { click(byText("다르게 골라 보기")); const alt = all.find((g) => R.canMake(day.menus, [g, day.trade[0].give]).length); click(`.good[data-g=${alt}]`); await press(); if ($(".veil")) { click(".x"); t(!$(".veil"), at("까닭 창 닫기")); await press(); click($$(".why-row button")[0]); click(`.town[data-k=${day.trade[0].town}]`); click(`.extra[data-g=${day.trade[0].want}]`); click(byText("수레 보내기")); await settle(); click(byText("가게 열기")); for (let i = 0; i < 5; i++) { const b = $$(".dish").find((x) => !x.disabled); click(b || byText("다 팔렸다고")); await settle(); } click(byText("나란히 보기")); t($$(".cols article").length === 2 && !/undefined|NaN/.test($(".compare").textContent), at("나란히 보기")); click("[data-r=back]"); } else t(false, at("두 번째 고르기에서 막힘")); }
     if (d < 2) click($("[data-r=b3]"));
   }
   click("[data-r=b3]"); t($$(".day.done").length === 3, at("장날 세 번 모두 도장"));
@@ -58,7 +58,7 @@ async function play(w, h) {
   const spots = [["school", 1, 1], ["market", 3, 3], ["farm", 5, 4], ["mill", 4, 1], ["library", 6, 5], ["forest", 0, 5]], st = (k) => $(`.sticker[data-k=${k}]`), brd = (c) => { const [x, y] = cellAt(...c); $(".board").dispatchEvent(new W.MouseEvent("click", { bubbles: true, clientX: x, clientY: y })); };
   spots.forEach(([k, x, y], i) => { if (i % 2) dragTo(st(k), ...cellAt(x, y)); else { click(st(k)); brd([x, y]); } t($(`.board .pl[data-p=${k}]`), at("내 지도에 놓기 " + k)); });
   dragTo(st("dairy"), ...cellAt(1, 1)); t(saved().myMap.length === 6, at("찬 칸에는 안 놓임")); dragTo(st("dairy"), 3, 3); t(saved().myMap.length === 6, at("지도 밖에 놓으면 그대로"));
-  brd([5, 4]); t(saved().myMap.length === 5, at("놓은 것 집기")); brd([5, 2]); t(saved().myMap.length === 6, at("다른 칸에 옮기기")); await press(); click(byText("찾아 볼게요"));
+  brd([5, 4]); t(saved().myMap.length === 5, at("놓은 것 집기")); brd([5, 2]); t(saved().myMap.length === 6, at("다른 칸에 옮기기")); await press(); click(byText("찾아볼게요"));
   for (let i = 0; i < 3; i++) { const names = Object.entries(D.PLACES); const hit = saved().myMap.find(([k]) => body().includes(R.josa(D.PLACES[k], "이", "가") + " 있어요")); t(hit, at("친구 단서: " + body())); if (!hit) break; tapCell(hit[1], hit[2]); await press(); t(W.Stage.now.state.state === "found", at("친구가 찾음 " + (i + 1))); await press(); } t($(".make-wrap"), at("다 찾으면 내 지도로"));
   // 돌리기: 지도, 장보기, 가게에서 화면이 바뀌어도 이어짐
   W.Stage.start(0, true); tapCell(2, 5); await T.resize(h, w); t(W.Stage.now.state.sel[1] === 5 && $(".board").style.width === W.Layout.map(h, w).map[2] + "px", at("지도에서 돌리기")); await press(); t(W.Stage.now.state.state === "found", at("돌린 뒤 찾기"));

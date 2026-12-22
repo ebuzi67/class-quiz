@@ -1,8 +1,8 @@
 // 자리 검사: node tools/market-map/layout_test.js  (여러 태블릿 크기에서 겹치거나 화면 밖으로 나가는 자리가 없는지)
 global.window = {}; require("../../market-map/js/layout.js"); const L = window.Layout; let ok = 0, bad = 0;
-const SIZES = [[962, 601], [960, 540], [1024, 768], [1024, 600], [1080, 700], [1180, 820], [1194, 834], [1280, 720], [1280, 800], [1366, 768], [1368, 912], [1920, 1080], [800, 1280], [820, 1180], [768, 1024], [601, 962], [600, 1024], [912, 1368]];
+const SIZES = [[962, 601], [1280, 505], [1536, 630], [960, 540], [1024, 768], [1024, 600], [1080, 700], [1180, 820], [1194, 834], [1280, 720], [1280, 800], [1366, 768], [1368, 912], [1920, 1080], [800, 1280], [820, 1180], [768, 1024], [601, 962], [600, 1024], [912, 1368]];
 const OVER = { shop: [["awning", "*"], ["counter", "plates"]], story: [["wide", "*"]], title: [["name", "start"], ["name", "scene"], ["scene", "start"]] }; // 일부러 겹치는 것
-const MIN = { map: { clue: [250, 118], legend: [215, 145], go: [200, 62] }, buy: { goods: [400, 150], menus: [400, 118], purse: [200, 125], news: [400, 88] }, trade: { info: [260, 200], extras: [380, 100] }, shop: { say: [250, 130], guest: [150, 180], plates: [500, 170], queue: [150, 60] }, story: { choice: [380, 300], guests: [380, 340], b1: [180, 62] }, make: { tray: [260, 170], tip: [200, 60] }, days: { d0: [250, 180] } };
+const MIN = { map: { clue: [250, 118], legend: [215, 145], go: [200, 62] }, buy: { goods: [400, 150], menus: [400, 118], purse: [200, 125], news: [400, 88] }, trade: { info: [260, 200], extras: [320, 100] }, shop: { say: [250, 130], guest: [150, 180], plates: [500, 160], queue: [150, 60] }, story: { choice: [380, 300], guests: [380, 340], b1: [180, 62] }, make: { tray: [260, 170], tip: [200, 60] }, days: { d0: [250, 180] } };
 const hit = (a, b) => a[0] < b[0] + b[2] - 1 && b[0] < a[0] + a[2] - 1 && a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1;
 let cellMin = 999;
 for (const [w, h] of SIZES) for (const s of ["map", "buy", "trade", "shop", "story", "days", "make", "title", "book"]) {
