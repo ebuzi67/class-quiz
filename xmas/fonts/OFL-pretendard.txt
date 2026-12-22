@@ -1,3 +1,6 @@
+xmas-village-sans-400·600·700.woff2는 프리텐다드(Pretendard)를 이 앱에서 쓰는 글자만 남기고 줄인 것이에요.
+줄인 글꼴의 이름은 XmasVillageSans로 바꿨어요. 아래는 원래 글꼴의 저작권 표시와 라이선스예요.
+
 Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard),
 with Reserved Font Name Pretendard.
 
