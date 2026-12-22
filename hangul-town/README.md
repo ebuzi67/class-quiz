@@ -40,6 +40,6 @@
 ## 그림과 글꼴의 출처
 
 - 물건, 가게, 손님, 마을 사람, 건물: 선생님 계정의 Canva AI와 Google Gemini로 이 앱을 위해 새로 만들고, `tools/hangul-town/art/`의 스크립트로 잘랐어요. AI가 만든 그림이에요.
-- 배경, 나무, 꽃: `tools/hangul-town/art/paint_bg.py`가 붓 자국을 겹쳐 그려요.
+- 배경, 나무, 꽃: `tools/hangul-town/art/paint_bg.py`가 붓 자국을 겹쳐 그려요. 시작 단추의 나무 판자는 `paint_start.py`가 그려요.
 - 글꼴: 네이버 나눔스퀘어라운드(SIL Open Font License, `fonts/OFL.txt`)
 - 효과음과 배경음: 앱이 직접 만들어요. 소리 파일은 없어요.

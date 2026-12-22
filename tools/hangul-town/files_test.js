@@ -21,7 +21,7 @@ const ok = (v, name) => { if (v) good++; else { bad++; console.log("✗", name);
   [...read("index.html").matchAll(/(?:src|href)="([^"]+)"/g)].forEach((m) => need.push(m[1]));
   W.SHOPS.forEach((s) => { need.push(`img/shops/${s.id}.webp`); s.stages.flat().forEach((x) => need.push(`img/things/${x.art}.webp`)); }); Object.values(W.PEOPLE).flat().forEach((p) => need.push(`img/people/${p.id}.webp`, `img/places/${p.place}.webp`));
   ["boy", "grandma", "girl", "woman", "father"].forEach((c) => need.push(`img/customers/${c}.webp`, `img/customers/${c}_happy.webp`)); ["town", "town_tall", "street", "table"].forEach((b) => need.push(`img/bg/${b}.webp`));
-  const town = read("js/town.js"); [...new Set([...town.matchAll(/const FAR = (\[.*?\]), NEAR = (\[.*?\]);/g)].flatMap((m) => JSON.parse(m[1]).concat(JSON.parse(m[2]))))].forEach((d) => need.push(`img/deco/${d}.webp`));
+  const town = read("js/town.js"); [...new Set([...town.matchAll(/const FAR = (\[.*?\]), NEAR = (\[.*?\]);/g)].flatMap((m) => JSON.parse(m[1]).concat(JSON.parse(m[2]))))].forEach((d) => need.push(`img/deco/${d}.webp`)); need.push("img/deco/start.webp");
   for (const f of new Set(need)) { const r = await ask(f); ok(r && r.ok, "인터넷 없이 " + f); }
   const page = await ask("./?x=1", { mode: "navigate" }); ok(page && (await page.text()).includes("글자 공방 마을"), "인터넷 없이 첫 화면");
   const part = await ask("img/bg/town.webp", { headers: { range: "bytes=10-19" } }); ok(part.status === 206 && (await part.arrayBuffer()).byteLength === 10, "소리 파일 조각 주기");

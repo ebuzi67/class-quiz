@@ -31,6 +31,7 @@ const FILES = [
   "./img/deco/cosmos.webp",
   "./img/deco/herb.webp",
   "./img/deco/roses.webp",
+  "./img/deco/start.webp",
   "./img/deco/tree.webp",
   "./img/deco/tree_pink.webp",
   "./img/deco/tree_yellow.webp",
