@@ -21,6 +21,9 @@
     tries: (d) => data.tries[d] || [], keep(d, t) { data.tries[d] = [...(data.tries[d] || []), t].slice(-TRIES); t.menus.forEach((m) => { data.menus[m] = 1; }); write(); },
     done: (d) => !!(data.tries[d] || []).length, open: (d) => d === 0 || data.teacher.openAll || !!(data.tries[d - 1] || []).length,
     budget: () => data.teacher.budget || 5000,
+    replay(d) { delete data.found[d]; write(); }, // 찾던 지도를 첫 단서부터
+    any: () => !!(Object.keys(data.found).length || Object.keys(data.tries).length || Object.keys(data.menus).length || data.myMap.length),
+    restart() { const t = data.teacher, m = data.mute; data = fresh(); data.teacher = t; data.mute = m; write(); }, // 아이의 기록만 지우고 선생님 설정은 그대로 두어요
     reset() { const t = data.teacher, m = data.mute; data = fresh(); data.teacher = { ...t, openAll: false }; data.mute = m; write(); }
   };
 })();

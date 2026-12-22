@@ -25,7 +25,7 @@ async function play(w, h) {
       }
       if (drags) { const go = $("[data-r=go]"), [a, b] = mid(go), [x, y] = cellAt(...g); ev(go, "pointerdown", a, b); ev(go, "pointermove", (a + x) / 2, (b + y) / 2); ev(go, "pointermove", x, y); ev(go, "pointerup", x, y); click(go); const s = W.Stage.now.state; t(s.sel && s.sel[0] === g[0] && s.sel[1] === g[1] && s.state === "seek", at(`${day.n} 깃발 끌기 ${i + 1}`)); } else tapCell(...g);
       await press(); t(W.Stage.now.state.state === "found" && saved().found[d] === i + 1, at(`${day.n} ${i + 1}번째 찾음과 저장`)); t(!$(".ring") && !$(".step") && !$(".big-rose"), at("도움 표시 치워짐"));
-      if (i === 1) { click("[data-r=back]"); click($$(".day")[d]); t(W.Stage.now.state.i === 2, at(day.n + " 나갔다 오면 이어서")); continue; }
+      if (i === 1) { click("[data-r=back]"); click($$(".day")[d]); click(byText("이어서 찾기")); t(W.Stage.now.state.i === 2, at(day.n + " 나갔다 오면 이어서")); continue; }
       await press();
     }
     // 장보기: 돈이 모자랄 때, 만들 것이 없을 때, 맞게
@@ -63,6 +63,11 @@ async function play(w, h) {
   // 돌리기: 지도, 장보기, 가게에서 화면이 바뀌어도 이어짐
   W.Stage.start(0, true); tapCell(2, 5); await T.resize(h, w); t(W.Stage.now.state.sel[1] === 5 && $(".board").style.width === W.Layout.map(h, w).map[2] + "px", at("지도에서 돌리기")); await press(); t(W.Stage.now.state.state === "found", at("돌린 뒤 찾기"));
   W.Market.buy(0); click(".good"); await T.resize(w, h); t(W.Market.run.bought.length === 1 && $(".good.on"), at("장보기에서 돌리기"));
+  // 처음부터 다시: 그만두기는 그대로, 처음부터 하기는 아이의 기록만 지움
+  W.localStorage.setItem("other-app", "그대로"); W.Save.data.teacher.budget = 7000; W.Save.data.mute = true; W.Save.write(); W.App.days(); const kept = JSON.stringify(saved());
+  for (const no of ["그만두기", "x", "veil"]) { click("[data-r=redo]"); t(/모두 지워져요/.test($(".veil").textContent), at("지우기 전에 물음")); click(no === "x" ? ".veil .x" : no === "veil" ? ".veil" : byText(no)); t(!$(".veil") && JSON.stringify(saved()) === kept && $$(".day.done").length === 3, at("그만두면 그대로 " + no)); }
+  click("[data-r=redo]"); click(byText("처음부터 하기")); const now = saved(); t(!$(".veil") && $$(".day.done").length === 0 && $$(".day.locked").length === 2, at("처음 상태의 장날 고르기")); t(!Object.keys(now.found).length && !Object.keys(now.tries).length && !Object.keys(now.menus).length && !now.myMap.length, at("기록이 모두 지워짐")); t(now.teacher.budget === 7000 && now.mute && W.localStorage.getItem("other-app") === "그대로", at("선생님 설정과 다른 앱은 그대로"));
+  click("[data-r=redo]"); t(!$(".veil") && /지울 것이 없어요/.test($(".toast").textContent), at("지울 것이 없으면 묻지 않음")); const re = await boot(w, h, now); re.W.App.days(); t(re.$$(".day.done").length === 0 && re.$$(".day.locked").length === 2 && re.W.Save.budget() === 7000, at("새로 열어도 처음 상태")); Object.assign(W.Save.data, JSON.parse(kept)); W.Save.data.mute = false; W.Save.write();
   // 선생님 메뉴: 돈 바꾸기, 모두 지우기
   W.App.title(); for (let i = 0; i < 5; i++) click(".name"); t($(".teacher"), at("제목 다섯 번에 선생님 메뉴")); click(byText("3,000원")); t(saved().teacher.budget === 3000, at("돈 3,000원")); click(byText("모두 지우기")); t(Object.keys(saved().tries).length === 3, at("한 번 눌러서는 안 지워짐")); click(byText("정말 지울까요")); t(!Object.keys(saved().tries).length && !saved().myMap.length && saved().teacher.budget === 3000, at("모두 지우기"));
   for (const v of [3000, 7000]) for (let d = 0; d < 3; d++) { W.Save.data.teacher.budget = v; W.Market.buy(d); const day = D.DAYS[d], all = day.clues.flatMap((c) => c.sell); t($(".money b").textContent === R.won(v), at("쓸 돈 " + v)); let best = 0; for (let m = 1; m < 1 << all.length; m++) { const s = all.filter((_, i) => m >> i & 1); if (R.cost(s) <= v) day.trade.forEach((tr) => { best = Math.max(best, R.best(R.canMake(day.menus, [...s, tr.give]), day.guests.map((g) => g[1]))[0]); }); } t(best >= 3 && R.cost(all) > v || v === 7000, at(`${v}원으로도 할 만함 ${best}`)); }
@@ -73,7 +78,7 @@ async function play(w, h) {
 
 async function saves() {
   const full = { found: { 0: 4, 1: 2 }, tries: { 0: [{ bought: ["milk", "rice"], why: "price", trade: { town: "solsup", sent: "carrot", got: "honey" }, menus: ["milkporridge", "ricecake"], serves: ["milkporridge", "ricecake", null, "ricecake", null], budget: 5000 }] }, menus: { ricecake: 1 }, myMap: [["school", 1, 1]], mute: true };
-  let T = await boot(1280, 800, full); T.W.App.days(); t(T.$$(".day.done").length === 1 && T.$$(".day.locked").length === 1, "저장한 진행이 그대로 열림"); T.click(T.$$(".day")[1]); t(T.W.Stage.now.state.i === 2, "둘째 장날 세 번째 단서부터"); T.W.Market.story(0); t(!T.errors.length, "저장한 이야기 열기 " + T.errors[0]);
+  let T = await boot(1280, 800, full); T.W.App.days(); t(T.$$(".day.done").length === 1 && T.$$(".day.locked").length === 1, "저장한 진행이 그대로 열림"); T.click(T.$$(".day")[1]); t(/4곳 가운데 2곳/.test(T.$(".veil").textContent), "하던 장날은 이어서 할지 물음"); T.click(T.byText("이어서 찾기")); t(T.W.Stage.now.state.i === 2, "둘째 장날 세 번째 단서부터"); T.W.App.days(); T.click(T.$$(".day")[1]); T.click(T.byText("지도부터 다시")); t(T.W.Stage.now.state.i === 0 && !T.W.Save.found(1) && T.W.Save.done(0), "하던 장날만 첫 단서부터"); T.W.Market.story(0); t(!T.errors.length, "저장한 이야기 열기 " + T.errors[0]);
   for (const junk of ["{", "null", "5", "[]", { found: null, tries: 7, menus: "x", myMap: "y", teacher: 3 }, { found: { 0: 99, 1: -4, 2: "a" }, tries: { 0: [null, { bought: ["gold"] }] }, myMap: [["castle", 1, 1], ["school", 9, 9], ["school", 1, 1], ["farm", 1, 1]], teacher: { budget: -5 } }]) {
     T = await boot(1280, 800, junk); const { W, $$, click } = T; W.App.days(); click($$(".day")[0]); W.Extra.make(); W.Extra.book(); W.App.title(); W.Extra.teacher(); t(!T.errors.length && W.Save.budget() === 5000 && W.Save.data.myMap.length <= 1, "깨진 저장 " + JSON.stringify(junk) + " " + T.errors.slice(0, 1)); }
 }
