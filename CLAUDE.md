@@ -7,6 +7,7 @@ GitHub Pages로 `https://ebuzi67.github.io/class-quiz/`에 올라가는 학습 �
 ```
 /class-quiz/            학습 앱 모음 (전체 메뉴, index.html)
 ├─ math/                수학 퀴즈 모음 → math/math5/, math/math1/, math/area5/, math/fraction4/
+│  └─ math/sun-window/ 4학년 '평면도형의 이동' 놀이 "햇살 유리창 공방"(유리창 20장, 빌드 없는 HTML·CSS·JS, 더블클릭으로도 열리게 js/ 파일을 script 태그로 순서대로 불러옴, 문제 자료는 js/puzzles.js·규칙과 판정은 js/rules.js(고치면 node tools/sun-window/check_puzzles.js), 한 조각은 처음 모양에서 한 번만 움직임(뒤집기와 돌리기를 이어서 적용하지 않음), 놀이 상태는 js/game.js, 화면 자리는 js/layout.js 숫자로만 정함(검사 layout_test.js), 색 4가지는 css/app.css 맨 위 변수, 화면 글자를 바꾸면 tools/sun-window/make_fonts.py(글꼴과 글자 너비 표 js/widths.js), 그림은 img/(장면은 tools/sun-window/art/scenes.py, 배경·버튼·마을·카드·타일은 art/paint.py, 그림 검사 art/check_art.py), 놀이 전체 검사는 tools/sun-window/play_test.js·files_test.js, 저장은 localStorage sun-window.save.v1, 선생님 메뉴는 시작 화면 제목 5번, PWA 설치 가능(저장소 이름 sun-window-v숫자, 파일을 고치거나 넣고 빼면 CACHE 숫자를 올리고 node tools/sun-window/make_sw_list.js), 아이콘은 tools/sun-window/make_icons.py, 자세한 내용은 math/sun-window/README.md)
 ├─ europe/              유럽 탐방 모음 → europe/london/ 등 나라 10개
 ├─ pe/                  체육시간 모음 → pe/mugunghwa/ 등 게임 5개
 ├─ numberblocks/        넘버블럭스 모음 → numberblocks/one-chat/(원), numberblocks/two-chat/(투), numberblocks/ninety-chat/(90)

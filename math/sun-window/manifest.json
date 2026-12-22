@@ -1,0 +1,17 @@
+{
+  "name": "햇살 유리창 공방",
+  "short_name": "유리창 공방",
+  "description": "유리 조각을 밀고, 뒤집고, 돌려서 마을 유리창의 그림을 되살리는 4학년 수학 놀이",
+  "lang": "ko",
+  "id": "/class-quiz/math/sun-window/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E9E6D6",
+  "theme_color": "#2F4A7A",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

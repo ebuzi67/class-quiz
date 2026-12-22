@@ -18,8 +18,9 @@
       root.append(scene, nm, btn("sign", L.start, { text: "유리창 고치기", cls: "start" }, () => { S.sfx("page"); show(); if (!Save.data.intro) intro(); })); return root;
     });
   }
-  // 건물 그림과 켜진 불. lights는 켜진 창의 번호들 또는 개수
-  function house(id, b, lights) { const e = div("house", b), on = typeof lights === "number" ? [1, 2, 3, 4, 5].slice(0, lights) : lights; e.innerHTML = `<img src="img/village/${id}.webp" alt="" draggable="false">` + on.map((n) => `<img src="img/village/${id}_${n}.webp" alt="" draggable="false"${bright === id + "-" + n ? ' class="new"' : ""}>`).join(""); return e; }
+  // 건물 그림과 켜진 불. lights는 켜진 창의 번호들 또는 개수, warm은 건물이 금빛으로 밝아진 정도(0~1)
+  const warmth = (k, was) => ` style="opacity:${k.toFixed(3)};--was:${was.toFixed(3)}"${bright ? ' class="warming"' : ""}`;
+  function house(id, b, lights, warm = 0, was = warm) { const e = div("house", b), on = typeof lights === "number" ? [1, 2, 3, 4, 5].slice(0, lights) : lights; e.innerHTML = `<img src="img/village/${id}.webp" alt="" draggable="false">` + (warm ? `<img src="img/village/${id}_warm.webp" alt="" draggable="false"${warmth(warm, was)}>` : "") + on.map((n) => `<img src="img/village/${id}_${n}.webp" alt="" draggable="false"${bright === id + "-" + n ? ' class="new"' : ""}>`).join(""); return e; }
   function intro() {
     Save.data.intro = true; Save.write(); const t = "밤새 바람이 불어 햇살마을 유리창에서 유리 조각이 떨어졌어요. 조각을 제자리에 끼우면 창에 불이 켜져요. 함께 고쳐 볼까요?";
     UI.open((w, h) => { const u = Layout.base(w, h).u; return [u * 34, u * 19]; }, (w, h, close, u) => { const iw = w - 26, ih = h - 26, mh = ih - 10, mw = Math.min(mh * .354, iw * .24); return [div("man", [6, 5, mw, mh], '<img src="img/ui/grandpa.webp" alt="" draggable="false">'), text("", [mw + 22, 6, iw - mw - 34, ih - u * 6.6], t, { max: u * 1.5 }), UI.sayBtn([mw + 18, ih - u * 4.6, u * 2.6, u * 2.6], t), btn("sign", [iw - Math.min(u * 14, iw - mw - u * 5), ih - u * 5.6, Math.min(u * 14, iw - mw - u * 5), u * 5.2], { text: "좋아요" }, () => { S.sfx("tap"); close(); })]; });
@@ -30,10 +31,11 @@
     bright = from || null; UI.show("village", draw, { music: true });
     if (from) UI.wait(1600).then(() => { bright = null; });
   }
+  const glow = (own, sum) => own / 5 * .75 + sum / 20 * .25; // 그곳 창을 고칠수록 많이, 마을 전체 창을 고칠수록 조금씩 밝아져요
   function draw(w, h) {
-    const L = Layout.village(w, h), root = el("div", "wrap dusk"), u = L.u, all = PLACES.every((p) => Save.full(p.id)), next = PLACES.find((p) => Save.open(p.id) && !Save.full(p.id)); root.append(UI.back(L, title, "home"), UI.heading(L, all ? "마을이 환해졌어요!" : "어느 곳을 고칠까요?"), UI.soundBtn(L), btn("disc", L.music, { icon: Save.data.music ? "music" : "nomusic", label: Save.data.music ? "배경 음악 끄기" : "배경 음악 켜기" }, () => { Save.data.music = !Save.data.music; Save.write(); S.music(Save.data.music); UI.redraw(); }));
+    const L = Layout.village(w, h), root = el("div", "wrap dusk"), u = L.u, all = PLACES.every((p) => Save.full(p.id)), sum = PLACES.reduce((a, p) => a + Save.count(p.id), 0), last = bright ? 1 : 0, next = PLACES.find((p) => Save.open(p.id) && !Save.full(p.id)); if (sum) root.append(div("sky", [0, 0, w, h], `<div${warmth(sum / 20, (sum - last) / 20)}></div>`)); root.append(UI.back(L, title, "home"), UI.heading(L, all ? "마을이 환해졌어요!" : "어느 곳을 고칠까요?"), UI.soundBtn(L), btn("disc", L.music, { icon: Save.data.music ? "music" : "nomusic", label: Save.data.music ? "배경 음악 끄기" : "배경 음악 켜기" }, () => { Save.data.music = !Save.data.music; Save.write(); S.music(Save.data.music); UI.redraw(); }));
     PLACES.forEach((p) => {
-      const [x, y, bw, bh] = L[p.id], open = Save.open(p.id), n = Save.count(p.id), e = at(el("button", "house btn" + (next === p ? " now" : "")), L[p.id]), hs = house(p.id, [0, 0, bw, bh - L.nameH], Save.of(p.id).map((q, i) => (Save.isDone(q.id) ? i + 1 : 0)).filter(Boolean)); e.type = "button"; e.setAttribute("aria-label", `${p.name} ${n}장 고침${open ? "" : " 잠겨 있어요"}`);
+      const [x, y, bw, bh] = L[p.id], open = Save.open(p.id), n = Save.count(p.id), e = at(el("button", "house btn" + (next === p ? " now" : "")), L[p.id]), hs = house(p.id, [0, 0, bw, bh - L.nameH], Save.of(p.id).map((q, i) => (Save.isDone(q.id) ? i + 1 : 0)).filter(Boolean), glow(n, sum), glow(n - (bright && bright.startsWith(p.id) ? 1 : 0), sum - last)); e.type = "button"; e.setAttribute("aria-label", `${p.name} ${n}장 고침${open ? "" : " 잠겨 있어요"}`);
       const fs = Math.min(u * 1.2, bw / 11), t = `${p.name} ${n}/5`, lw = Type.width(t, "extra") * fs + fs * (open ? 1.9 : 3.4) + 18, lb = div("label", [(bw - lw) / 2, bh - L.nameH, lw, L.nameH], (open ? "" : `<i style="font-size:${fs * 1.15}px">${Art.ICON.lock}</i>`) + `<span>${t}</span>`); lb.style.fontSize = fs + "px"; if (!open) hs.style.opacity = .72; e.append(hs, lb);
       e.addEventListener("click", () => { S.unlock(); if (!open) { S.sfx("tap"); UI.toast(`${PLACES[PLACES.indexOf(p) - 1].name} 창 다섯 장을 먼저 고쳐요.`); return; } S.sfx("page"); place(p.id); }); root.append(e);
     });

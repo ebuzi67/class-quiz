@@ -7,6 +7,7 @@
   const at = (e, b) => { const s = e.style; s.position = "absolute"; s.left = b[0] + "px"; s.top = b[1] + "px"; s.width = b[2] + "px"; s.height = b[3] + "px"; e.box = b; return e; };
   const div = (cls, b, html) => at(el("div", cls, html), b);
   const text = (cls, b, t, o) => { const e = div("txt " + (cls || ""), b), i = el("div", "in"); Type.put(i, t, b[2], b[3], o); e.appendChild(i); return e; };
+  const swap = (e, n) => { while (e.firstChild) e.removeChild(e.firstChild); if (n) e.appendChild(n); };
   let cur = null, timer = 0;
 
   // kind: sign(나무 푯말) note(종이) disc(둥근 종이). o: { icon, text, sub, label, on, off, font, max }
@@ -19,7 +20,7 @@
   }
 
   function show(name, draw, more) { S.stop(); if (cur && cur.leave) cur.leave(); layer.innerHTML = ""; toastOff(); cur = { name, draw, ...(more || {}) }; S.music(!!(cur.music && Save.data.music)); redraw(); }
-  function redraw() { if (!cur) return; const w = window.innerWidth, h = window.innerHeight; root.style.setProperty("--u", Layout.base(w, h).u + "px"); const n = cur.draw(w, h); app.className = cur.name + (h > w ? " tall" : ""); app.replaceChildren(n); if (cur.after) cur.after(n); }
+  function redraw() { if (!cur) return; const w = window.innerWidth, h = window.innerHeight; root.style.setProperty("--u", Layout.base(w, h).u + "px"); const n = cur.draw(w, h); app.className = cur.name + (h > w ? " tall" : ""); swap(app, n); if (cur.after) cur.after(n); }
   function resized() { if (cur && cur.resized) cur.resized(); redraw(); if (UI.sheet) UI.sheet.redraw(); }
   const later = () => { clearTimeout(timer); timer = setTimeout(resized, 60); }; let wide = 0;
   window.addEventListener("resize", () => { const k = window.innerWidth + "x" + window.innerHeight; if (k !== wide) { wide = k; later(); } }); window.addEventListener("orientationchange", () => setTimeout(later, 250));
@@ -33,8 +34,8 @@
 
   // 가운데에 펼치는 종이. build(너비, 높이, 닫기)는 안쪽 자리에 놓을 것들을 돌려줘요. 화면을 돌리면 다시 그려요.
   function sheet(size, build, onClose) {
-    const v = el("div", "veil"); layer.replaceChildren(v);
-    const me = { redraw() { const w = window.innerWidth, h = window.innerHeight, [mw, mh] = size(w, h), W = Math.min(w - 16, mw), H = Math.min(h - 16, mh), p = div("paper", [(w - W) / 2, (h - H) / 2, W, H]); p.append(...build(W, H, close, Layout.base(w, h).u).filter(Boolean)); v.replaceChildren(p); }, close };
+    const v = el("div", "veil"); swap(layer, v);
+    const me = { redraw() { const w = window.innerWidth, h = window.innerHeight, [mw, mh] = size(w, h), W = Math.min(w - 16, mw), H = Math.min(h - 16, mh), p = div("paper", [(w - W) / 2, (h - H) / 2, W, H]); p.append(...build(W, H, close, Layout.base(w, h).u).filter(Boolean)); swap(v, p); }, close };
     function close(quiet) { if (UI.sheet !== me) return; UI.sheet = null; S.stop(); v.remove(); if (onClose && quiet !== true) onClose(); }
     v.addEventListener("click", (e) => { if (e.target === v && me.easy) close(); }); UI.sheet = me; me.redraw(); return me;
   }

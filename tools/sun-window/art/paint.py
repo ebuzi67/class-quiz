@@ -1,5 +1,5 @@
 """햇살 유리창 공방의 배경과 버튼, 마을 불빛, 카드, 무늬 타일을 붓질로 그린다.
-사용법: python3 tools/sun-window/art/paint.py [dusk|dusk_tall|wall|glass|frame|disc|lamp|village|cards|tiles|copy ...]   (pip install skia-python scipy pillow numpy)
+사용법: python3 tools/sun-window/art/paint.py [dusk|dusk_tall|warm|wall|glass|frame|disc|lamp|village|cards|tiles|copy ...]   (pip install skia-python scipy pillow numpy)
 붓질하는 법은 글자 공방 마을의 tools/hangul-town/art/paint_bg.py 를 그대로 빌려 쓴다."""
 import sys, os, math, random, numpy as np, skia
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageEnhance
@@ -19,35 +19,41 @@ def shade(im, off=6, al=.32):
     a = np.asarray(im.getchannel("A")).astype(float) / 255; s = nd.gaussian_filter(np.roll(np.roll(a, off, 0), off // 3, 1), off * .7) * al; o = rgba(np.full(a.shape + (3,), (42, 39, 51.)), s); o.alpha_composite(im); return o
 
 # ── 해 질 무렵 마을 ──
+WARM = False
 def dusk(w, h, hor, name, lanes, seed=21):
-    p = Pic(w, h, seed); t = np.clip(p.Y / hor, 0, 1)[..., None]; top, mid, low = hexc("#6f86ad"), hexc("#b9bcc9"), hexc("#f0d6b0")
+    """해 질 무렵 풍경. WARM이면 같은 붓질을 금빛으로 한 번 더 그려, 창을 고칠수록 겹쳐 보인다"""
+    p = Pic(w, h, seed); t = np.clip(p.Y / hor, 0, 1)[..., None]; top, mid, low = map(hexc, ("#9fc0d6", "#f7dfb4", "#ffcf87") if WARM else ("#6f86ad", "#b9bcc9", "#f0d6b0"))
     p.fill(p.Y < hor + 80, np.where(t < .55, top + (mid - top) * (t / .55), mid + (low - mid) * ((t - .55) / .45)), .02, amp=.8); r = random.Random(seed)
     for _ in range(max(4, w // 260)):  # 길게 누운 노을 구름
-        cx, cy, L = r.uniform(0, w), r.uniform(.2, .86) * hor, r.uniform(150, 420); m = ((p.X - cx) / L) ** 2 + ((p.Y - cy - 8 * np.sin(p.X / 90)) / r.uniform(12, 24)) ** 2 < 1 + noise(h, w, 60, r.randint(1, 99)) * 1.1; p.fill(m, hexc(r.choice(["#f3dcc0", "#e9c9b4", "#d3c9d2"])), .02, soft=5, amp=.6)
-    B.hills(p, hor + 14, [("#8c9dbb", 130, 6, 250), ("#7e95a4", 84, 10, 170), ("#839a86", 44, 16, 130)]); B.meadow(p, hor + 4, "#97a97f", "#7f9670"); keep = np.zeros((h, w), bool)
+        cx, cy, L = r.uniform(0, w), r.uniform(.2, .86) * hor, r.uniform(150, 420); m = ((p.X - cx) / L) ** 2 + ((p.Y - cy - 8 * np.sin(p.X / 90)) / r.uniform(12, 24)) ** 2 < 1 + noise(h, w, 60, r.randint(1, 99)) * 1.1; p.fill(m, hexc(r.choice(["#fff1d2", "#ffe0ae", "#fdd3a0"] if WARM else ["#f3dcc0", "#e9c9b4", "#d3c9d2"])), .02, soft=5, amp=.6)
+    B.hills(p, hor + 14, [(("#a9bfae", "#8c9dbb")[not WARM], 130, 6, 250), (("#a8bd8c", "#7e95a4")[not WARM], 84, 10, 170), (("#b3c47a", "#839a86")[not WARM], 44, 16, 130)]); B.meadow(p, hor + 4, *(("#cfd07c", "#b3c069") if WARM else ("#97a97f", "#7f9670"))); keep = np.zeros((h, w), bool)
     for L, wd in lanes:
         keep |= lane(p, L, wd)
     p.paint(); B.detail(p, hor + 8, keep, int(w * h / 5200))
-    for _ in range(int(w / 45)): x, y = r.uniform(0, w), r.uniform(0, hor * .42); p.c.drawCircle(x, y, r.uniform(1.2, 2.8), skia.Paint(Color=skia.Color(250, 240, 208, r.randint(120, 230)), AntiAlias=True))
-    save(arr(p, 4), "ui/" + name, q=78)
+    for _ in range(0 if WARM else int(w / 45)): x, y = r.uniform(0, w), r.uniform(0, hor * .42); p.c.drawCircle(x, y, r.uniform(1.2, 2.8), skia.Paint(Color=skia.Color(250, 240, 208, r.randint(120, 230)), AntiAlias=True))
+    save(arr(p, 4), "ui/" + name + "_warm" * WARM, q=78)
 def lane(p, L, wd):
-    keep = B.hexc; B.hexc = lambda c: keep({"#ead9b6": "#cfbd9c", "#b9b286": "#8f9a78"}.get(c, c))
+    keep = B.hexc; B.hexc = lambda c: keep({"#ead9b6": "#f3dfae", "#b9b286": "#c3bd7c"}.get(c, c) if WARM else {"#ead9b6": "#cfbd9c", "#b9b286": "#8f9a78"}.get(c, c))
     try: return B.lane(p, L, wd)
     finally: B.hexc = keep
 def do_dusk(): dusk(1800, 1150, 400, "dusk", [([(-40, 742), (420, 730), (900, 748), (1380, 734), (1850, 746)], lambda y: 44), ([(-40, 1040), (450, 1052), (950, 1036), (1400, 1052), (1850, 1040)], lambda y: 56), ([(900, 745), (930, 850), (880, 950), (920, 1040)], lambda y: 34)])
 def do_dusk_tall(): dusk(1240, 1800, 480, "dusk_tall", [([(-40, 960), (330, 950), (700, 966), (1290, 954)], lambda y: 40), ([(-40, 1500), (400, 1512), (800, 1498), (1290, 1510)], lambda y: 48), ([(620, 955), (650, 1120), (590, 1300), (620, 1505)], lambda y: 32)], 22)
 
+def do_warm():
+    global WARM
+    WARM = True; do_dusk(); do_dusk_tall(); WARM = False
+
 # ── 공방 벽과 유리 ──
 def do_wall():
     w, h = 1500, 1000; p = Pic(w, h, 5); n = (noise(h, w, 300, 3) + noise(h, w, 70, 4) * .5)[..., None]; x = np.clip((p.X + p.Y * .5) / (w + h * .5), 0, 1)[..., None]
-    p.fill(np.ones((h, w), bool), np.clip(hexc("#d3d3c9") * (1 - x) + hexc("#c3c8ca") * x + n * 26, 0, 255), noise(h, w, 260, 9) * 1.2); p.paint(((70, 1), (30, 1), (13, .4)), 5); r = random.Random(3)
+    p.fill(np.ones((h, w), bool), np.clip(hexc("#e4dcc6") * (1 - x) + hexc("#d9cfb6") * x + n * 22, 0, 255), noise(h, w, 260, 9) * 1.2); p.paint(((70, 1), (30, 1), (13, .4)), 5); r = random.Random(3)
     for _ in range(26):  # 회벽의 잔금
         a, b, t = r.uniform(0, w), r.uniform(0, h), r.uniform(0, 6.3); pts = [(a, b)]
         for _ in range(r.randint(3, 8)): t += r.gauss(0, .5); pts.append((pts[-1][0] + math.cos(t) * 22, pts[-1][1] + math.sin(t) * 22))
-        p.pencil(pts, (120, 122, 126), 1.4, alpha=70)
+        p.pencil(pts, (134, 118, 96), 1.4, alpha=70)
     a = arr(p, 4); ray = np.zeros((h, w))  # 창으로 드는 옅은 햇살
     for c, wd in ((180, 90), (420, 60), (560, 130), (900, 80), (1060, 150)): ray = np.maximum(ray, np.clip(1 - np.abs(p.X - c - (h - p.Y) * .55 + 120) / wd, 0, 1))
-    ray = nd.gaussian_filter(ray, 22)[..., None] * .34; save(a * (1 - ray) + hexc("#f6eccd") * ray, "ui/wall", q=76)
+    ray = nd.gaussian_filter(ray, 22)[..., None] * .42; save(a * (1 - ray) + hexc("#fbf0cf") * ray, "ui/wall", q=76)
 def do_glass():
     """맑은 유리: 위아래와 양옆을 알 수 없게 고르고 옅은 물빛"""
     w, h = 768, 640; p = Pic(w, h, 8); n = noise(h, w, 90, 5)[..., None]; p.fill(np.ones((h, w), bool), np.clip(hexc("#c9dbdc") + n * 18, 0, 255), noise(h, w, 120, 6) * 3); p.paint(((44, 1), (20, 1), (9, .3)), 5); r = random.Random(8)
@@ -95,7 +101,9 @@ def do_village():
         if name == "market":  # 꺼진 전등 다섯 개를 줄에 매단다
             night_im = rgba(night, al); wire(night_im, spots, W, False); n2 = np.asarray(night_im).astype(float); night, al = n2[..., :3], n2[..., 3] / 255
         big = lambda im: (lambda o: (o.paste(im, (pad, pad)), o)[1])(Image.new("RGBA", (w + pad * 2, h + pad * 2)))
-        save(big(rgba(night, al)), f"village/{name}", q=84); k = W / 1000
+        save(big(rgba(night, al)), f"village/{name}", q=84); k = W / 1000; gold = day * np.array([1.04, .98, .84]) + np.array([10, 6, 0])  # 창을 고칠수록 위에 겹쳐 보일 금빛 건물
+        if name == "market": g = rgba(gold, al); wire(g, spots, W, False); gold = np.asarray(g).astype(float)[..., :3]
+        save(big(rgba(gold, al)), f"village/{name}_warm", q=84)
         for i, pts in enumerate(spots):
             x, y, ww, hh = [v * k for v in around(pts)]; cx, cy = x + ww / 2, y + hh / 2; yy, xx = np.mgrid[:h + pad * 2, :w + pad * 2]; xx, yy = xx - pad, yy - pad
             shape = Image.new("L", (w + pad * 2, h + pad * 2)); ImageDraw.Draw(shape).polygon([(a * k + pad, b * k + pad) for a, b in pts], fill=255); box = nd.gaussian_filter(np.asarray(shape) / 255., 1.1); halo = np.clip(1 - np.hypot((xx - cx) / (ww * .5 + 46), (yy - cy) / (hh * .5 + 46)), 0, 1) ** 1.5 * .62
@@ -180,4 +188,4 @@ def do_copy():
     for n, f in (("grandpa", "people/stationer"), ("boy", "customers/boy_happy"), ("girl", "customers/girl_happy")): save(Image.open(H + f + ".webp"), "ui/" + n, q=86)
 FONT = os.environ.get("SUN_FONT", "NanumSquareRoundEB.ttf")
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["dusk", "dusk_tall", "wall", "glass", "frame", "disc", "lamp", "village", "cards", "tiles", "copy"]: globals()["do_" + n]()
+    for n in sys.argv[1:] or ["dusk", "dusk_tall", "warm", "wall", "glass", "frame", "disc", "lamp", "village", "cards", "tiles", "copy"]: globals()["do_" + n]()
