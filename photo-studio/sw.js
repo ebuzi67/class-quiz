@@ -3,7 +3,7 @@
 // 인터넷이 되면 늘 새 버전을 받아 저장하고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 사진과 영상은 여기에 저장하지 않아요(선생님 사진 폴더에만 저장해요).
 // 파일을 새로 넣거나 빼면 FILES를 고치고 CACHE 숫자를 하나 올려요.
-const CACHE = "photo-studio-v1";
+const CACHE = "photo-studio-v2";
 const FILES = [
   "./",
   "./index.html",
@@ -22,8 +22,8 @@ const FILES = [
   "./js/stickers.js",
   "./js/store.js",
   "./fonts/jua.woff2",
-  "./fonts/pretendard-400.woff2",
-  "./fonts/pretendard-700.woff2",
+  "./fonts/photo-studio-sans-400.woff2",
+  "./fonts/photo-studio-sans-700.woff2",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

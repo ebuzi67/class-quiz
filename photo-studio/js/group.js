@@ -14,7 +14,7 @@
   var FOOT = 300;            // 아래 글씨 자리
   var SHOT = { w: 1200, h: 900 }, SHOT_WHOLE = { w: 1600, h: 1200 };
   var TIMER = 5, TIMER_WHOLE = 10;
-  var TITLE = "Jua, 'Pretendard', sans-serif";
+  var TITLE = "Jua, 'PhotoStudioSans', sans-serif";
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -70,8 +70,8 @@
     var name = (settings.className || '').trim() || '우리반';
     var msg = (settings.message || '').trim();
     if (settings.showName) lines.push({ t: name, size: 112, fam: TITLE, w: '' });
-    if (settings.showMessage && msg) lines.push({ t: msg, size: 54, fam: 'Pretendard, sans-serif', w: '700' });
-    if (settings.showDate) lines.push({ t: dateText(date), size: 42, fam: 'Pretendard, sans-serif', w: '400' });
+    if (settings.showMessage && msg) lines.push({ t: msg, size: 54, fam: 'PhotoStudioSans, sans-serif', w: '700' });
+    if (settings.showDate) lines.push({ t: dateText(date), size: 42, fam: 'PhotoStudioSans, sans-serif', w: '400' });
     if (!lines.length) return;
     lines.forEach(function (ln) { ln.size = fit(ctx, ln.t, W - 300, ln.size, ln.fam, ln.w); });
     var gap = 14;
@@ -263,8 +263,8 @@
           ctx.fillStyle = C.coral; rrect(ctx, cx - 110, ny, 220, 64, 32); ctx.fill(); line(ctx, 6);
           label(ctx, t, cx, ny + 34, 44, 200);
           if (note) {
-            var s = fit(ctx, note, rc.w, 46, 'Pretendard, sans-serif', '700');
-            ctx.font = '700 ' + s + 'px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = C.ink;
+            var s = fit(ctx, note, rc.w, 46, 'PhotoStudioSans, sans-serif', '700');
+            ctx.font = '700 ' + s + 'px PhotoStudioSans, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = C.ink;
             ctx.fillText(note, cx, ny + 78);
           }
         });
@@ -490,7 +490,7 @@
      → { W, H, scale, canvas(완성), base, overlay, parts:[{ x, y, w, h (화면 픽셀), sprite }] } */
   function prepareFonts() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all([document.fonts.load('112px Jua'), document.fonts.load('700 54px Pretendard'), document.fonts.load('400 42px Pretendard')]).catch(function () {});
+    return Promise.all([document.fonts.load('112px Jua'), document.fonts.load('700 54px PhotoStudioSans'), document.fonts.load('400 42px PhotoStudioSans')]).catch(function () {});
   }
 
   function build(o) {

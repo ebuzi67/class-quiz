@@ -12,8 +12,8 @@
   --gap: clamp(12px, 2vmin, 28px);
   --pad: clamp(16px, 3vmin, 40px);
 
-  --font-title: 'Jua', 'Pretendard', sans-serif;
-  --font-body: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-title: 'Jua', 'PhotoStudioSans', sans-serif;
+  --font-body: 'PhotoStudioSans', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 @font-face {
@@ -22,14 +22,14 @@
   font-display: swap;
 }
 @font-face {
-  font-family: 'Pretendard';
-  src: url('../fonts/pretendard-400.woff2') format('woff2');
+  font-family: 'PhotoStudioSans';
+  src: url('../fonts/photo-studio-sans-400.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Pretendard';
-  src: url('../fonts/pretendard-700.woff2') format('woff2');
+  font-family: 'PhotoStudioSans';
+  src: url('../fonts/photo-studio-sans-700.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
