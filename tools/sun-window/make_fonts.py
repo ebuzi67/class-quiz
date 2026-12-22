@@ -6,7 +6,7 @@ import sys, os, glob, json
 from fontTools import subset
 from fontTools.ttLib import TTFont
 app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../math/sun-window"); out = os.path.join(app, "fonts"); os.makedirs(out, exist_ok=True)
-used = {chr(c) for c in range(0x20, 0x7F)} | set("·…“”‘’×→←↔°~")
+used = {chr(c) for c in range(0x20, 0x7F)} | set("\u00a0·…“”‘’×→←↔°~")
 for f in glob.glob(app + "/js/*.js") + [app + "/index.html"]: used.update(open(f, encoding="utf-8").read())
 used = {c for c in used if ord(c) >= 0x20}; widths = {}; bad = 0
 for src, name, title in [(sys.argv[1], "title", "SunWindowTitle"), (sys.argv[2], "text-bold", "SunWindowTextBold"), (sys.argv[3], "text-extrabold", "SunWindowTextExtraBold")]:

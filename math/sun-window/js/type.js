@@ -3,7 +3,7 @@
 (function (root) {
   "use strict";
   const FONT = { title: "title", bold: "text-bold", extra: "text-extrabold" }, SAFE = 1.03;
-  const width = (text, font) => { const t = root.Widths[FONT[font || "bold"]]; let n = 0; for (const c of text) n += t[c] || t["가"]; return n * SAFE; };
+  const width = (text, font) => { const t = root.Widths[FONT[font || "bold"]]; let n = 0; for (const c of text) n += t[c === "\u00a0" ? " " : c] || t["가"]; return n * SAFE; };
   // 너비 w(글자 크기의 몇 배)에 맞춘 줄들. 글 속의 줄바꿈(\n)은 그대로 지켜요.
   function lines(text, w, font) {
     const out = [], gap = width(" ", font);

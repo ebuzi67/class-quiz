@@ -66,9 +66,9 @@
   }
   function talk(add, steps) {
     const b = steps ? L.sayAsk : L.say, k = Math.round(L.u * 2.1), m = div("man", L.man, '<img src="img/ui/grandpa.webp" alt="" draggable="false">'), sp = div("speech", b), t = said(); add(m, sp); sp.append(text("", [0, 0, b[2] - 24 - (L.tall ? 0 : k - 6), b[3] - 24 - (L.tall ? k - 8 : 0)], t, { max: L.u * 1.42 }), UI.sayBtn([b[2] - 24 - k + 8, L.tall ? b[3] - 24 - k + 8 : -6, k, k], t));
-    if (steps) G.ask.options.forEach((n, i) => add(btn("note", L.nums[i], { text: String(n), label: n + "칸", max: L.nums[i][3] * .6 }, () => walk(n)))); if (!steps || L.tall) { const e = at(el("button", `lamp btn${hint ? " on" : ""}${G.misses >= 3 ? " call on" : ""}`, "<b>도움</b>"), L.lamp); e.type = "button"; e.setAttribute("aria-label", "도움"); e.addEventListener("click", (v) => { v.stopPropagation(); S.unlock(); help(); }); add(e); }
+    if (steps) G.ask.options.forEach((n, i) => add(btn("disc", L.nums[i], { text: String(n), label: n + "칸", max: L.nums[i][3] * .52, cls: "num" }, () => walk(n)))); if (!steps || L.tall) { const e = at(el("button", `lamp btn${hint ? " on" : ""}${G.misses >= 3 ? " call on" : ""}`, "<b>도움</b>"), L.lamp); e.type = "button"; e.setAttribute("aria-label", "도움"); e.addEventListener("click", (v) => { v.stopPropagation(); S.unlock(); help(); }); add(e); }
   }
-  function said() { const a = G.ask; if (a && a.type === "steps" && !msg) return `저 자리까지 ${a.portrait ? "위쪽" : "왼쪽"}으로 몇 칸 밀어야 할까요?`; if (a && a.type === "shape") return `${WORD[a.press]} 어떤 모양이 될까요?`; return msg || hello(); }
+  function said() { const a = G.ask; if (a && a.type === "steps" && !msg) return `저 자리까지 ${a.portrait ? "위쪽" : "왼쪽"}으로 몇\u00a0칸 밀어야 할까요?`; if (a && a.type === "shape") return `${WORD[a.press]} 어떤 모양이 될까요?`; return msg || hello(); }
 
   // ── 움직이기 ──
   const clear = () => { compare = hint = dots = null; };

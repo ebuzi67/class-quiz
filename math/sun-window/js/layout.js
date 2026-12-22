@@ -42,7 +42,7 @@
     L.pick = tall ? box(p, sy + 5, w - 2 * p, sh - 10) : box(p, sy + 5, room, sh - 10); // 떠올리기의 세 모양
     // 할아버지, 말, 도움 등, 숫자
     if (!tall) { const x0 = p * 2 + room, mh = sh - 6, mw = mh * .354, lw = clamp(58, sh * .56, 104), sx = x0 + mw + p, sw = w - p * 2 - lw - sx; L.man = box(x0, sy + 6, mw, mh); L.say = box(sx, sy + 8, sw, sh - 16); L.lamp = box(w - p - lw, sy + (sh - lw * 1.27) / 2, lw, lw * 1.27); const nb = clamp(54, sh * .44, 80), nw = nb * 3 + p * 2; L.nums = [0, 1, 2].map((i) => box(w - p - nw + i * (nb + p), sy + (sh - nb) / 2, nb, nb)); L.sayAsk = box(sx, sy + 8, w - p * 2 - nw - sx, sh - 16); }
-    else { const [x0, y0, cw, ch] = L.col, lw = clamp(56, cw * .42, 92), lh = lw * 1.27, mh = Math.min(ch * (lib ? .46 : .38), (cw - lw - 6) / .354, 330), mw = mh * .354, nb = Math.min((cw - 12) / 3, 76), top2 = lib ? Math.min(ch * .4, 330) : ch - mh - 8; L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); L.nums = [0, 1, 2].map((i) => box(x0 + i * (nb + 6), y0 + top2 + 12, nb, Math.max(nb, 52))); }
+    else { const [x0, y0, cw, ch] = L.col, lw = clamp(56, cw * .42, 92), lh = lw * 1.27, mh = Math.min(ch * (lib ? .46 : .38), (cw - lw - 6) / .354, 330), mw = mh * .354, top2 = lib ? Math.min(ch * .33, 300) : ch - mh - 8, nv = Math.min(74, (ch - top2 - mh - 44) / 3); L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); if (lib) L.nums = [0, 1, 2].map((i) => box(x0 + (cw - nv) / 2, y0 + top2 + 12 + i * (nv + 8), nv, nv)); }
     return L;
   }
   // 작업대에서 조각의 네모가 놓이는 왼쪽 위. 도서관은 유리창과 모눈이 이어지고, 떠올리기 조각은 제자리와 같은 줄이에요.
