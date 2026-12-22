@@ -73,7 +73,7 @@
     function walk(a, z) { const out = [[...a]]; let [x, y] = a; while (x !== z[0]) { x += Math.sign(z[0] - x); out.push([x, y]); } while (y !== z[1]) { y += Math.sign(z[1] - y); out.push([x, y]); } return out; }
     function win(c, q) {
       state = "found"; S.sfx("found"); flag.hidden = true; walker.hidden = true; put(b, day, c.at, q[0], q[1], true); if (opt.found) opt.found(i + 1); const last = i + 1 === clues.length;
-      const sell = c.sell && c.sell.map((g) => GOODS[g]); text(sell ? `${R.josa(PLACES[c.at], "을", "를")} 찾았어요! 여기서 ${R.josa(sell.map((g) => g.n).join(", "), "을", "를")} 살 수 있어요.` : `${R.josa(PLACES[c.at], "을", "를")} 찾았어요!`, "good", last ? (opt.end || "지도를 모두 완성했어요.") : "");
+      const sell = c.sell && c.sell.map((g) => GOODS[g]); text(sell ? `${R.josa(PLACES[c.at], "을", "를")} 찾았어요! 여기서 ${R.josa(sell.map((g) => g.n).join(", "), "을", "를")} 살 수 있어요.` : `${R.josa(PLACES[c.at], "을", "를")} 찾았어요!`, "got-it", last ? (opt.end || "지도를 모두 완성했어요.") : "");
       if (c.sell) $(".body", clue).appendChild(el("i", "got", c.sell.map((g) => img("goods", g)).join(""))); found.children[i].className = "ok"; found.children[i].innerHTML = pic(c.at); sign(); U.fit($(".body", clue));
     }
     function lose(c, from) {

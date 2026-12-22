@@ -26,7 +26,7 @@
       const left = B - R.cost(run.bought); purse.innerHTML = `<div class="money">${img("goods", "purse")}<p><small>남은 돈</small><b>${R.won(left)}</b></p></div><ul class="bag">${run.bought.map((g) => `<li data-g="${g}">${goods(g)}</li>`).join("") || "<li class='empty'>손님이 먹고 싶은 맛을 보고<br>재료를 골라요</li>"}</ul>`;
       $$(".bag li[data-g]", purse).forEach((e) => { e.setAttribute("role", "button"); e.setAttribute("aria-label", GOODS[e.dataset.g].n + " 내려놓기"); drag(e, { pic: "img", tap: () => toggle(e.dataset.g), drop: (x, y) => { if (!over(purse, x, y)) toggle(e.dataset.g); } }); });
       $$(".good", list).forEach((c) => { const on = run.bought.includes(c.dataset.g); c.classList.toggle("on", on); c.classList.toggle("dear", !on && GOODS[c.dataset.g].p > left); c.setAttribute("aria-pressed", on); });
-      menus.innerHTML = `<h3>재료 두 가지로 만드는 음식 <small>점선 재료는 이웃 마을에서 받아요</small></h3><ul data-grid="${day.menus.length},4,3,1.1">${menuRow(day, run.bought)}</ul>`; if (U.cur && U.cur.L && U.cur.node === root) U.grids(); go.classList.toggle("dim", !ready());
+      menus.innerHTML = `<h3>재료 두 가지로 만드는 음식 <small>파란 점선은 이웃 마을에서 받는 재료예요</small></h3><ul data-grid="${day.menus.length},4,3,1.1">${menuRow(day, run.bought)}</ul>`; if (U.cur && U.cur.L && U.cur.node === root) U.grids(); go.classList.toggle("dim", !ready());
     }
     // 이웃 마을에서 받을 재료까지 생각했을 때 차릴 것이 하나라도 있는지
     const ready = () => day.trade.some((t) => R.canMake(day.menus, [...run.bought, t.give]).length);
@@ -56,13 +56,13 @@
     root.append(U.backBtn(() => buy(d)), U.heading("이웃 마을과 바꾸기"), U.soundBtn(), map, info, ex);
     // 지금 할 일 한 가지만 보여 줘요. step 0 마을 고르기, 1 물건 고르기, 2 수레 보내기, 3 끝
     function show(step, html, plain, ...bs) {
-      map.classList.toggle("ask", step === 0); ex.classList.toggle("ask", step === 1); $$(".extra", ex).forEach((e) => e.classList.toggle("on", e.dataset.g === pick)); $$(".town", map).forEach((e) => e.classList.toggle("on", e.dataset.k === town));
+      map.classList.toggle("press-me", step === 0); ex.classList.toggle("press-me", step === 1); $$(".extra", ex).forEach((e) => e.classList.toggle("on", e.dataset.g === pick)); $$(".town", map).forEach((e) => e.classList.toggle("on", e.dataset.k === town));
       info.innerHTML = `<ol class="steps">${["마을", "물건", "수레"].map((t, k) => `<li class="${k < step ? "ok" : k === step ? "now" : ""}"><i>${k < step ? ICON.check : k + 1}</i>${t}</li>`).join("")}</ol>`; const p = el("div", "body fit", html); info.append(p, U.sayBtn(plain));
       if (bs.length) { const r = el("div", "acts"); r.append(...bs); info.appendChild(r); } U.fit(p);
     }
     const deal = (a, an, b, bn) => `<div class="deal"><p>${a.map((g) => goods(g)).join("")}<small>${an}</small></p>${ICON.swap}<p>${b.map((g) => goods(g)).join("")}<small>${bn}</small></p></div>`;
     function hello() {
-      pick = town = null; agreed = false; const ask = "지도에서 이웃 마을을 하나 눌러 보세요.", sub = "우리 물건을 주면 이웃 마을 물건을 받아요.";
+      pick = town = null; agreed = false; const ask = "지도에서 이웃 마을을 눌러 보세요.", sub = "우리 물건을 주면 이웃 마을 물건을 받아요.";
       show(0, `<p class="do">${ask}</p>${deal(day.extra, "우리 마을 물건", day.trade.map((t) => t.give), "이웃 마을 물건")}<p class="sub">${sub}</p>`, `${ask} ${sub}`);
     }
     function choose(g) {

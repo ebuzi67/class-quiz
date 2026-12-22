@@ -1,7 +1,7 @@
 // 우리 동네 장터 지도 오프라인 지원
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/market-map/make_sw_list.js 를 돌려요.
-const CACHE = "market-map-v1";
+const CACHE = "market-map-v2";
 // [목록 시작]
 const FILES = [
   "./",
