@@ -52,7 +52,7 @@
       if (state === "found") go.innerHTML = `<span>${i + 1 < clues.length ? "다음 단서" : opt.last || "장 보러 가기"}</span>${ICON.arrow}`; else go.innerHTML = `${img("ui", "flag", "mini")}<span>${sel ? "깃발 꽂기" : "칸을 눌러요"}</span>`;
       go.classList.toggle("dim", state === "seek" && !sel);
     }
-    function ask() { state = "seek"; sel = null; miss = 0; flag.hidden = true; walker.hidden = true; clear(); slots(); text(plain(clues[i]), "", [i ? "" : "지도에서 그 칸을 눌러 보세요.", about(clues[i])].filter(Boolean).join("<br>")); sign(); }
+    function ask() { state = "seek"; sel = null; miss = 0; flag.hidden = true; walker.hidden = true; clear(); slots(); text(plain(clues[i]), "", [i ? "" : "지도에서 그 칸을 눌러\u00a0보세요.", about(clues[i])].filter(Boolean).join("<br>")); sign(); }
     function clear() { U.$$(".ring, .step, .big-rose", b).forEach((e) => e.remove()); }
     function choose(c) { if (busy || state !== "seek" || !c) return; if (!sel || sel[0] !== c[0] || sel[1] !== c[1]) S.sfx("pick"); sel = c; flag.hidden = false; flag.style.cssText = pct(...c); sign(); }
     const cellOf = (x, y) => { const q = b.getBoundingClientRect(); return window.Layout.cellAt([q.left, q.top, q.width, q.height], x, y); };

@@ -62,22 +62,22 @@
     }
     const deal = (a, an, b, bn) => `<div class="deal"><p>${a.map((g) => goods(g)).join("")}<small>${an}</small></p>${ICON.swap}<p>${b.map((g) => goods(g)).join("")}<small>${bn}</small></p></div>`;
     function hello() {
-      pick = town = null; agreed = false; const ask = "지도에서 이웃 마을을 눌러 보세요.", sub = "우리 물건을 주면 이웃 마을 물건을 받아요.";
+      pick = town = null; agreed = false; const ask = "지도에서 이웃 마을을 눌러\u00a0보세요.", sub = "우리 물건을 주면 이웃 마을 물건을 받아요.";
       show(0, `<p class="do">${ask}</p>${deal(day.extra, "우리 마을 물건", day.trade.map((t) => t.give), "이웃 마을 물건")}<p class="sub">${sub}</p>`, `${ask} ${sub}`);
     }
     function choose(g) {
       if (agreed) { if (g === pick) return; agreed = false; } pick = g; S.sfx("pick"); if (town) { offer(town, g); return; }
-      const ask = "이 물건을 보낼 마을을 지도에서 눌러 보세요."; show(0, `<p class="swap big">${goods(g)}</p><p class="do">${ask}</p>`, ask);
+      const ask = "이 물건을 보낼 마을을 지도에서 눌러\u00a0보세요."; show(0, `<p class="swap big">${goods(g)}</p><p class="do">${ask}</p>`, ask);
     }
     function tap(k) { if (agreed) { agreed = false; pick = null; } town = k; S.sfx("pick"); if (pick) offer(k, pick); else about(k); }
     function about(k) {
-      const T = TOWNS[k], t = day.trade.find((x) => x.town === k), is = `${T.dir}에 있는 ${T.kind}이에요. ${T.land}`, has = `${R.josa(GOODS[t.give].n, "이", "가")} 많이 나요.`, ask = "이 마을에 부족한 것은 무엇일까요?", how = "아래에서 하나 골라 보세요.";
+      const T = TOWNS[k], t = day.trade.find((x) => x.town === k), is = `${T.dir}에 있는 ${T.kind}이에요. ${T.land}`, has = `${R.josa(GOODS[t.give].n, "이", "가")} 많이 나요.`, ask = "이 마을에 부족한 것은 무엇일까요?", how = "아래에서 하나 골라\u00a0보세요.";
       show(1, `<h3>${T.n}</h3><p class="view">${img("towns", k)}</p><p>${is}</p><p class="gives">${goods(t.give)}<span>${has}</span></p><p class="do">${ask}<br>${how}</p>`, `${T.n}. ${is} ${has} ${ask} ${how}`);
     }
     function offer(k, g) {
       const T = TOWNS[k], t = day.trade.find((x) => x.town === k), G = GOODS[g].n, give = GOODS[t.give].n;
       if (t.want !== g) {
-        S.sfx("again"); pop($(`[data-k="${k}"]`, map), "no"); told[k] = (told[k] || 0) + 1; pick = null; const no = `${R.josa(G, "은", "는")} 지금 필요하지 않아요.`, why = told[k] > 1 ? t.why : `여기는 ${T.kind}이에요. ${T.land}`, ask = "다른 물건을 골라 보세요.";
+        S.sfx("again"); pop($(`[data-k="${k}"]`, map), "no"); told[k] = (told[k] || 0) + 1; pick = null; const no = `${R.josa(G, "은", "는")} 지금 필요하지 않아요.`, why = told[k] > 1 ? t.why : `여기는 ${T.kind}이에요. ${T.land}`, ask = "다른 물건을 골라\u00a0보세요.";
         show(1, `<h3>${T.n}</h3><p>"${no}"</p><p>"${why}"</p><p class="do">${ask}</p>`, `${no} ${why} ${ask}`); return;
       }
       agreed = true; const uses = day.menus.filter((m) => MENUS[m].need.includes(t.give) && MENUS[m].need.every((x) => x === t.give || run.bought.includes(x))), use = uses.length ? `${R.josa(give, "으로", "로")} ${R.josa(uses.map((m) => MENUS[m].n).join(", "), "을", "를")} 만들 수 있어요.` : `${R.josa(give, "으로", "로")} 만들 음식은 아직 없어요.`, ask = "수레는 한 번만 갈 수 있어요.", how = "이 마을로 보낼까요?";
