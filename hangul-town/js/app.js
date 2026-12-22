@@ -8,7 +8,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const line = (k, more) => ({ key: "common/" + LINES[k][0], text: LINES[k][1], ...more });
   const CUSTOMERS = ["boy", "grandma", "girl", "woman", "father"];
-  const SHAPE = { veg: "620/582", snack: "579/586", paper: "579/571", flower: "620/584" }; // 가게 그림의 가로 세로
+  const SHAPE = { veg: "617/528", snack: "579/532", paper: "578/517", flower: "619/532" }; // 가게 그림의 가로 세로
   let screen = null, seq = 0; // seq가 바뀌면 앞 화면의 기다림은 버려요
   const wordKey = (x) => ({ key: "word/" + x.art, text: x.w }), hintKey = (x) => ({ key: "hint/" + x.art, text: x.hint.say });
 
