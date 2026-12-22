@@ -28,7 +28,7 @@ button:focus-visible { outline: 4px solid var(--mustard); outline-offset: 2px; }
 
 /* 시작 */
 .title-wrap { background: var(--mosi) url("../img/ui/street.webp") center 60% / cover; }
-.name { font-family: "Jangteo", "Round"; font-weight: 400; text-align: center; font-size: min(15vh, 10.8vw); line-height: 1.06; color: var(--indigo); display: flex; align-items: center; justify-content: center; gap: .28em; -webkit-text-stroke: .13em #fbf8ea; paint-order: stroke fill; white-space: nowrap; z-index: 2; } .tall .name { flex-direction: column; gap: 0; font-size: min(11vh, 17vw); }
+.name { font-family: "Jangteo", "Round"; font-weight: 400; text-align: center; font-size: min(15vh, 10.8vw); line-height: 1.06; color: var(--indigo); display: flex; align-items: center; justify-content: center; gap: .28em; text-shadow: .05em 0 0 #fbf8ea, -.05em 0 0 #fbf8ea, 0 .05em 0 #fbf8ea, 0 -.05em 0 #fbf8ea, .036em .036em 0 #fbf8ea, -.036em .036em 0 #fbf8ea, .036em -.036em 0 #fbf8ea, -.036em -.036em 0 #fbf8ea, 0 .07em .06em rgba(42, 39, 51, .25); white-space: nowrap; z-index: 2; } .tall .name { flex-direction: column; gap: 0; font-size: min(11vh, 17vw); }
 .start { font-size: calc(var(--u) * 2.7); z-index: 3; border-image-width: 40px 44px 48px 44px; }
 .scene .row { position: absolute; left: 50%; bottom: 24%; width: min(94vw, 150vh); transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; gap: 2.4%; } .scene .row img { width: 100%; } .tall .scene .row { bottom: 32%; flex-wrap: wrap; width: 92vw; } .tall .scene .row span { flex: 0 0 43%; }
 .scene .folk { position: absolute; left: 0; right: 0; bottom: 3%; height: 50%; display: flex; align-items: flex-end; justify-content: center; gap: min(3vw, 5vh); } .scene .folk img { height: 100%; } .scene .folk img:nth-child(even) { height: 86%; } .scene .folk i { width: min(17vw, 32vh); } .tall .scene .folk { height: 34%; gap: 3vw; } .tall .scene .folk i, .tall .scene .folk img:first-child, .tall .scene .folk img:last-child { display: none; }
@@ -41,7 +41,7 @@ button:focus-visible { outline: 4px solid var(--mustard); outline-offset: 2px; }
 
 /* 지도 */
 .map-wrap, .make-wrap, .trade-wrap { background: var(--mosi) url("../img/ui/cloth.webp") center / cover; }
-.board, .region { filter: drop-shadow(0 5px 5px rgba(42, 39, 51, .32)); } .sheet { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.sheet { filter: drop-shadow(0 5px 5px rgba(42, 39, 51, .32)); position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .at { position: absolute; width: 13.158%; height: 15.152%; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 .pl img { position: absolute; left: 2%; right: 2%; bottom: 9%; margin: auto; max-width: 96%; max-height: 88%; } .pl b { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: calc(var(--u) * .82); line-height: 1.15; white-space: nowrap; background: rgba(250, 247, 234, .93); padding: 0 .4em .05em; border-radius: .5em; }
 .sym .icon { font-size: calc(var(--u) * 2.9); color: var(--ink); } .born { animation: born .6s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 90%; z-index: 2; } @keyframes born { from { transform: scale(.1); opacity: 0; } to { transform: none; opacity: 1; } }

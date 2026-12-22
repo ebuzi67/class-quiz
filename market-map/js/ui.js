@@ -30,6 +30,8 @@
   }
   // 글이 자리를 넘으면 글자를 조금씩 줄여요
   function fit(e) { e.style.fontSize = ""; if (!e.clientHeight) return; let s = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 24 && s > 13 && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) { s *= .95; e.style.fontSize = s + "px"; } }
+  // 글자 모양이 늦게 오면 글자 너비가 달라지니, 다 온 뒤에 한 번 더 맞춰요
+  if (document.fonts) { document.fonts.ready.then(place); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", place); }
   let timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(place, 60); };
   window.addEventListener("resize", later); window.addEventListener("orientationchange", () => { place(); setTimeout(place, 350); });
 
