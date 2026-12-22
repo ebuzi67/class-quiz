@@ -1,0 +1,36 @@
+// 파일 빠짐, 오프라인 저장, 글꼴 빠짐, 소리를 확인해요. 사용법: JSDOM=<jsdom 폴더> node tools/sun-window/files_test.js
+const fs = require("fs"), path = require("path"), vm = require("vm"), { execFileSync } = require("child_process"), boot = require("./harness.js");
+const app = path.join(__dirname, "../../math/sun-window"), at = (f) => path.join(app, f), read = (f) => fs.readFileSync(at(f), "utf8"); let good = 0, bad = 0;
+const ok = (v, name) => { if (v) good++; else { bad++; console.log("✗", name); } };
+(async () => {
+  const store = new Map(), HOME = "/class-quiz/math/sun-window/", BASE = "https://x.test" + HOME, on = {}; let online = true, asked = 0;
+  const res = (u) => { const f = decodeURIComponent(new URL(u).pathname.replace(HOME, "")) || "index.html"; return fs.existsSync(at(f)) ? new Response(fs.readFileSync(at(f)), { status: 200 }) : new Response("", { status: 404 }); };
+  const url = (r) => { const u = new URL(typeof r === "string" ? r : r.url, BASE); u.search = ""; return u.href; };
+  const cache = { addAll: async (l) => { for (const r of l) { const x = res(url(r)); if (!x.ok) throw new Error("없는 파일 " + url(r)); store.set(url(r), x); } }, match: async (r) => { const x = store.get(url(r)); return x && x.clone(); }, put: async (r, x) => { store.set(url(r), x); } };
+  class Req { constructor(u, o = {}) { this.url = new URL(u, BASE).href; this.method = "GET"; this.mode = o.mode || "no-cors"; } }
+  const names = new Set(["hangul-town-v3", "sun-window-v0", "math-hub-v3"]);
+  const box = { URL, Response, Set, Object, Promise, String, Math, Request: Req, registration: { scope: BASE }, clients: { claim() {} }, skipWaiting() {}, addEventListener: (n, f) => { on[n] = f; }, caches: { open: async () => cache, keys: async () => [...names], delete: async (k) => names.delete(k) }, fetch: async (r) => { asked++; if (!online) throw new Error("끊김"); return res(url(r)); } };
+  box.self = box; vm.createContext(box); vm.runInContext(read("sw.js"), box); let wait;
+  on.install({ waitUntil: (p) => { wait = p; } }); try { await wait; ok(true); } catch (e) { ok(false, "설치: " + e.message); } on.activate({ waitUntil: (p) => { wait = p; } }); await wait; ok(names.size === 2 && !names.has("sun-window-v0"), "옛 버전만 지우기");
+  const ask = async (u, o) => { let p = null; on.fetch({ request: new Req(u, o), respondWith: (x) => { p = x; } }); return p && await p; };
+  // 화면에 나올 수 있는 그림 이름을 모두 모아 인터넷 없이 꺼내 봐요
+  const { PUZZLES, PLACES } = require(at("js/puzzles.js")), need = new Set(["./", "index.html", "manifest.json"]);
+  [...read("index.html").matchAll(/(?:src|href)="([^"]+)"/g)].forEach((m) => need.add(m[1])); [...read("css/app.css").matchAll(/url\("\.\.\/([^"]+)"\)/g)].forEach((m) => need.add(m[1]));
+  PUZZLES.forEach((q) => need.add(`img/windows/${q.id}.webp`)); PLACES.forEach((p) => { need.add(`img/cards/${p.id}.webp`); ["", "_warm", "_1", "_2", "_3", "_4", "_5"].forEach((n) => need.add(`img/village/${p.id}${n}.webp`)); });
+  ["leaf", "rose", "tulip", "bell"].forEach((t) => need.add(`img/tiles/${t}.webp`)); ["glass", "boy", "girl", "grandpa"].forEach((t) => need.add(`img/ui/${t}.webp`));
+  online = false; for (const f of need) { const r = await ask(f); ok(r && r.ok, "인터넷 없이 " + f); } const page = await ask("./?x=1", { mode: "navigate" }); ok(page && (await page.text()).includes("햇살 유리창 공방"), "인터넷 없이 첫 화면"); ok(await ask("../yulmath/index.html") === null, "다른 앱은 건드리지 않기");
+  online = true; asked = 0; await ask("img/ui/wall.webp"); ok(asked === 0, "그림은 저장한 것 먼저"); await ask("css/app.css"); ok(asked === 1, "화면 파일은 새것 먼저");
+  const all = []; (function walk(d) { fs.readdirSync(at(d), { withFileTypes: true }).forEach((e) => e.isDirectory() ? walk(path.join(d, e.name)) : all.push(path.join(d, e.name))); })("img"); all.forEach((f) => { ok(store.has(BASE + f), "목록에 없는 그림 " + f); ok(need.has(f), "쓰지 않는 그림 " + f); });
+  const M = JSON.parse(read("manifest.json")); ok(M.id === HOME && M.start_url === "./" && M.scope === "./", "설치 주소"); M.icons.forEach((i) => { const b = fs.readFileSync(at(i.src)); ok(b.readUInt32BE(16) + "x" + b.readUInt32BE(20) === i.sizes, i.src); });
+  const hub = path.join(app, ".."), hubsw = fs.readFileSync(path.join(hub, "sw.js"), "utf8"), hubpage = fs.readFileSync(path.join(hub, "index.html"), "utf8"); ok(hubpage.includes('href="sun-window/"') && hubsw.includes("./sun-window/icons/icon-192.png"), "모음 페이지 카드"); [...hubsw.matchAll(/"(\.\/[^"]+\.[a-z]+)"/g)].forEach((m) => ok(fs.existsSync(path.join(hub, m[1])), "모음 페이지 " + m[1]));
+  // 화면 글자가 글꼴에 모두 있는지, 바깥 주소나 이모지, 이름 칸이 없는지
+  const code = [read("index.html"), ...fs.readdirSync(at("js")).map((f) => read("js/" + f))].join("\n"), text = code + read("css/app.css"); ok(!/https?:\/\/(?!www\.w3\.org)/.test(text), "바깥 주소를 부르지 않기"); ok(!/\p{Extended_Pictographic}/u.test(text.replace(/↔/g, "")), "이모지 없음"); ok(!/<input|"input"/.test(code), "글 적는 칸 없음");
+  const chars = [...new Set(code.replace(/\/\/.*$/gm, "").match(/[가-힣]/g))].join(""), miss = execFileSync(process.env.PY || "python3", ["-c", "import sys\nfrom fontTools.ttLib import TTFont\nfor f in sys.argv[2:]:\n c=TTFont(f).getBestCmap(); print(f.split('/')[-1], ''.join(x for x in sys.argv[1] if ord(x) not in c))", chars, at("fonts/text-bold.woff2"), at("fonts/text-extrabold.woff2")]).toString().trim(); ok(miss.split("\n").every((l) => !/[가-힣]/.test(l)), "글꼴에 없는 글자 " + miss);
+  // 소리: 읽어 주기가 한국어로 나가는지, 배경음은 꺼진 채 시작하는지, 소리가 막혀도 단추가 되는지
+  const T = await boot(1280, 800, { save: { intro: true, done: {} } }), W = T.W, said = []; let made = 0; const node = () => new Proxy(function () {}, { get: (t, k) => (k === "gain" || k === "frequency" || k === "Q" ? { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} } : k === "connect" ? (x) => x : k === "getChannelData" ? () => new Float32Array(8) : () => {}), set: () => true });
+  W.AudioContext = class { constructor() { this.state = "running"; this.currentTime = 0; this.sampleRate = 8000; this.destination = {}; } createGain() { return node(); } createBiquadFilter() { return node(); } createBuffer() { return node(); } createBufferSource() { made++; return node(); } createOscillator() { made++; return node(); } resume() {} suspend() {} };
+  W.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; W.speechSynthesis = { getVoices: () => [{ lang: "en-US" }, { lang: "ko-KR", localService: true }], cancel() {}, speak(u) { said.push(u); setTimeout(() => { u.onstart(); u.onend(); }, 1); } };
+  ok(!W.Save.data.music, "배경음은 꺼진 채 시작"); T.click(T.by("유리창 고치기")); ok(made > 0, "누르는 소리"); await T.settle(); W.Shop.start("post-1"); await T.settle(); T.click(T.by("읽어 주기")); await T.settle(20); ok(said.length === 1 && said[0].lang === "ko-KR" && said[0].voice.lang === "ko-KR" && /[가-힣]/.test(said[0].text) && !/undefined|<|\n/.test(said[0].text), "한국어로 읽어 주기 " + (said[0] && said[0].text));
+  W.Village.show(); await T.settle(); T.click(T.by("배경 음악 켜기")); ok(W.Save.data.music, "배경음 켜기"); T.click(T.by("배경 음악 끄기")); T.click(T.by("소리 끄기")); made = 0; W.Shop.start("post-1"); W.Sound.sfx("snap"); ok(made === 0 && W.Save.data.mute, "소리 끄기"); ok(!T.errors.length, "소리 오류 " + T.errors[0]); T.close();
+  console.log(`확인 ${good}개, 문제 ${bad}개`); process.exit(bad ? 1 : 0);
+})();
