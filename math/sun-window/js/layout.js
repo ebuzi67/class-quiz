@@ -31,7 +31,7 @@
     else { L.title = box(p * 2 + b, p, w - p * 3 - b - (lib ? 0 : rw + p), b); if (!lib) L.reset = box(w - p - rw, p, rw, b); }
     // 작업대 둘레의 화살표. 네 칸 길이 조각을 어느 쪽으로 돌려도 가리지 않는 자리예요.
     if (!lib) {
-      const [x, y, bw, bh] = L.bench, cx = x + bw / 2, cy = y + bh / 2, e = 7, side = Math.min((bw - 4 * s) / 2, s * 1.5), ax = (side + a) / 2; L.center = [cx, cy];
+      const [x, y, bw, bh] = L.bench, cx = x + bw / 2, cy = y + bh / 2, e = 11, side = Math.min((bw - 4 * s) / 2, s * 1.5), ax = (side + a) / 2; L.center = [cx, cy];
       if (flips) { L.left = box(cx - 2 * s - ax, cy - a / 2, a, a); L.right = box(cx + 2 * s + ax - a, cy - a / 2, a, a); const ay = Math.min((bh - 4 * s) / 4 + a / 2, a * 1.3); L.up = box(cx - a / 2, cy - 2 * s - ay, a, a); L.down = box(cx - a / 2, cy + 2 * s + ay - a, a, a); L.flipName = box(x + e + 4, y + e, clamp(58, u * 3.6, 90), u * 1.5); }
       if (turns) { const cw = Math.min(r(clamp(96, u * 6.2, 150)), (bw - 2 * s) / 2 - a / 2 - 6), t = u * 1.15, yb = y + bh - e; L.ccw = box(x + e + (cw - a) / 2, yb - t - a, a, a); L.cw = box(x + bw - e - (cw + a) / 2, yb - t - a, a, a); L.ccwName = box(x + e, yb - t, cw, t); L.cwName = box(x + bw - e - cw, yb - t, cw, t); L.turnName = flips ? box(x + e, yb - t - a - t - 1, cw, t) : box(cx - u * 2.4, yb - t * 1.15, u * 4.8, t * 1.15); if (flips) L.turnName2 = box(x + bw - e - cw, yb - t - a - t - 1, cw, t); }
       if (tall) L.info = box(x + bw - e - Math.min(cx - x - a / 2 - 14, 260), y + e, Math.min(cx - x - a / 2 - 14, 260), clamp(38, u * 2.6, 60));
@@ -42,7 +42,7 @@
     L.pick = tall ? box(p, sy + 5, w - 2 * p, sh - 10) : box(p, sy + 5, room, sh - 10); // 떠올리기의 세 모양
     // 할아버지, 말, 도움 등, 숫자
     if (!tall) { const x0 = p * 2 + room, mh = sh - 6, mw = mh * .354, lw = clamp(58, sh * .56, 104), sx = x0 + mw + p, sw = w - p * 2 - lw - sx; L.man = box(x0, sy + 6, mw, mh); L.say = box(sx, sy + 8, sw, sh - 16); L.lamp = box(w - p - lw, sy + (sh - lw * 1.27) / 2, lw, lw * 1.27); const nb = clamp(54, sh * .44, 80), nw = nb * 3 + p * 2; L.nums = [0, 1, 2].map((i) => box(w - p - nw + i * (nb + p), sy + (sh - nb) / 2, nb, nb)); L.sayAsk = box(sx, sy + 8, w - p * 2 - nw - sx, sh - 16); }
-    else { const [x0, y0, cw, ch] = L.col, lw = clamp(56, cw * .42, 92), lh = lw * 1.27, mh = Math.min(ch * .46, (cw - lw - 6) / .354, 330), mw = mh * .354, nb = Math.min((cw - 12) / 3, 76), top2 = lib ? Math.min(ch * .4, 330) : ch - mh - 8; L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); L.nums = [0, 1, 2].map((i) => box(x0 + i * (nb + 6), y0 + top2 + 12, nb, Math.max(nb, 52))); }
+    else { const [x0, y0, cw, ch] = L.col, lw = clamp(56, cw * .42, 92), lh = lw * 1.27, mh = Math.min(ch * (lib ? .46 : .38), (cw - lw - 6) / .354, 330), mw = mh * .354, nb = Math.min((cw - 12) / 3, 76), top2 = lib ? Math.min(ch * .4, 330) : ch - mh - 8; L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); L.nums = [0, 1, 2].map((i) => box(x0 + i * (nb + 6), y0 + top2 + 12, nb, Math.max(nb, 52))); }
     return L;
   }
   // 작업대에서 조각의 네모가 놓이는 왼쪽 위. 도서관은 유리창과 모눈이 이어지고, 떠올리기 조각은 제자리와 같은 줄이에요.
@@ -61,7 +61,7 @@
 
   // ── 시작 ──
   function title(w, h) {
-    const B = base(w, h), sw = clamp(240, Math.min(w * .36, h * .58), 520); return { u: B.u, p: B.p, tall: B.tall, name: box(w * .04, h * (B.tall ? .07 : .06), w * .92, h * (B.tall ? .19 : .2)), start: box((w - sw) / 2, h * (B.tall ? .3 : .3), sw, Math.min(sw * .36, h * .2)), scene: box(0, h * .54, w, h * .46) };
+    const B = base(w, h), sw = clamp(240, Math.min(w * .36, h * .58), 520); return { u: B.u, p: B.p, tall: B.tall, name: box(w * .04, h * (B.tall ? .07 : .06), w * .92, h * (B.tall ? .19 : .2)), start: box((w - sw) / 2, h * (B.tall ? .3 : .3), sw, Math.min(sw * .36, h * .2)), scene: B.tall ? box(0, h * .43, w, h * .57) : box(0, h * .54, w, h * .46) };
   }
   // ── 마을 ── 건물 그림은 너비:높이가 508:~470
   function village(w, h) {
