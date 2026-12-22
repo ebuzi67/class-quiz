@@ -37,11 +37,12 @@
       if (tall) L.info = box(x + bw - e - Math.min(cx - x - a / 2 - 14, 260), y + e, Math.min(cx - x - a / 2 - 14, 260), clamp(38, u * 2.6, 60));
     }
     // 선반: 조각마다 자리가 정해져 있고, 모두 같은 비율로 작아요
-    const room = tall ? w - 2 * p : r(w * .49), g = clamp(14, u, 26); let c = f(Math.min((sh - 26) / Math.max(...dims.map((d) => d[1])), s * .6)); const wide = () => dims.reduce((n, d) => n + Math.max(56, d[0] * c + g), 0); while (wide() > room && c > 12) c--; let x = p + (tall ? (room - wide()) / 2 : Math.min(p, room - wide())); L.slot = {}; L.c = c;
+    const edge = api.edge || 0, w1 = w - edge; // 시험판처럼 오른쪽 아래에 다른 단추가 떠 있는 곳에서는 그만큼 비워요
+    const room = tall ? w1 - 2 * p : r(w * .49), g = clamp(14, u, 26); let c = f(Math.min((sh - 26) / Math.max(...dims.map((d) => d[1])), s * .6)); const wide = () => dims.reduce((n, d) => n + Math.max(56, d[0] * c + g), 0); while (wide() > room && c > 12) c--; let x = p + (tall ? (room - wide()) / 2 : Math.min(p, room - wide())); L.slot = {}; L.c = c;
     keys.forEach((k, i) => { const sw = Math.max(56, dims[i][0] * c + g); L.slot[k] = { hit: box(x, sy + 4, sw, sh - 8), pic: [r(x + (sw - dims[i][0] * c) / 2), r(sy + (sh - dims[i][1] * c) / 2) - 2] }; x += sw; });
-    L.pick = tall ? box(p, sy + 5, w - 2 * p, sh - 10) : box(p, sy + 5, room, sh - 10); // 떠올리기의 세 모양
+    L.pick = tall ? box(p, sy + 5, room, sh - 10) : box(p, sy + 5, room, sh - 10); // 떠올리기의 세 모양
     // 할아버지, 말, 도움 등, 숫자
-    if (!tall) { const x0 = p * 2 + room, mh = sh - 6, mw = mh * .354, lw = clamp(58, sh * .56, 104), sx = x0 + mw + p, sw = w - p * 2 - lw - sx; L.man = box(x0, sy + 6, mw, mh); L.say = box(sx, sy + 8, sw, sh - 16); L.lamp = box(w - p - lw, sy + (sh - lw * 1.27) / 2, lw, lw * 1.27); const nb = clamp(54, sh * .44, 80), nw = nb * 3 + p * 2; L.nums = [0, 1, 2].map((i) => box(w - p - nw + i * (nb + p), sy + (sh - nb) / 2, nb, nb)); L.sayAsk = box(sx, sy + 8, w - p * 2 - nw - sx, sh - 16); }
+    if (!tall) { const x0 = p * 2 + room, mh = sh - 6, mw = mh * .354, lw = clamp(58, sh * .56, 104), sx = x0 + mw + p, sw = w1 - p * 2 - lw - sx; L.man = box(x0, sy + 6, mw, mh); L.say = box(sx, sy + 8, sw, sh - 16); L.lamp = box(w1 - p - lw, sy + (sh - lw * 1.27) / 2, lw, lw * 1.27); const nb = clamp(54, sh * .44, 80), nw = nb * 3 + p * 2; L.nums = [0, 1, 2].map((i) => box(w1 - p - nw + i * (nb + p), sy + (sh - nb) / 2, nb, nb)); L.sayAsk = box(sx, sy + 8, w1 - p * 2 - nw - sx, sh - 16); }
     else { const [x0, y0, cw, ch] = L.col, lw = clamp(56, cw * .42, 92), lh = lw * 1.27, mh = Math.min(ch * (lib ? .46 : .38), (cw - lw - 6) / .354, 330), mw = mh * .354, top2 = lib ? Math.min(ch * .33, 300) : ch - mh - 8, nv = Math.min(74, (ch - top2 - mh - 44) / 3); L.say = box(x0, y0, cw, top2); L.sayAsk = lib ? L.say : L.say; L.man = box(x0 + 2, y0 + ch - mh, mw, mh); L.lamp = box(x0 + cw - lw, y0 + ch - lh - 4, lw, lh); if (lib) L.nums = [0, 1, 2].map((i) => box(x0 + (cw - nv) / 2, y0 + top2 + 12 + i * (nv + 8), nv, nv)); }
     return L;
   }
@@ -84,5 +85,5 @@
     L.grid = [L.window[0] + fr, L.window[1] + fr, 4 * L.s, 3 * L.s]; return L;
   }
   const api = { base, shop, benchSpot, story, title, village, place, pattern };
-  root.Layout = api; if (typeof module !== "undefined") module.exports = api;
+  api.edge = 0; root.Layout = api; if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

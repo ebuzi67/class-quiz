@@ -1,5 +1,5 @@
 // 자리 검사: node tools/sun-window/layout_test.js  (여러 화면 크기에서 겹치거나 화면 밖으로 나가는 자리가 없는지)
-const J = "../../math/sun-window/js/", { PUZZLES } = require(J + "puzzles.js"), R = require(J + "rules.js"), L = require(J + "layout.js"); let ok = 0, bad = 0;
+const J = "../../math/sun-window/js/", { PUZZLES } = require(J + "puzzles.js"), R = require(J + "rules.js"), L = require(J + "layout.js"); let ok = 0, bad = 0; L.edge = +process.env.EDGE || 0;
 const SIZES = [[1280, 800], [1024, 768], [962, 601], [601, 962], [960, 540], [1024, 600], [1180, 820], [1194, 834], [1280, 648], [1366, 625], [1366, 768], [1368, 912], [1536, 730], [1920, 1080], [800, 1280], [820, 1180], [768, 1024], [600, 1024], [912, 1368], [1080, 1920]];
 const hit = (a, b) => a[0] < b[0] + b[2] - 1 && b[0] < a[0] + a[2] - 1 && a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1, low = {};
 const run = (at, w, h, B, free) => {
