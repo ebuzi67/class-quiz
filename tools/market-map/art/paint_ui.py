@@ -33,7 +33,7 @@ def plank(w, h, name, base, dark, line, seed, size, grainy=9):
     for x, y in ((X0 + 26, Y0 + 26), (X1 - 26, Y0 + 26), (X0 + 26, Y1 - 24), (X1 - 26, Y1 - 24)): p.c.drawCircle(x, y, 7, skia.Paint(Color=skia.Color(*D, 255), AntiAlias=True)); p.c.drawCircle(x - 2, y - 2, 2.6, skia.Paint(Color=skia.Color(210, 180, 140, 255), AntiAlias=True))
     keep(arr(p), nd.gaussian_filter((face | lp).astype(float), 1.1), name, size, shadow=8)
 def do_sign():
-    plank(640, 240, "sign", "#e2b174", "#a9713c", "#60402a", 21, (427, 160)); plank(640, 240, "sign_blue", "#47679f", "#2c4470", "#22304c", 25, (427, 160), 7)
+    plank(640, 240, "sign", "#e2b174", "#a9713c", "#60402a", 21, (427, 160))
 def do_note():
     """종이 쪽지: 삐뚤빼뚤한 한지 가장자리와 색연필 테두리"""
     for name, base, rim, seed in (("note", "#f4f0df", "#8b7a5c", 7), ("note_on", "#f3cf74", "#8a6420", 8)):

@@ -79,7 +79,7 @@
       text(wrongText(map, from, name, sel[0], sel[1], [c.at, ...hidden.filter((h) => !clues.slice(0, i).some((k) => k.at === h))]), "", tip);
       const again = el("small", "again", opt.clue ? opt.clue(c) : R.clueText(day, map, c)); $(".body", clue).prepend(again); U.fit($(".body", clue));
       const ring = el("div", "at ring"); ring.style.cssText = pct(...from); b.appendChild(ring);
-      if (miss >= 2) { const g = el("div", "big-rose", rose(true, dirs)); g.style.cssText = pct(Math.max(0, Math.min(5, from[0] - .5)), Math.max(0, Math.min(4, from[1] - .5))); b.appendChild(g); setTimeout(() => g.classList.add("small"), 1800); }
+      if (miss >= 2) { const g = el("div", "big-rose", rose(true, dirs)); g.style.cssText = pct(Math.max(0, Math.min(5, from[0] - .5)), Math.max(0, Math.min(4, from[1] - .5))); b.appendChild(g); if (miss > 2) g.classList.add("small"); else setTimeout(() => g.classList.add("small"), 1800); }
       if (miss >= 3) R.path(map, c).slice(1).forEach((q, k, all) => { const prev = k ? all[k - 1] : from, a = q[0] > prev[0] ? 90 : q[0] < prev[0] ? 270 : q[1] > prev[1] ? 180 : 0, s = el("div", "at step", `<i style="transform:rotate(${a}deg)">${ICON.foot}</i>`); s.style.cssText = pct(...q) + `;animation-delay:${k * .18}s`; b.appendChild(s); });
     }
     U.show("map", root, "map"); if (i >= clues.length) { opt.done(); return; } ask();

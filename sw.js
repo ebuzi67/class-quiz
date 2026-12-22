@@ -38,6 +38,7 @@ const FILES = [
   "./photo-studio/icons/icon-192.png",
   "./class-remote/icons/icon-192.png",
   "./hangul-town/icons/icon-192.png",
+  "./market-map/icons/icon-192.png",
   "./intro/icons/icon-192.png"
 ];
 const SCOPE = self.registration.scope;
