@@ -17,8 +17,7 @@ button:focus-visible { outline: 5px solid var(--yellow); outline-offset: 3px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--hand); border: var(--line); background: var(--white); box-shadow: 0 5px 0 var(--ink); transition: transform .08s, box-shadow .08s; font-weight: 800; }
 .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .round { width: 84px; height: 78px; font-size: 44px; }
-.start, .wide, .go { background: var(--blue); color: var(--white); }
-.start { font-size: 46px; padding: 22px 62px; }
+.wide, .go { background: var(--blue); color: var(--white); }
 .wide { font-size: 28px; padding: 16px 34px; min-height: 84px; }
 
 /* 시작 화면 */
@@ -28,7 +27,9 @@ button:focus-visible { outline: 5px solid var(--yellow); outline-offset: 3px; }
 .folk { position: absolute; left: 0; right: 0; bottom: 2.5%; display: flex; justify-content: center; gap: min(4.5vw, 7vh); align-items: flex-end; height: min(27vh, 19vw); }
 .folk img { height: 100%; } .folk img:nth-child(1), .folk img:nth-child(3) { height: 86%; }
 .sign { position: absolute; left: 50%; top: 5%; transform: translateX(-50%) rotate(-1deg); white-space: nowrap; font-size: min(11vw, 13vh); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); -webkit-text-stroke: .16em var(--white); paint-order: stroke fill; }
-.start { position: absolute; left: 50%; top: calc(6% + min(13vw, 17vh)); margin-left: -160px; width: 320px; }
+/* 시작 단추는 가게 간판과 같은 나무 판자 그림 (tools/hangul-town/art/paint_start.py) */
+.start { --sw: min(400px, 64vh, 78vw); position: absolute; left: 50%; top: calc(5% + min(11.5vw, 14.5vh)); width: var(--sw); height: calc(var(--sw) * .395); margin-left: calc(var(--sw) / -2); padding: calc(var(--sw) * .034) 0 0; border: 0; border-radius: 0; box-shadow: none; background: url("../img/deco/start.webp") center / 100% 100% no-repeat; color: var(--ink); font-size: calc(var(--sw) * .165); }
+.start:active { box-shadow: none; transform: translateY(5px) scale(.98); }
 
 /* 마을 지도 */
 .town-bg { position: absolute; background-size: 100% 100%; } .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -58,7 +59,7 @@ button:focus-visible { outline: 5px solid var(--yellow); outline-offset: 3px; }
 
 /* 가게 화면 */
 .shop-wrap { display: flex; flex-direction: column; }
-.scene { position: relative; flex: 1; min-height: 0; background: var(--sky) center 40% / cover; display: grid; grid-template-columns: minmax(150px, 21%) 1fr minmax(180px, 19%); gap: 14px; padding: 14px 20px 12px; }
+.scene { position: relative; flex: 1; min-height: 0; background: var(--sky) center 40% / cover; display: grid; grid-template-columns: minmax(150px, 21%) minmax(0, 1fr) minmax(180px, 19%); grid-template-rows: minmax(0, 1fr); gap: 14px; padding: 14px 20px 12px; }
 .table { position: relative; background: center top / cover; border-top: 5px solid var(--ink); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 22px rgba(34, 48, 60, .18); }
 .front { position: absolute; left: 5%; bottom: 3%; height: 94%; } .front img { height: 100%; width: 100%; } .front .shop-sign { font-size: calc(min(4.2vh, 3vw)); }
 .cust { position: relative; grid-column: 1; align-self: end; height: min(74%, 420px); margin-bottom: -4px; z-index: 1; display: flex; justify-content: center; } .cust img { height: 100%; max-width: none; filter: drop-shadow(0 0 3px var(--white)); } .cust img[data-c="boy"], .cust img[data-c="girl"] { height: 88%; align-self: flex-end; }
@@ -67,9 +68,9 @@ button:focus-visible { outline: 5px solid var(--yellow); outline-offset: 3px; }
 .happy .cust img { animation: hop .5s ease 2; } @keyframes hop { 40% { transform: translateY(-16px); } }
 .bubble { position: absolute; z-index: 3; left: calc(20px + 1.5%); top: 12px; display: flex; gap: 10px; }
 .speak { width: 126px; height: 104px; font-size: 74px; background: var(--white); position: relative; color: var(--blue); }
-.speak::after { content: ""; position: absolute; left: 34px; bottom: -21px; width: 24px; height: 22px; background: var(--white); border: var(--line); border-top: 0; border-left: 0; transform: skewX(24deg) rotate(38deg); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.speak::after { content: ""; position: absolute; left: 34px; bottom: -21px; width: 24px; height: 22px; background: var(--white); border: var(--line); border-top: 0; border-left: 0; transform: skewX(24deg) rotate(38deg); }
 .speak.on .w1 { animation: wave .7s infinite; } .speak.on .w2 { animation: wave .7s .18s infinite; } @keyframes wave { 50% { opacity: .15; } }
-.hint-btn { position: absolute; right: 140px; top: -4px; height: 64px; padding: 0 20px 0 14px; gap: 8px; font-size: 40px; background: var(--yellow); white-space: nowrap; } .hint-btn span { font-size: 23px; }
+.hint-btn { position: absolute; right: 152px; top: -4px; height: 64px; padding: 0 20px 0 14px; gap: 8px; font-size: 40px; background: var(--yellow); white-space: nowrap; } .hint-btn span { font-size: 23px; }
 .sheet { grid-column: 2; position: relative; z-index: 2; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding-bottom: 6px; }
 .tip { height: 46px; margin: 0 0 0 auto; padding: 4px 22px; font-size: 25px; border-radius: var(--hand); text-align: center; white-space: nowrap; } .tip.on { background: var(--white); border: 3px solid var(--ink); }
 .cells { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-top: 8px; }
@@ -116,8 +117,8 @@ button:focus-visible { outline: 5px solid var(--yellow); outline-offset: 3px; }
 /* 세로로 든 태블릿 */
 @media (orientation: portrait) {
   .parade { flex-wrap: wrap; justify-content: center; width: min(82vw, 66vh); bottom: 20%; gap: 14px; } .p-shop { width: 46%; } .p-shop .shop-sign { font-size: min(3.1vw, 2.5vh); } .folk { height: min(18vh, 24vw); bottom: 3%; gap: 4vw; }
-  .start { top: calc(6% + 18vw); }
-  .scene { grid-template-columns: 1fr 1fr; grid-template-rows: 46% 1fr; padding-top: 14px; } .cust { grid-column: 1; grid-row: 1; height: 72%; } .pic { grid-column: 2; grid-row: 1; padding-top: 86px; } .sheet { grid-column: 1 / 3; grid-row: 2; padding-top: 0; }
+  .start { --sw: min(460px, 34vh, 72vw); top: calc(5% + 14vw); }
+  .scene { grid-template-columns: 1fr 1fr; grid-template-rows: 46% minmax(0, 1fr); padding-top: 14px; } .cust { grid-column: 1; grid-row: 1; height: 72%; } .pic { grid-column: 2; grid-row: 1; padding-top: 86px; } .sheet { grid-column: 1 / 3; grid-row: 2; padding-top: 0; }
   .scene { background-size: auto 152%; background-position: 40% 100%; } .front { left: 1%; bottom: 54.5%; height: 45%; } .tip { margin: 0 auto; } .hint-btn { right: auto; left: 50%; margin-left: -100px; width: 200px; top: 0; } .hid .sheet { padding-top: 76px; }
   .s-row { flex-direction: column; align-items: stretch; } .stages { width: 620px; } .s-col { width: auto; flex-direction: row; } .stage-btn { height: 176px; width: auto; flex: 1; min-width: 0; } .stage-btn strong { font-size: 58px; } .fix-btn { width: 176px; flex: none; height: 176px; flex-direction: column; }
   .people { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
@@ -128,3 +129,4 @@ button:focus-visible { outline: 5px solid var(--yellow); outline-offset: 3px; }
   .stage-btn { height: 190px; } .stage-btn strong { font-size: 56px; } .s-head img { width: 84px; } .people { top: 100px; gap: 10px; } .pcard { font-size: 18px; } .pcard.none { font-size: 16px; } .what { padding-top: 40px; gap: 8px; } .what h2 { font-size: 36px; } .what p { font-size: 23px; } .where img { width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; } }
+@media (orientation: portrait) and (max-width: 700px) { .front .shop-sign { visibility: hidden; } } /* 좁은 화면에서는 말풍선이 간판을 가려서 글자를 비워 둬요 */
