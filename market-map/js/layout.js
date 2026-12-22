@@ -52,7 +52,7 @@
     const ch = (rest - p) * .46; return { ...L, ...foot, choice: box(p, y0, w - p * 2, ch), guests: box(p, y0 + ch + p, w - p * 2, rest - ch - p), wide: box(p, y0, w - p * 2, rest) };
   }
   function days(w, h) {
-    const B = base(w, h), { p, b, u } = B, L = { ...bar(w, B), u }, y0 = p + b + p, low = clamp(72, u * 5, 112), rest = h - y0 - low - p * 3, half = (w - p * 3) / 2, foot = { book: box(p, h - p - low, half, low), mine: box(p * 2 + half, h - p - low, half, low) };
+    const B = base(w, h), { p, b, u } = B, L = { ...bar(w, B), u }, y0 = p + b + p, low = clamp(72, u * 5, 112), rest = h - y0 - low - p * 3, third = clamp(158, (w - p * 4) * .27, 320), half = (w - p * 4 - third) / 2, foot = { book: box(p, h - p - low, half, low), mine: box(p * 2 + half, h - p - low, half, low), redo: box(p * 3 + half * 2, h - p - low, third, low) };
     const D = [0, 1, 2].map((i) => B.tall ? box(p, y0 + p + i * (rest + p) / 3, w - p * 2, (rest - p * 2) / 3) : box(p + i * (w - p) / 3, y0 + p, (w - p * 4) / 3, rest - p));
     return { ...L, ...foot, d0: D[0], d1: D[1], d2: D[2] };
   }
