@@ -52,7 +52,7 @@
       if (state === "found") go.innerHTML = `<span>${i + 1 < clues.length ? "다음 단서" : opt.last || "장 보러 가기"}</span>${ICON.arrow}`; else go.innerHTML = `${img("ui", "flag", "mini")}<span>${sel ? "깃발 꽂기" : "칸을 눌러요"}</span>`;
       go.classList.toggle("dim", state === "seek" && !sel);
     }
-    function ask() { state = "seek"; sel = null; miss = 0; flag.hidden = true; walker.hidden = true; clear(); slots(); text(plain(clues[i]), "", [i ? "" : "지도에서 그 칸을 눌러 보세요.", about(clues[i])].filter(Boolean).join("<br>")); sign(); }
+    function ask() { state = "seek"; sel = null; miss = 0; flag.hidden = true; walker.hidden = true; clear(); slots(); text(plain(clues[i]), "", [i ? "" : "지도에서 그 칸을 눌러\u00a0보세요.", about(clues[i])].filter(Boolean).join("<br>")); sign(); }
     function clear() { U.$$(".ring, .step, .big-rose", b).forEach((e) => e.remove()); }
     function choose(c) { if (busy || state !== "seek" || !c) return; if (!sel || sel[0] !== c[0] || sel[1] !== c[1]) S.sfx("pick"); sel = c; flag.hidden = false; flag.style.cssText = pct(...c); sign(); }
     const cellOf = (x, y) => { const q = b.getBoundingClientRect(); return window.Layout.cellAt([q.left, q.top, q.width, q.height], x, y); };
@@ -73,7 +73,7 @@
     function walk(a, z) { const out = [[...a]]; let [x, y] = a; while (x !== z[0]) { x += Math.sign(z[0] - x); out.push([x, y]); } while (y !== z[1]) { y += Math.sign(z[1] - y); out.push([x, y]); } return out; }
     function win(c, q) {
       state = "found"; S.sfx("found"); flag.hidden = true; walker.hidden = true; put(b, day, c.at, q[0], q[1], true); if (opt.found) opt.found(i + 1); const last = i + 1 === clues.length;
-      const sell = c.sell && c.sell.map((g) => GOODS[g]); text(sell ? `${R.josa(PLACES[c.at], "을", "를")} 찾았어요! 여기서 ${R.josa(sell.map((g) => g.n).join(", "), "을", "를")} 살 수 있어요.` : `${R.josa(PLACES[c.at], "을", "를")} 찾았어요!`, "good", last ? (opt.end || "지도를 모두 완성했어요.") : "");
+      const sell = c.sell && c.sell.map((g) => GOODS[g]); text(sell ? `${R.josa(PLACES[c.at], "을", "를")} 찾았어요! 여기서 ${R.josa(sell.map((g) => g.n).join(", "), "을", "를")} 살 수 있어요.` : `${R.josa(PLACES[c.at], "을", "를")} 찾았어요!`, "got-it", last ? (opt.end || "지도를 모두 완성했어요.") : "");
       if (c.sell) $(".body", clue).appendChild(el("i", "got", c.sell.map((g) => img("goods", g)).join(""))); found.children[i].className = "ok"; found.children[i].innerHTML = pic(c.at); sign(); U.fit($(".body", clue));
     }
     function lose(c, from) {

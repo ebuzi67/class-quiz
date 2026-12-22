@@ -9,6 +9,7 @@ for (const [w, h] of SIZES) for (const s of ["map", "buy", "trade", "shop", "sto
   const R = L[s](w, h), K = Object.keys(R).filter((k) => Array.isArray(R[k])), at = `${s} ${w}×${h}`;
   const t = (c, m) => { if (c) ok++; else { bad++; console.log("✗", at, m); } };
   K.forEach((k) => { const [x, y, a, b] = R[k]; t(a > 0 && b > 0 && [x, y, a, b].every(Number.isFinite), `${k} 크기 ${R[k]}`); t(x >= 0 && y >= 0 && x + a <= w + 1 && y + b <= h + 1, `${k} 화면 밖 ${R[k]}`); const m = MIN[s] && MIN[s][k]; if (m) t(a >= m[0] && b >= m[1], `${k} 너무 작음 ${a}×${b} (적어도 ${m})`); });
+  if (s === "map") { const u = R.u, h1 = R.legend[3], ic = Math.max(u * .86 * 1.12, Math.min((h1 - 32 - u * 2.25) / 5, u * .86 * 1.55)), row = Math.max(ic, u * .86 * 1.15); t(row * 5 + u * 1.1 + u * .92 * 1.2 + 30 <= h1 + .5, "범례 글이 겹침 " + (row * 5 + u * 2.2 + 30).toFixed(0) + " / " + h1); }
   K.forEach((a, i) => K.slice(i + 1).forEach((b) => { if ((OVER[s] || []).some(([p, q]) => (p === a && (q === b || q === "*")) || (p === b && (q === a || q === "*")))) return; t(!hit(R[a], R[b]), `${a} 와 ${b} 겹침 ${R[a]} / ${R[b]}`); }));
   if (R.map) { const c = L.cell(R.map, 0, 0)[2]; cellMin = Math.min(cellMin, c); t(c >= 66, "지도 칸이 작음 " + c.toFixed(0)); }
 }
