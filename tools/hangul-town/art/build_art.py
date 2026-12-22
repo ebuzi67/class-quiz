@@ -1,6 +1,7 @@
 """원본 그림 묶음에서 그림을 하나씩 오려 hangul-town/img 에 webp로 넣는다.
 사용법: python3 tools/hangul-town/art/build_art.py <원본 폴더(art-source)> [이름 ...]
-원본은 저장소에 넣지 않는다(README의 그림 출처 참고)."""
+원본은 저장소에 넣지 않는다(README의 그림 출처 참고).
+가게 네 장은 다시 만든 뒤 trim_shops.py로 벽을 걷어 내고 간판을 차양 위로 옮긴다."""
 import sys, os, numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 from scipy import ndimage as nd

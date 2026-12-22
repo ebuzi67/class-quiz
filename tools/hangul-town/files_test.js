@@ -17,7 +17,7 @@ const ok = (v, name) => { if (v) good++; else { bad++; console.log("✗", name);
   let wait; on.install({ waitUntil: (p) => { wait = p; } }); try { await wait; ok(true); } catch (e) { ok(false, "설치: " + e.message); }
   on.activate({ waitUntil: (p) => { wait = p; } }); await wait; ok(names.size === 2 && !names.has("hangul-town-v0"), "옛 버전만 지우기");
   const ask = async (u, o) => { let p = null; on.fetch({ request: new Req(u, o), respondWith: (x) => { p = x; } }); return p && await p; };
-  online = false; const W = require(at("js/words.js")), need = ["./", "index.html", "manifest.json", "css/app.css", "audio/list.js", "fonts/nsr-bold.woff2", "fonts/nsr-extrabold.woff2", "icons/icon-192.png"];
+  online = false; const W = require(at("js/words.js")), need = ["./", "index.html", "manifest.json", "css/app.css", "audio/list.js", "fonts/nsr-bold.woff2", "fonts/nsr-extrabold.woff2", "fonts/sign.woff2", "icons/icon-192.png"];
   [...read("index.html").matchAll(/(?:src|href)="([^"]+)"/g)].forEach((m) => need.push(m[1]));
   W.SHOPS.forEach((s) => { need.push(`img/shops/${s.id}.webp`); s.stages.flat().forEach((x) => need.push(`img/things/${x.art}.webp`)); }); Object.values(W.PEOPLE).flat().forEach((p) => need.push(`img/people/${p.id}.webp`, `img/places/${p.place}.webp`));
   ["boy", "grandma", "girl", "woman", "father"].forEach((c) => need.push(`img/customers/${c}.webp`, `img/customers/${c}_happy.webp`)); ["town", "town_tall", "street", "table"].forEach((b) => need.push(`img/bg/${b}.webp`));

@@ -7,7 +7,7 @@ f = TTFont(os.path.join(app, "fonts/nsr-extrabold.woff2")); f.flavor = None; ttf
 bg = Image.open(os.path.join(app, "img/bg/street.webp")).convert("RGBA"); k = 1.12 * N / bg.height
 bg = bg.resize((round(bg.width * k), round(bg.height * k)), Image.LANCZOS); im = bg.crop((500, 60, 500 + N, 60 + N))
 shop = Image.open(os.path.join(app, "img/shops/veg.webp")).convert("RGBA"); w = 900
-shop = shop.resize((w, round(shop.height * w / shop.width)), Image.LANCZOS); im.alpha_composite(shop, ((N - w) // 2, 44))
+shop = shop.resize((w, round(shop.height * w / shop.width)), Image.LANCZOS); im.alpha_composite(shop, ((N - w) // 2, 96))
 def tile(cx, cy, s, color, ink, ch, rot):
     p = Image.new("RGBA", (N, N)); d = ImageDraw.Draw(p); x, y = cx - s // 2, cy - s // 2; r = s // 5
     d.rounded_rectangle((x, y + 22, x + s, y + s + 22), r, fill="#22303C"); d.rounded_rectangle((x, y, x + s, y + s), r, fill=color, outline="#22303C", width=15)
