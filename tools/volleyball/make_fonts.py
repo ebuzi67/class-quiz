@@ -1,0 +1,17 @@
+# 팡팡 배구단 글꼴: 제목과 점수는 검은고딕, 나머지는 주아 (둘 다 SIL Open Font License). 화면 글자를 바꾸면 다시 돌려요.
+# 사용법: python3 tools/volleyball/make_fonts.py <BlackHanSans_400Regular.ttf> <Jua_400Regular.ttf>   (pip install fonttools brotli)
+#   원본: npm @expo-google-fonts/black-han-sans, @expo-google-fonts/jua (구글 글꼴 저장소와 같은 파일)
+import sys, os, glob, re
+from fontTools import subset
+app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../volleyball"); out = os.path.join(app, "fonts"); os.makedirs(out, exist_ok=True); bad = 0
+used = {chr(c) for c in range(0x20, 0x7F)} | set("·…“”‘’×←→↑↓◀▶°~")
+for f in glob.glob(app + "/js/*.js") + [app + "/index.html"]: used.update(re.sub(r"(?s)/\*.*?\*/", "", re.sub(r"(?m)(^|\s)//.*$", "", open(f, encoding="utf-8").read())))
+used = {c for c in used if ord(c) >= 0x20}
+for src, name, title in ((sys.argv[1], "title", "VBTitleSub"), (sys.argv[2], "text", "VBTextSub")):
+    o = subset.Options(); o.flavor = "woff2"; o.layout_features = ["*"]; o.name_IDs = ["*"]; o.name_languages = ["*"]; o.hinting = False
+    font = subset.load_font(src, o); have = font.getBestCmap(); s = subset.Subsetter(o); s.populate(text="".join(used)); s.subset(font)
+    for n in font["name"].names:  # 줄인 글꼴은 고친 글꼴이라 원래 이름을 쓰지 않아요(OFL). 저작권 표시는 그대로 둬요.
+        if n.nameID in (1, 3, 4, 6, 16, 18, 21, 25): n.string = title
+    font["name"].names = [n for n in font["name"].names if n.nameID != 7]
+    p = os.path.join(out, name + ".woff2"); subset.save_font(font, p, o); miss = sorted(c for c in used if ord(c) not in have and ("가" <= c <= "힣" or c in "0123456789")); bad += len(miss); print(name, os.path.getsize(p) // 1024, "KB", "빠진 글자:", "".join(sorted(c for c in used if ord(c) not in have)) or "없음")
+sys.exit(1 if bad else 0)
