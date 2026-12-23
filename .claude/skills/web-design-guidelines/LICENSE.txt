@@ -1,0 +1,4 @@
+Source: https://github.com/vercel-labs/agent-skills (skills/web-design-guidelines)
+Commit: 18e8440f8e9eebe072fe1617bf19af957e942a97
+License: MIT, as stated in the "License" section of that repository's README.md.
+The repository has no separate licence file at this commit.
