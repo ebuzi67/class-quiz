@@ -11,7 +11,7 @@
   function title() {
     let taps = [];
     UI.show("title", (w, h) => {
-      const L = Layout.title(w, h), root = el("div", "wrap night"), nm = div("name", L.name), rows = L.tall ? ["반짝반짝", "회로 공방"] : ["반짝반짝 회로 공방"], lh = 1.02, size = Math.min(L.name[2] * (L.tall ? .8 : .7) / Math.max(...rows.map((t) => Type.width(t, "title"))), L.name[3] * .92 / (rows.length * lh)), y0 = (L.name[3] - rows.length * lh * size) / 2;
+      const L = Layout.title(w, h), root = el("div", "wrap night"), nm = div("name", L.name), rows = L.tall ? ["반짝반짝", "회로 공방"] : ["반짝반짝 회로 공방"], lh = 1.02, size = Math.min(L.name[2] * (L.tall ? .7 : .48) / Math.max(...rows.map((t) => Type.width(t, "title"))), L.name[3] * .92 / (rows.length * lh)), y0 = (L.name[3] - rows.length * lh * size) / 2;
       // 제목 글씨: 밤하늘에서 잘 보이게 모시색으로 채우고 먹색 테두리를 둘러요
       const layerOf = (dy, wd, c, o) => rows.map((t, i) => `<text font-family="CircuitTitle" text-anchor="middle" stroke-linejoin="round" ${wd ? `fill="none" stroke="${c}" stroke-opacity="${o || 1}" stroke-width="${(size * wd).toFixed(1)}"` : `fill="${c}"`} x="${L.name[2] / 2}" y="${(y0 + (i * lh + .8) * size + dy).toFixed(1)}" font-size="${size.toFixed(1)}">${t}</text>`).join(""); nm.setAttribute("role", "heading"); nm.setAttribute("aria-label", "반짝반짝 회로 공방"); nm.innerHTML = `<svg width="${L.name[2]}" height="${L.name[3]}">${layerOf(0, .30, Art.MUSTARD, .16)}${layerOf(size * .035, .15, Art.INK)}${layerOf(0, .11, Art.INK)}${layerOf(0, 0, Art.MOSI)}</svg>`;
       nm.addEventListener("click", () => { const t = Date.now(); taps = taps.filter((x) => t - x < 3000).concat(t); if (taps.length >= 5) { taps = []; S.unlock(); Teacher.open(); } });
