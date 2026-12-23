@@ -18,7 +18,10 @@ def key(a, c="g"):
     f = np.clip(al, .15, 1)[..., None]; bg = np.array([0, 255, 0.]) if c == "g" else np.array([255, 0, 255.])
     un = (a - bg * (1 - f)) / f; mix = (al < .98)[..., None] & (al > .15)[..., None]
     if c == "g": un[..., 1] = np.minimum(un[..., 1], np.maximum(un[..., 0], un[..., 2]) + 4)
-    o = np.where(mix, np.clip(un, 0, 255), o); return np.dstack([o, al * 255])
+    o = np.where(mix, np.clip(un, 0, 255), o)
+    if c == "g":  # 초록을 빼면서 가장자리에 도는 분홍빛도 걷어 내요
+        e = nd.binary_dilation(al < .3, iterations=5); p = np.where(e, np.maximum(np.minimum(o[..., 0], o[..., 2]) - o[..., 1] - 4, 0), 0); o[..., 0] -= p; o[..., 2] -= p
+    return np.dstack([o, al * 255])
 def biggest(im, keep=1, near=0):
     al = im[..., 3] > 40; lab, n = nd.label(nd.binary_dilation(al, iterations=near) if near else al)
     if n == 0: return im
