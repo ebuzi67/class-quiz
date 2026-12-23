@@ -12,7 +12,7 @@
     if (tall) { const ph = r(room * .27); L.place = box(p, top, W, ph); L.board = box(p, top + ph + p, W, room - ph - p); }
     else { const pw = r((w - 3 * p) * .27); L.place = box(p, top, pw, room); L.board = box(p * 2 + pw, top, w - 3 * p - pw, room); }
     // 건물 그림 칸: 부탁 종이(ask), 건물(house), 부탁하는 사람(folk)
-    { const [x, y, pw, ph] = L.place; if (tall) { const aw = pw * .5; L.ask = box(x + 10, y + ph * .1, aw, ph * .5); L.folk = box(x + aw * .36, y + ph * .5, ph * .3, ph * .5); L.house = box(x + aw + 14, y + 6, pw - aw - 22, ph - 12); L.pair = box(x + 12, y + ph * .56, aw - 4, ph * .43); } else { const ah = clamp(84, ph * .22, 130), fh = clamp(96, ph * .26, 170); L.ask = box(x + 8, y + 8, pw - 16, ah); L.house = box(x + 6, y + ah + 14, pw - 12, ph - ah - 22 - fh * .42); L.folk = box(x + 10, y + ph - fh - 4, fh * .6, fh); L.pair = box(x + fh * .6 + 14, y + ph - fh * .78 - 6, pw - fh * .6 - 24, fh * .78); } }
+    { const [x, y, pw, ph] = L.place; if (tall) { const aw = pw * .5; const fw = ph * .34; L.ask = box(x + 10, y + ph * .05, aw, ph * .5); L.askMid = box(x + 10, y + ph * .22, aw, ph * .56); L.folk = box(x + aw + 14, y + ph * .4, fw, ph * .6 - 5); L.house = box(x + aw + 18 + fw, y + 6, pw - aw - 26 - fw, ph - 12); L.pair = box(x + 12, y + ph * .56, aw - 4, ph * .43); } else { const ah = clamp(84, ph * .22, 130), fh = clamp(96, ph * .26, 170); L.ask = box(x + 8, y + 8, pw - 16, ah); L.house = box(x + 6, y + ah + 14, pw - 12, ph - ah - 22 - fh * .42); L.folk = box(x + 10, y + ph - fh - 4, fh * .6, fh); L.pair = box(x + fh * .6 + 14, y + ph - fh * .78 - 6, pw - fh * .6 - 24, fh * .78); } }
     // 말 상자: 읽어 주기(say), 글(text), 단추(act), 둘 가운데 고르는 단추(act1, act2), 도움 등(lamp), 물건 칸(t0..)
     const [x, y] = L.talk, pad = 14, lw = r(clamp(54, tall ? 66 : th * .56, 92)), lh = r(lw * 1.27), sb = r(clamp(48, u * 2.5, 60)), rowH = tray && tall ? th * .56 : th; L.lamp = box(x + W - pad - lw - sw, y + (rowH - lh) / 2 - 3, lw, lh); L.say = box(x + pad - 2, y + (rowH - sb) / 2, sb, sb); const tx = x + pad + sb + 4;
     if (tray && !tall) { const cw = Math.min(104, (W * .52) / tray), t0 = L.lamp[0] - 8 - cw * tray; for (let i = 0; i < tray; i++) L["t" + i] = box(t0 + i * cw, y + 12, cw - 6, th - 24); L.text = box(tx, y + 10, t0 - 10 - tx, th - 20); }
@@ -25,7 +25,7 @@
   const bar = (w, B) => ({ back: box(B.p, B.p, B.b, B.b), title: box(B.p * 2 + B.b, B.p, w - (B.p * 2 + B.b) * 2, B.b), sound: box(w - B.p - B.b, B.p, B.b, B.b) });
   // ── 시작 화면 ── 제목, 땅에 꽂은 푯말 단추, 마을
   function title(w, h) {
-    const B = base(w, h), sw = clamp(230, Math.min(w * .34, h * .56), 480), sh = Math.min(sw * .36, h * .2); return { u: B.u, p: B.p, tall: B.tall, name: box(w * .04, h * (B.tall ? .06 : .05), w * .92, h * (B.tall ? .2 : .22)), start: B.tall ? box((w - sw) / 2, h * .76, sw, sh) : box((w - sw) / 2, h * .70, sw, sh), post: B.tall ? box(w / 2 - sw * .03, h * .76 + sh * .8, sw * .06, sh * .75) : box(w / 2 - sw * .03, h * .70 + sh * .8, sw * .06, sh * .72) };
+    const B = base(w, h), sw = clamp(230, Math.min(w * .34, h * .56), 480), sh = Math.min(sw * .36, h * .2); return { u: B.u, p: B.p, tall: B.tall, name: box(w * .04, h * (B.tall ? .08 : .065), w * .92, h * (B.tall ? .17 : .15)), start: B.tall ? box((w - sw) / 2, h * .76, sw, sh) : box((w - sw) / 2, h * .70, sw, sh), post: B.tall ? box(w / 2 - sw * .03, h * .76 + sh * .8, sw * .06, sh * .75) : box(w / 2 - sw * .03, h * .70 + sh * .8, sw * .06, sh * .72) };
   }
   // ── 마을 ── 네 곳. 곳마다 건물 다섯 채가 모여 있어요
   function village(w, h) {
