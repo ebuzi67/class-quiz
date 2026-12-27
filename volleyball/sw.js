@@ -1,7 +1,7 @@
 // 팡팡 배구단 오프라인 지원
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/volleyball/make_sw_list.js 를 돌려요.
-const CACHE = "volleyball-v4";
+const CACHE = "volleyball-v5";
 // [목록 시작]
 const FILES = [
   "./",
@@ -71,6 +71,22 @@ const FILES = [
   "./img/crowd/woman.webp",
   "./img/crowd/woman_h.webp",
   "./img/gym.webp",
+  "./img/hair/0_calm.webp",
+  "./img/hair/0_joy.webp",
+  "./img/hair/1_calm.webp",
+  "./img/hair/1_joy.webp",
+  "./img/hair/2_calm.webp",
+  "./img/hair/2_joy.webp",
+  "./img/hair/3_calm.webp",
+  "./img/hair/3_joy.webp",
+  "./img/hair/4_calm.webp",
+  "./img/hair/4_joy.webp",
+  "./img/hair/5_calm.webp",
+  "./img/hair/5_joy.webp",
+  "./img/hair/6_calm.webp",
+  "./img/hair/6_joy.webp",
+  "./img/hair/7_calm.webp",
+  "./img/hair/7_joy.webp",
   "./img/head/0_calm.webp",
   "./img/head/0_joy.webp",
   "./img/head/1_calm.webp",
@@ -109,12 +125,14 @@ const FILES = [
   "./js/ball.js",
   "./js/brain.js",
   "./js/config.js",
+  "./js/dress.js",
   "./js/duel.js",
   "./js/friend.js",
   "./js/game.js",
   "./js/hud.js",
   "./js/input.js",
   "./js/install.js",
+  "./js/mascot.js",
   "./js/match.js",
   "./js/names.js",
   "./js/net.js",

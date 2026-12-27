@@ -121,7 +121,7 @@
     o = o || {}; var t = m.teams, y = -V.oy + 12, sv = m.sv.team; if (y < -40) y = -40; U.board(g, 392, y, 496, 84); // 이 화면을 보는 아이의 팀이 늘 왼쪽이에요
     [0, 1].forEach(function (k) {
       var i = m.my ? 1 - k : k, x = k ? 655 : 575, c = t[i].color; g.save(); g.fillStyle = '#FFFAF0'; g.beginPath(); if (g.roundRect) g.roundRect(x - 1, y + 14, 52, 56, 7); else g.rect(x - 1, y + 14, 52, 56); g.fill(); g.restore(); U.text(g, m.score[i], x + 25, y + 43, 44, c, { font: 'title', max: 48 });
-      U.text(g, t[i].name, k ? 798 : 482, y + 43, 25, '#FFFAF0', { font: 'title', max: 130 }); g.drawImage(VB.Img['animal/' + t[i].animal], k ? 852 : 356, y + 8, 66 * VB.Img['animal/' + t[i].animal].width / 170, 66);
+      U.text(g, t[i].name, k ? 798 : 482, y + 43, 25, '#FFFAF0', { font: 'title', max: 130 }); VB.Mascot.draw(g, t[i], k ? 852 : 356, y + 8, 66);
     });
     if (m.phase !== 'end') { V.drawBall(g, sv !== m.my ? 713 : 567, y + 14, 9, 0.4); }
     if (o.mp >= 0) U.text(g, '한 점이면 이겨요!', o.mp !== m.my ? 798 : 482, y + 68, 17, K.yellow, { max: 150 });

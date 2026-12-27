@@ -37,7 +37,7 @@
     var dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; acc += dt; slow(dt); var n = 0; while (acc >= STEP - 0.002 && n < 6) { A.tick(); acc -= STEP; n++; } if (n === 6) acc = 0; if (acc < 0) acc = 0; paint(); requestAnimationFrame(loop);
   }
   A.start = function () {
-    cv = document.getElementById('game'); g = cv.getContext('2d'); size(); window.addEventListener('resize', size); VB.Store.load(); S.on = VB.Store.d.sound; I.setup(cv, toView);
+    cv = document.getElementById('game'); g = cv.getContext('2d'); size(); window.addEventListener('resize', size); VB.Store.load(); VB.Mascot.load(); S.on = VB.Store.d.sound; I.setup(cv, toView);
     var bar = document.getElementById('bar'), say = document.getElementById('say'), fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('40px VBTitle', '팡팡배구단'), document.fonts.load('20px VBText', '공')]).catch(function () { }) : Promise.resolve();
     VB.loadImages(function (k) { if (bar) bar.style.width = Math.round(k * 100) + '%'; }, function (bad) {
       if (bad.length) { say.textContent = '그림을 다 가져오지 못했어요. 새로 고침을 눌러 주세요.'; return; }

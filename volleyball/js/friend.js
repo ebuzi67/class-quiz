@@ -67,7 +67,7 @@
   Sc.vs = {
     enter: function (m) {
       var me = this, my = R.role === 'host' ? 0 : 1, P = (Array.isArray(m.P) ? m.P : []).map(X.clean), goal = VB.Rules.goal(m.c && m.c.goal), speed = m.c && VB.CFG.SPEED[m.c.speed] ? m.c.speed : 'slow'; if (!P[0] || !P[1]) { A().go('duel'); return; }
-      var T = P.map(X.team), G; T[1 - my] = X.apart(T[my], T[1 - my]); again.me = again.you = false; this.my = my; this.pause = false; this.they = false; this.asked = 0; V.flip = my === 1; H.reset();
+      var T = P.map(X.team), G; T[1 - my] = X.apart(T[my], T[1 - my]); T[my].mas = true; again.me = again.you = false; this.my = my; this.pause = false; this.they = false; this.asked = 0; V.flip = my === 1; H.reset();
       this.d = new X({ teams: T, hu: [P[0].sk, P[1].sk], my: my, seed: plain(m.seed, 2e9) ? m.seed : 1, serve: m.serve ? 1 : 0, goal: goal, speed: speed, gen: m.g, keep: keepOk(m.keep, goal), send: R.send });
       // 그리기와 소리는 혼자 하는 경기와 같은 것을 써요
       G = this.g = Object.create(VB.Game.prototype); G.o = { teams: T }; G.m = this.d.m; G.t = 0; G.mp = -1; G.cheer = my; G.say = null; G.tac = null; G.rep = null; G.tape = new VB.Tape(); G.ended = true;
