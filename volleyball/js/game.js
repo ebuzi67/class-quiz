@@ -16,7 +16,7 @@
 
   /* o: teams, human, score, sv, seed, watch, cheer, onEnd, info */
   function Game(o) {
-    this.o = o; this.m = new VB.Match({ teams: o.teams, human: o.human, goal: o.goal, score: o.score, sv: o.sv, seed: o.seed, serve: o.serve }); this.tape = new Tape(); this.fast = false; this.cheer = o.cheer || 0; this.say = null; this.tac = null; this.rep = null; this.ended = false; this.t = 0; this.mp = -1; H.reset();
+    this.o = o; this.m = new VB.Match({ teams: o.teams, human: o.human, goal: o.goal, score: o.score, sv: o.sv, left: o.left, tac: o.tac, seed: o.seed, serve: o.serve }); this.tape = new Tape(); this.fast = false; this.cheer = o.cheer || 0; this.say = null; this.tac = null; this.rep = null; this.ended = false; this.t = 0; this.mp = -1; H.reset();
     V.banners = o.teams.map(function (t, i) { return { color: t.color, text: t.name + (i ? ' 파이팅' : ' 힘내라') }; });
   }
   var P = Game.prototype;
@@ -26,9 +26,9 @@
     if (this.rep) { this.tickReplay(); return; }
     if (m.freeze > 0) { m.freeze -= 1 / 60; return; }
     if (this.fast) n = 2;
-    var inp = m.human ? I.read() : VB.NOINPUT;
+    var inp = m.human ? I.read() : m.phase === 'rest' ? this.restKeys() : VB.NOINPUT; this.skip = false;
     while (n--) {
-      m.step(inp, sp / 60); inp = m.human ? Object.assign({}, inp, { jump: false, ballPress: false }) : inp;
+      m.step(inp, sp / 60); inp = m.human ? Object.assign({}, inp, { jump: false, ballPress: false, call: false, pick: 0 }) : VB.NOINPUT;
       if (m.phase === 'rally' || (m.phase === 'point' && m.pt < 0.7)) this.tape.add(m);
       m.takeEvents().forEach(function (e) { me.event(e); });
     }
@@ -39,9 +39,14 @@
     if (e.type === 'touch' || e.type === 'block') this.tape.mark(e);
     if (e.type === 'note' && !m.human) { var s = W.tactic(m, e); if (s && (e.kind === 'often' || !this.tac || this.t - this.tac.t > 100)) { this.tac = { s: s, t: this.t, team: e.team }; if (e.kind === 'often') this.learn(e); } }
     if (e.type === 'point') { this.say = W.why(m, e.point); this.sayPt = e.point; this.tac = null; if (this.cheer === e.win && !m.human) H.confetti(m.teams[e.win].color, 12); if (this.o.onPoint) this.o.onPoint(this, e); }
+    if (e.type === 'verdict') { this.say = W.why(m, e.point); this.sayPt = e.point; }
+    if (e.type === 'rest') this.tips = W.coachTips(m, this.side());
+    if (e.type === 'plan') VB.Show.worked(m, e, this.side());
     if (e.type === 'ready') { this.mp = VB.Rules.matchPoint(m.score, 0, m.goal) ? 0 : VB.Rules.matchPoint(m.score, 1, m.goal) ? 1 : -1; if (this.o.onServe) this.o.onServe(this); }
     if (e.type === 'end' && !this.ended) { this.ended = true; S.play(m.human && e.win !== m.my ? 'cheer' : 'win'); this.o.onEnd(this, e.win); }
   };
+  // 구경할 때도 응원하는 팀의 작전은 아이가 골라요
+  P.restKeys = function () { var o = [VB.NOINPUT, VB.NOINPUT], k = I.read(); o[this.side()] = Object.assign({}, VB.NOINPUT, { call: !!(this.skip || k.call), pick: k.pick }); return o; };
   P.learn = function (e) { if (this.o.onLearn) this.o.onLearn(this.m.teams[e.team], e.aim); };
 
   // ---------- 느리게 다시 보기 ----------
@@ -53,14 +58,20 @@
   P.tickReplay = function () { var r = this.rep; if (r.t < r.end) r.t += 0.5 * 0.42; else if (++r.hold > 100) this.stopReplay(); };
   P.stopReplay = function () { if (!this.rep) return; this.rep = null; this.m.hold = false; I.clear(); };
 
+  P.side = function () { return this.m.human ? this.m.my : this.cheer; }; // 쉬는 시간에 보여 줄 팀
+  P.busy = function () { return this.m.phase === 'rest' || this.m.phase === 'review'; };
+  // 쉬는 시간 화면. '다 쉬었어요'를 누르면 true
+  P.rest = function (g, ready) { return VB.Show.rest(g, this.m, this.side(), { tips: this.tips || (this.tips = W.coachTips(this.m, this.side())), ready: ready }); };
   P.frame = function () { return V.frame(this.m); };
   P.draw = function (g) {
     var m = this.m, me = this, r = this.rep, sh = H.shake, f; g.save(); if (sh > 0.3) g.translate(Math.sin(H.t * 91) * sh * 0.6, Math.cos(H.t * 77) * sh * 0.5);
+    I.plan = m.phase === 'rest'; if (I.plan) { g.restore(); return; }
     V.backdrop(g);
     if (r) { var i = Math.floor(r.t), T = this.tape.f; f = lerpFrame(T[i], T[Math.min(i + 1, T.length - 1)], r.t - i); V.scene(g, f, { trail: function (g) { me.path(g, r); } }); }
-    else V.scene(g, this.frame(), { refDir: m.phase === 'point' && m.point ? (m.point.win === m.my ? -1 : 1) : 0, under: function (g) { H.under(g, m); me.scout(g); }, trail: H.drawTrail, over: function (g) { H.over(g, m); H.drawFx(g); } });
+    else V.scene(g, this.frame(), { sign: VB.Show.sign(m), refDir: m.phase === 'point' && m.point ? (m.point.win === m.my ? -1 : 1) : 0, under: function (g) { H.under(g, m); me.scout(g); }, trail: H.drawTrail, over: function (g) { H.over(g, m); H.drawFx(g); } });
     g.restore();
-    H.score(g, m, { mp: m.phase === 'serve' || m.phase === 'rally' ? this.mp : -1 });
+    if (m.phase === 'review') { VB.Show.review(g, m); if (m.rf >= C.CALL.SIGN) return; }
+    H.score(g, m, { left: true, mp: m.phase === 'serve' || m.phase === 'rally' ? this.mp : -1 });
   };
   // 수첩에 적힌 상대의 버릇을 머리 위에 작게
   P.scout = function (g) {

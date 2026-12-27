@@ -2,14 +2,16 @@
 (function (VB) {
   'use strict';
   var KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down', Space: 'ball' };
-  var key = {}, fing = {}, I = { touch: false, pads: [], enabled: false }, edge = { jump: 0, ball: 0 }, aim = 'hard', used = {};
+  var key = {}, fing = {}, I = { touch: false, pads: [], enabled: false }, edge = { jump: 0, ball: 0, call: 0, pick: 0 }, aim = 'hard', used = {};
   function any(n) { if (key[n]) return true; for (var id in fing) if (fing[id].pad === n || (n === 'ball' && (fing[id].pad === 'deep' || fing[id].pad === 'tip'))) return true; return false; }
   I.held = any;
   I.read = function () {
-    var o = { left: any('left'), right: any('right'), jump: edge.jump > 0, ballPress: edge.ball > 0, ballHeld: any('ball'), aim: aim };
-    edge.jump = 0; edge.ball = 0; return o;
+    var o = { left: any('left'), right: any('right'), jump: edge.jump > 0, ballPress: edge.ball > 0, ballHeld: any('ball'), call: edge.call > 0, pick: edge.pick, aim: aim };
+    edge.jump = edge.ball = edge.call = edge.pick = 0; return o;
   };
-  I.clear = function () { key = {}; fing = {}; edge.jump = edge.ball = 0; };
+  I.clear = function () { key = {}; fing = {}; edge.jump = edge.ball = edge.call = edge.pick = 0; };
+  I.call = function () { edge.call++; }; // 비디오 판독 부르기, 다 쉬었어요
+  I.pick = function (n) { edge.pick = n; }; // 쉬는 시간에 작전 고르기(1~3)
   function press(n) {
     if (n === 'jump') edge.jump++;
     else if (n === 'ball') { edge.ball++; aim = key.down ? 'tip' : key.right ? 'deep' : 'hard'; }
@@ -28,7 +30,8 @@
       if (e.repeat) { if (!I.enabled && n && n !== 'ball') U.move(n === 'left' || n === 'jump' ? -1 : 1); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { VB.App.back(); return; }
       if (I.type && !I.enabled && (/^(Digit|Numpad)\d$/.test(e.code) || e.code === 'Backspace')) { e.preventDefault(); I.type(e.code === 'Backspace' ? -1 : +e.code.slice(-1)); return; } // 방 번호 적기
-      if (I.enabled) { if (n) { I.touch = false; var was = key[n]; key[n] = true; if (!was) press(n); } if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); if (e.code === 'Enter') U.press(); return; }
+      if (I.enabled && I.plan && /^(Digit|Numpad)[123]$/.test(e.code)) { I.pick(+e.code.slice(-1)); return; }
+      if (I.enabled) { if (n) { I.touch = false; var was = key[n]; key[n] = true; if (!was) press(n); } if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); if (e.code === 'Enter') { if (U.keys && U.focus >= 0) U.press(); else I.call(); } return; }
       if (e.code === 'Enter' || e.code === 'Space') U.press(); else if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); else if (n) U.move(n === 'left' || n === 'jump' ? -1 : 1);
     });
     window.addEventListener('keyup', function (e) { var n = KEYS[e.code]; if (n) key[n] = false; });

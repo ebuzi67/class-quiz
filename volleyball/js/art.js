@@ -3,7 +3,7 @@
   'use strict';
   var I = { ready: false }, i, n;
   VB.newCanvas = VB.newCanvas || function (w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  var list = ['gym', 'post', 'ball', 'ref_point', 'ref_stand', 'stand', 'ui/paper', 'ui/board', 'ui/button', 'ui/button_white', 'ui/button_blue', 'ui/round_yellow', 'ui/round_white', 'ui/round_blue', 'ui/star', 'ui/star_off', 'ui/trophy', 'ui/whistle'];
+  var list = ['gym', 'post', 'ball', 'ref_point', 'ref_stand', 'stand', 'ui/paper', 'ui/board', 'ui/button', 'ui/button_white', 'ui/button_blue', 'ui/round_yellow', 'ui/round_white', 'ui/round_blue', 'ui/star', 'ui/star_off', 'ui/trophy', 'ui/whistle', 'bench', 'line', 'ref_box', 'ref_in', 'ref_out', 'ref_touch', 'coach/talk', 'coach/clap', 'coach/fist', 'coach/box', 'ui/bottle', 'ui/towel', 'ui/tactic', 'ui/tv', 'ui/hands', 'ui/cooler'];
   for (n in VB.PARTS.body) for (i = 0; i < VB.PARTS.body[n].l.length; i++) list.push('body/' + n + '_' + VB.PARTS.body[n].l[i]);
   for (i = 0; i < 8; i++) list.push('head/' + i + '_calm', 'head/' + i + '_joy', 'hair/' + i + '_calm', 'hair/' + i + '_joy');
   for (i = 0; i < 24; i++) list.push('animal/' + i);

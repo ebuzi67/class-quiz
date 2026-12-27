@@ -47,7 +47,7 @@
   }
   function joint(b, x, y, ang) { var dx = b.b[0] - b.a[0], dy = b.b[1] - b.a[1], own = Math.atan2(dx, dy), th = -(ang * D - own), c = Math.cos(th), s = Math.sin(th); return [x + dx * c - dy * s, y + dx * s + dy * c]; }
 
-  /* o: {x, y(발이 닿는 곳), s, face, a(각도 12개), info, color, joy, fist, open, alpha} */
+  /* o: {x, y(발이 닿는 곳), s, face, a(각도 12개), info, color, joy, fist, open, alpha, held(g): 가까운 손에 든 것. 손목이 (0,0)이에요} */
   function draw(g, o) {
     var B = VB.PARTS.body, K = kit(o.info, o.color, o.face); if (!K) return;
     var a = o.a, N = K.near, F = K.far, hx = 0, hy = 0;
@@ -61,6 +61,7 @@
     var shN = onT(9.4, 18.2), shF = onT(15.5, 18.4), nk = onT(14.6, 9.4);
     function arm(K2, sh, u, l, fist, far) {
       var e = joint(B.arm, sh[0], sh[1], u), w = joint(B.fore, e[0], e[1], l);
+      if (!far && o.held) { g.save(); g.translate(w[0], w[1]); o.held(g); g.restore(); }
       if (!fist) limb(g, o.open ? K2.open : K2.hand, o.open ? B.open : B.hand, w[0], w[1], l);
       else if (!far) limb(g, K2.fist, B.fist, w[0], w[1], l);
       limb(g, K2.fore, B.fore, e[0], e[1], l); limb(g, K2.arm, B.arm, sh[0], sh[1], u);

@@ -31,6 +31,10 @@
       case 'far': H.pop(W.pop.far, V.X(e.p.x, e.p.z) - 60, V.Y(e.p.z, 2.2), K.coral, 34); break;
       case 'save': H.pop(W.pop.save, V.X(e.p.x, e.p.z), V.Y(e.p.z, 2.2), K.blue, 34); break;
       case 'charge': S.play('charge'); break;
+      case 'review': S.play('whistle'); break;
+      case 'verdict': S.play(e.changed ? 'star' : 'click'); V.cheer[e.win === m.my ? 0 : 1] = 1; S.play('cheer', 0.8); break;
+      case 'rest': S.play('whistle'); break;
+      case 'bye': S.play('win'); break;
       case 'ready': S.play('whistle', 0.5); break;
       case 'point': if (!o.drill) { S.play('whistle'); V.cheer[e.win === m.my ? 0 : 1] = 1; S.play('cheer', e.win === m.my || !m.human ? 1 : 0.55); if (m.human && e.win !== m.my) S.play('aww'); } break;
     }
@@ -124,6 +128,12 @@
       U.text(g, t[i].name, k ? 798 : 482, y + 43, 25, '#FFFAF0', { font: 'title', max: 130 }); VB.Mascot.draw(g, t[i], k ? 852 : 356, y + 8, 66);
     });
     if (m.phase !== 'end') { V.drawBall(g, sv !== m.my ? 713 : 567, y + 14, 9, 0.4); }
+    if (o.left && m.phase !== 'end') [0, 1].forEach(function (k) { // 남은 비디오 판독
+      var i = m.my ? 1 - k : k, x = k ? 798 : 482, n; if (o.mp === i) return; U.text(g, '판독', x - 14, y + 69, 15, '#C9CFDE'); for (n = 0; n < C.CALL.LEFT; n++) { g.fillStyle = n < m.left[i] ? K.yellow : 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(x + 12 + n * 13, y + 68, 4.6, 0, 6.3); g.fill(); }
+    });
+    if (m.phase !== 'end' && m.phase !== 'point') [0, 1].forEach(function (k) { // 지금 두 팀의 작전
+      var i = m.my ? 1 - k : k, n = m.tac[i], cy = y + 92, s, w; if (!n || m.drill) return; s = W.plan[n].n; w = U.width(g, s, 19, 'title') + 74; var x0 = k ? 816 : 464 - w; g.save(); g.globalAlpha = 0.93; U.nine(g, VB.Img['ui/button_white'], x0, cy, w, 40, 34, 0.3); g.restore(); U.text(g, '작전', x0 + 32, cy + 19, 16, '#5C688C'); U.text(g, s, x0 + 54, cy + 19, 19, V.mix(t[i].color, K.navy, 0.3), { font: 'title', align: 'left' });
+    });
     if (o.mp >= 0) U.text(g, '한 점이면 이겨요!', o.mp !== m.my ? 798 : 482, y + 68, 17, K.yellow, { max: 150 });
   };
   // 받기, 올리기, 때리기: 세 번 안에 넘겨요

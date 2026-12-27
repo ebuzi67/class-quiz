@@ -1,5 +1,5 @@
 /* 컴퓨터끼리 많이 겨뤄 보고 한 판 길이와 공평함을 재요. node tools/volleyball/balance.js [판 수] */
-const VB = require('./load.js')(['config', 'teams', 'ball', 'rules', 'match', 'brain']);
+const VB = require('./load.js')(['config', 'teams', 'ball', 'rules', 'match', 'brain', 'call']);
 const N = +process.argv[2] || 600, C = VB.CFG;
 function run(m, max) { let n = 0; const lim = (max || 40) * 60 * 60; while (m.phase !== 'end' && n++ < lim) m.step(); if (m.phase !== 'end') throw new Error('끝나지 않는 판 ' + m.seed + ' ' + m.score + ' ' + m.phase); return n * C.DT; }
 module.exports = { run, VB };
