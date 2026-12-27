@@ -1,11 +1,11 @@
 """팡팡 배구단 그림 만들기: 제미나이로 그린 원본 장(초록 바탕)을 칸마다 잘라 투명 그림으로 만들어요.
-사용법: python3 tools/volleyball/art/build_art.py <원본 폴더> [body heads gym props flags crowd]   (pip install pillow numpy scipy)
+사용법: python3 tools/volleyball/art/build_art.py <원본 폴더> [body heads hair gym props flags crowd]   (pip install pillow numpy scipy)
 몸 조각은 관절 자리(위 끝, 아래 끝)를 숫자로 재서 volleyball/js/parts.js 에 적어요."""
 import sys, os, json, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, "../../.."); OUT = os.path.join(REPO, "volleyball/img/")
-SRC = sys.argv[1]; WANT = sys.argv[2:] or ["body", "heads", "gym", "props", "flags", "crowd"]
+SRC = sys.argv[1]; WANT = sys.argv[2:] or ["body", "heads", "hair", "gym", "props", "flags", "crowd"]
 def load(n): return np.asarray(Image.open(os.path.join(SRC, n)).convert("RGB")).astype(float)
 def key(a, c="g"):
     """바탕색을 지우고 가장자리에 밴 색을 뺀다. c: g 초록, m 자홍"""
@@ -101,6 +101,31 @@ def do_heads():
             save(unit(im, k), f"head/{i}_{nm}"); info[nm] = dict(a=[round(nx * k, 2), round(ny * k, 2)], w=round(W * k, 2), h=round(H * k, 2))
         face = calm[skinmask(calm) & (calm[..., 3] > 240)][:, :3]; face = np.median(face[face.sum(1) > 440], axis=0); info["skin"] = "#%02x%02x%02x" % tuple(int(min(255, v / .93)) for v in face); meta.append(info); print(i, info)
     return meta
+def disk(r): y, x = np.mgrid[-r:r + 1, -r:r + 1]; return x * x + y * y <= r * r + .5
+# 얼굴 옆으로 흘러내린 가는 머리카락 자리(두 배로 키운 얼굴 그림의 왼쪽, 위, 오른쪽, 아래)
+WISP = {0: (388, 215, 420, 335), 1: (348, 215, 380, 335), 6: (352, 210, 380, 310)}
+def hair_layer(i, nm):
+    """얼굴 그림에서 머리카락만 골라 밝은 회색으로 바꾼다. 게임이 여기에 고른 색을 입혀 얼굴 위에 덮어요. 눈썹, 눈, 입, 머리띠, 머리끈은 빼요."""
+    im = Image.open(OUT + f"head/{i}_{nm}.webp").convert("RGBA"); w, h = im.size; a = np.asarray(im.resize((w * 2, h * 2), Image.LANCZOS)).astype(float)
+    r, g, b, al = [a[..., k] for k in range(4)]; lum = .3 * r + .59 * g + .11 * b; warm = r - b; H, W = lum.shape; Y, X = np.mgrid[:H, :W]; brown = i in (3, 7)
+    band = (r - g > 62) & (r > 150) & (warm > 70) if i == 1 else (warm > 70) & (r > 150) & (X < W * .45) & (Y < H * .25) if i == 0 else np.zeros_like(lum, bool); band = nd.binary_dilation(band, iterations=2)
+    m = ~((lum > 150) | ((lum > 118) & (warm > 62))) & ~band & (al > 90)
+    if not brown: m |= (lum < 172) & (warm < 78) & (Y < H * .36) & ~band & (al > 90)  # 윤기
+    core = nd.binary_opening(m, disk(5)); lab, n = nd.label(core); sz = nd.sum(core, lab, range(1, n + 1)); cen = nd.center_of_mass(core, lab, range(1, n + 1)); ok = []
+    for k, (cy, cx) in enumerate(cen):
+        if .34 * H < cy < .66 * H and .40 * W < cx < .97 * W and sz[k] < 3000: continue  # 눈썹과 눈동자
+        if .66 * H <= cy and .45 * W < cx < .86 * W: continue  # 입
+        if sz[k] > 150: ok.append(k + 1)
+    core = nd.binary_closing(np.pad(np.isin(lab, ok), 12), disk(5))[12:-12, 12:-12] & ~band & (al > 40); gap = ~core & (al > 40) & ~band; lab, n = nd.label(gap); sz = nd.sum(gap, lab, range(1, n + 1)); core |= np.isin(lab, [k + 1 for k in range(n) if sz[k] < 900])
+    grow = nd.binary_dilation(core, disk(1), iterations=5 if i in (0, 4) else 2 if i == 7 else 9, mask=m | core)
+    if i in WISP: x0, y0, x1, y1 = WISP[i]; z = np.zeros_like(m); z[y0:y1, x0:x1] = 1; grow |= z & m
+    grow = nd.binary_dilation(grow, iterations=1); inner = nd.binary_erosion(grow, iterations=4); A = nd.gaussian_filter(grow.astype(float), 1.1); sk = 160 if brown else np.median(lum[(lum > 150) & (warm > 40) & (al > 200)])
+    A = np.where(inner, A, A * np.clip((sk * .93 - lum) / (sk * .25), 0, 1))  # 살과 닿는 가장자리는 어두운 만큼만
+    if band.any(): A *= 1 - nd.gaussian_filter(band.astype(float), .8)
+    t = np.clip(lum / np.median(lum[core]), 0, 3); v = np.where(t < 1, 205 * t ** .8, np.clip(205 * t ** .32, 0, 255)); d = 1 - v / 255; return np.dstack([v, v * (1 - .16 * d), v * (1 - .10 * d), np.clip(A, 0, 1) * al]), w  # 그늘은 살짝 따뜻하게
+def do_hair():
+    for i in range(8):
+        for nm in ("calm", "joy"): l, w = hair_layer(i, nm); save(l, f"hair/{i}_{nm}", w=w, q=86)
 # ---------- 체육관: 무대 좌표로 x -240~1520, y -242~890 ----------
 VX0, VY0, VW, VH, FLOOR = -240, -242, 1760, 1132, 430
 def proj(x, z, h=0):
@@ -164,6 +189,7 @@ if __name__ == "__main__":
     if os.path.exists(PARTS): D = json.loads(open(PARTS, encoding="utf-8").read().split("VB.PARTS = ")[1].split(";\n")[0])
     if "body" in WANT: D["body"] = do_body()
     if "heads" in WANT: D["heads"] = do_heads()
+    if "hair" in WANT: do_hair()
     if "gym" in WANT: do_gym()
     if "props" in WANT: do_props()
     if "flags" in WANT: do_flags()

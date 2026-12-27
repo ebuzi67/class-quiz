@@ -2,7 +2,7 @@
 (function (VB) {
   'use strict';
   var KEY = 'volleyball.save.v1', S = { ok: true };
-  function fresh() { return { v: 1, stars: { serve: 0, rec: 0, set: 0, atk: 0, block: 0, dig: 0 }, skills: { atk: 1 }, speed: 'slow', me: { name: '', nick: 0, no: 7, look: 0, left: false }, league: 1, team: 0, names: {}, goal: 11, book: {}, tour: null, cur: null, sound: true, seen: {}, streak: 0, wins: 0, played: 0 }; }
+  function fresh() { return { v: 1, stars: { serve: 0, rec: 0, set: 0, atk: 0, block: 0, dig: 0 }, skills: { atk: 1 }, speed: 'slow', me: { name: '', nick: 0, no: 7, look: 0, left: false, dye: [0, 0, 0] }, league: 1, team: 0, names: {}, goal: 11, book: {}, tour: null, cur: null, sound: true, seen: {}, streak: 0, wins: 0, played: 0 }; }
   function t4(n) { return n === 0 || n === 1 || n === 2 || n === 3; } function t2(n) { return n === 0 || n === 1; }
   function two(a) { return Array.isArray(a) && a.length === 2 && a.every(function (n) { return n >= 0 && n < 200 && n === Math.floor(n); }); }
   function clean(o) { // 모르는 값이 섞여 있어도 멈추지 않게 하나씩 확인해요
@@ -10,7 +10,7 @@
     for (k in d.stars) if (o.stars && o.stars[k] >= 0 && o.stars[k] <= 3) d.stars[k] = Math.floor(o.stars[k]);
     if (o.skills) { d.skills = {}; VB.SKILLS.forEach(function (s) { if (o.skills[s]) d.skills[s] = 1; }); if (!Object.keys(d.skills).length) d.skills.atk = 1; }
     if (VB.CFG.SPEED[o.speed]) d.speed = o.speed;
-    if (o.me) { d.me.name = VB.Names.clean(o.me.name); if (o.me.nick >= 0 && o.me.nick < VB.NICKS.length) d.me.nick = Math.floor(o.me.nick); if (o.me.no >= 1 && o.me.no <= 20) d.me.no = Math.floor(o.me.no); if (o.me.look >= 0 && o.me.look < 8) d.me.look = Math.floor(o.me.look); d.me.left = !!o.me.left; }
+    if (o.me) { d.me.name = VB.Names.clean(o.me.name); if (o.me.nick >= 0 && o.me.nick < VB.NICKS.length) d.me.nick = Math.floor(o.me.nick); if (o.me.no >= 1 && o.me.no <= 20) d.me.no = Math.floor(o.me.no); if (o.me.look >= 0 && o.me.look < 8) d.me.look = Math.floor(o.me.look); d.me.left = !!o.me.left; d.me.dye = VB.dye(o.me.dye); }
     if (o.league >= 1 && o.league < 1e6) d.league = Math.floor(o.league); if (o.team >= 0 && o.team < 4) d.team = Math.floor(o.team);
     d.goal = VB.Rules.goal(o.goal);
     if (o.names && typeof o.names === 'object') for (k in o.names) { var q = o.names[k]; if (/^(a|\d{1,9})$/.test(k) && q && typeof q === 'object') d.names[k] = { t: VB.Names.clean(q.t, VB.Names.MAX.team), p: [0, 1, 2, 3].map(function (i) { return VB.Names.clean(Array.isArray(q.p) ? q.p[i] : ''); }) }; }
@@ -24,6 +24,6 @@
   VB.NICKS = ['번개손', '구름발', '꿀벌이', '콩콩이', '별똥별', '회오리', '반짝이', '통통이', '솜사탕', '햇살이', '다람이', '무지개'];
   S.load = function () { var o = null; try { o = JSON.parse(localStorage.getItem(KEY)); localStorage.setItem(KEY + '.t', '1'); localStorage.removeItem(KEY + '.t'); } catch (e) { S.ok = false; } S.d = clean(o); return S.d; };
   S.save = function () { try { localStorage.setItem(KEY, JSON.stringify(S.d)); } catch (e) { S.ok = false; } };
-  S.reset = function () { var snd = S.d.sound; S.d = fresh(); S.d.sound = snd; try { localStorage.removeItem(KEY); } catch (e) { } S.save(); };
+  S.reset = function () { var snd = S.d.sound; S.d = fresh(); S.d.sound = snd; if (VB.Mascot) VB.Mascot.clear(); try { localStorage.removeItem(KEY); } catch (e) { } S.save(); };
   S.clean = clean; S.fresh = fresh; S.KEY = KEY; VB.Store = S;
 })(this.VB = this.VB || {});

@@ -54,7 +54,7 @@
   }
   // 공격수 자리에 아이의 선수를 넣어요. 같은 번호나 얼굴이 있으면 다른 선수가 비켜요. m: name, no, look, left
   function join(t, m) {
-    var o = Object.assign({}, t), old = t.players[0]; o.players = t.players.map(function (p) { return Object.assign({}, p); }); Object.assign(o.players[0], { name: m.name, no: m.no, look: m.look, left: m.left });
+    var o = Object.assign({}, t), old = t.players[0]; o.players = t.players.map(function (p) { return Object.assign({}, p); }); Object.assign(o.players[0], { name: m.name, no: m.no, look: m.look, left: m.left, dye: VB.dye(m.dye) });
     for (var i = 1; i < 4; i++) { if (o.players[i].no === m.no) o.players[i].no = old.no === m.no ? m.no % 20 + 1 : old.no; if (o.players[i].look === m.look) o.players[i].look = old.look; } return o;
   }
   VB.rng = rng; VB.pick = pick; VB.gauss = gauss;

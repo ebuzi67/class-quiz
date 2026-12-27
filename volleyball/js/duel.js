@@ -109,11 +109,11 @@
   Duel.clean = function (p) { // 친구 기기에서 온 것은 하나씩 확인해요. 이름은 글자로만 써요
     if (!p || typeof p !== 'object') return null; var N = VB.Names, o = { l: Math.floor(p.l), k: Math.floor(p.k), no: Math.floor(p.no), look: Math.floor(p.look), left: !!p.left, sk: {} };
     if (!(o.l >= 1 && o.l < 1e6 && o.k >= 0 && o.k < 4 && o.no >= 1 && o.no <= 20 && o.look >= 0 && o.look < 8)) return null;
-    o.tn = N.clean(p.tn, N.MAX.team); o.pn = [0, 1, 2, 3].map(function (i) { return N.clean(Array.isArray(p.pn) ? p.pn[i] : ''); }); if (!o.pn[0]) o.pn[0] = VB.NICKS[0];
+    o.tn = N.clean(p.tn, N.MAX.team); o.pn = [0, 1, 2, 3].map(function (i) { return N.clean(Array.isArray(p.pn) ? p.pn[i] : ''); }); if (!o.pn[0]) o.pn[0] = VB.NICKS[0]; o.dy = VB.dye(p.dy); // 고른 색 번호. 예전 앱은 보내지 않아서 원래 색이 돼요
     VB.SKILLS.forEach(function (s) { if (p.sk && p.sk[s]) o.sk[s] = 1; }); if (!Object.keys(o.sk).length) o.sk.atk = 1; return o;
   };
-  Duel.mine = function () { var d = VB.Store.d, m = VB.Screens.meInfo(), n = d.names[VB.Screens.nkey(d.league, d.team)] || { t: '', p: ['', '', '', ''] }; return Duel.clean({ l: d.league, k: d.team, tn: n.t, pn: [m.name, n.p[1], n.p[2], n.p[3]], no: m.no, look: m.look, left: m.left, sk: d.skills }); };
-  Duel.team = function (p) { var t = VB.Teams.league(p.l)[p.k], o = Object.assign({}, t); o.name = p.tn || t.name; o.players = t.players.map(function (q, i) { return p.pn[i] ? Object.assign({}, q, { name: p.pn[i] }) : q; }); return VB.Teams.join(o, { name: p.pn[0], no: p.no, look: p.look, left: p.left }); };
+  Duel.mine = function () { var d = VB.Store.d, m = VB.Screens.meInfo(), n = d.names[VB.Screens.nkey(d.league, d.team)] || { t: '', p: ['', '', '', ''] }; return Duel.clean({ l: d.league, k: d.team, tn: n.t, pn: [m.name, n.p[1], n.p[2], n.p[3]], no: m.no, look: m.look, left: m.left, dy: m.dye, sk: d.skills }); };
+  Duel.team = function (p) { var t = VB.Teams.league(p.l)[p.k], o = Object.assign({}, t); o.name = p.tn || t.name; o.players = t.players.map(function (q, i) { return p.pn[i] ? Object.assign({}, q, { name: p.pn[i] }) : q; }); return VB.Teams.join(o, { name: p.pn[0], no: p.no, look: p.look, left: p.left, dye: p.dy }); };
   // 두 팀의 이름이나 색이 같으면 친구 팀 쪽만 내 화면에서 바꿔 보여요
   Duel.apart = function (mine, other) { var o = Object.assign({}, other), C = VB.Teams.COLORS; if (o.name === mine.name) o.name = '친구네 ' + o.name; if (o.color === mine.color) o.color = mine.color === C.산호 ? C.파랑 : C.산호; return o; };
   VB.Duel = Duel;

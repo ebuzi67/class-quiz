@@ -5,8 +5,8 @@
   function D() { return VB.Store.d; }
   function L() { return -V.ox; } function R() { return V.w - V.ox; } function T() { return -V.oy; } function B() { return V.h - V.oy; }
   function fig(g, info, color, pose, x, y, s, face, o) { o = o || {}; P.draw(g, { x: x, y: y, s: s, face: face || 1, a: VB.Pose.A[pose], info: info, color: color, joy: o.joy, fist: !!VB.Pose.FIST[pose], open: o.open }); }
-  function meInfo() { var m = D().me; return { name: m.name || VB.NICKS[m.nick], no: m.no, look: m.look, left: m.left }; }
-  function withMe(t) { return VB.Teams.join(t, meInfo()); } // 내가 들어간 팀
+  function meInfo() { var m = D().me; return { name: m.name || VB.NICKS[m.nick], no: m.no, look: m.look, left: m.left, dye: m.dye }; }
+  function withMe(t) { var o = VB.Teams.join(t, meInfo()); o.mas = true; return o; } // 내가 들어간 팀. mas: 내가 고른 마스코트가 나오는 팀
   // ---------- 내가 지은 이름 ----------
   // 첫 팀은 팀을 다시 뽑아도 남아서 'a', 다른 팀은 팀 번호로 적어 둬요
   function nkey(l, k) { return k ? String(l * 10 + k) : 'a'; }
@@ -19,7 +19,7 @@
   function askPlayer(k, i) { if (k === D().team && i === 0) { askMe(); return; } var t = VB.Teams.league(D().league)[k], n = D().names[nkey(D().league, k)]; VB.Names.ask({ title: t.players[i].no + '번 선수 이름', hint: HINT, value: n ? n.p[i] : '', base: t.players[i].name, max: VB.Names.MAX.player, reset: '원래 이름으로', done: function (v) { setName(k, i, v); } }); }
   // 오늘의 네 팀. raw는 지은 이름까지, league는 내 팀에 내 선수까지 넣은 것이에요
   function raw() { var d = D(), c = Sc._l; if (!c || c.seed !== d.league || c.d !== d || c.v !== ver) c = Sc._l = { seed: d.league, d: d, v: ver, t: VB.Teams.league(d.league).map(function (t, k) { return named(d.league, k, t); }) }; return c.t; }
-  function league() { var d = D(), m = d.me, t = raw(), id = [ver, d.league, d.team, m.name, m.nick, m.no, m.look, m.left].join('|'), c = Sc._m; if (!c || c.id !== id || c.raw !== t) c = Sc._m = { id: id, raw: t, t: t.map(function (o, k) { return k === d.team ? withMe(o) : o; }) }; return c.t; }
+  function league() { var d = D(), m = d.me, t = raw(), id = [ver, d.league, d.team, m.name, m.nick, m.no, m.look, m.left, m.dye].join('|'), c = Sc._m; if (!c || c.id !== id || c.raw !== t) c = Sc._m = { id: id, raw: t, t: t.map(function (o, k) { return k === d.team ? withMe(o) : o; }) }; return c.t; }
   // 몇 점 경기인지 고르는 단추 한 쌍
   function goals(g, x, y, w, h, cur, o) { o = o || {}; var r = 0; VB.CFG.GOALS.forEach(function (n, i) { if (U.button(g, 'g' + n, x + i * (w + 8), y, w, h, W.goal[n] + (o.word || ''), cur === n ? 'blue' : 'white', { sub: o.sub ? W.goalSub[n] : null, size: o.size || 24, subSize: o.subSize, off: o.lock && cur !== n })) { r = n; S.play('click'); } }); return r; }
   // 내가 할 기술 고르기
@@ -58,7 +58,7 @@
       });
       if (U.round(g, 'book', R() - 58, T() + 50, 34, 'book', '수첩')) A.go('book');
       if (U.round(g, 'sound', R() - 152, T() + 50, 34, D().sound ? 'sound' : 'mute', D().sound ? '소리 켜짐' : '소리 꺼짐')) A.toggleSound();
-      if (U.round(g, 'reset', R() - 258, T() + 50, 34, 'again', '처음부터 다시', { color: K.coral })) A.ask(['처음부터 다시 할까요?', '별, 수첩, 내 선수, 지은 이름이 모두 지워져요.'], '모두 지우기', function () { VB.Store.reset(); P.clear(); A.go('title'); });
+      if (U.round(g, 'reset', R() - 258, T() + 50, 34, 'again', '처음부터 다시', { color: K.coral })) A.ask(['처음부터 다시 할까요?', '별, 수첩, 내 선수, 지은 이름, 고른 마스코트가 모두 지워져요.'], '모두 지우기', function () { VB.Store.reset(); P.clear(); A.go('title'); });
       if (VB.Install.show() && U.button(g, 'install', R() - 292, T() + 116, 270, 62, '앱으로 설치하기', 'white', { size: 27, left: 50, draw: function (g, x, y) { U.icon(g, 'down', x + 36, y + 30, 11, K.blue); } })) VB.Install.press();
       if (!VB.Store.ok && !D().seen.nosave) { A.tell(['이 기기에서는 저장이 안 돼요.', '놀이는 그대로 할 수 있어요.']); D().seen.nosave = 1; }
     }, back: function () { }
@@ -71,7 +71,7 @@
     draw: function (g) {
       var d = D(), t = league()[d.team], o = league()[this.opp], me = this; V.backdrop(g); wash(g, 0.62); head(g, '직접 뛰기'); var y0 = 100;
       // 두 팀
-      U.paper(g, 40, y0, 1200, 178); if (U.write(g, 'tname', 190, y0 + 8, 350, 48, t.name, 30, t.color)) askTeam(d.team); if (U.write(g, 'oname', 750, y0 + 8, 350, 48, o.name, 30, o.color)) askTeam(this.opp); U.text(g, '대', 640, y0 + 92, 34, NAVY, { font: 'title' });
+      U.paper(g, 40, y0, 1200, 178); if (VB.Mascot.button(g, 'mas', t, 248, y0 + 6, 50)) VB.Mascot.ask(t); if (U.write(g, 'tname', 308, y0 + 8, 250, 48, t.name, 30, t.color, { align: 'left' })) askTeam(d.team); VB.Mascot.draw(g, o, 790, y0 + 6, 50); if (U.write(g, 'oname', 850, y0 + 8, 250, 48, o.name, 30, o.color, { align: 'left' })) askTeam(this.opp); U.text(g, '대', 640, y0 + 92, 34, NAVY, { font: 'title' });
       t.players.forEach(function (p, i) { fig(g, p, t.color, i ? 'stand' : 'cheer', 216 + i * 98, y0 + 166, 0.6, 1, { joy: !i, open: !i }); }); U.text(g, '나', 112, y0 + 84, 20, SOFT); if (U.write(g, 'mename', 46, y0 + 96, 134, 48, t.players[0].name, 24, NAVY)) askMe(); o.players.forEach(function (p, i) { fig(g, p, o.color, 'stand', 778 + i * 98, y0 + 166, 0.6, -1); });
       if (U.button(g, 'opp', 1106, y0 + 14, 118, 46, '다른 팀', 'white', { size: 20 })) { do { this.opp = (this.opp + 1) % 4; } while (this.opp === d.team); S.play('click'); }
       if (U.button(g, 'myteam', 56, y0 + 14, 118, 46, '우리 팀', 'white', { size: 20 })) A.go('teams');
@@ -114,7 +114,7 @@
         else { U.text(g, m.teams[G.cheer].name + ' 응원 중', L() + 30, T() + 50, 22, NAVY, { align: 'left', stroke: '#FFFAF0', sw: 6, max: 320 }); }
         var hit = G.sayPt && G.sayPt.hit ? G.sayPt.hit.skill : 'atk', ps = { serve: 'serve', atk: 'atk', block: 'block', rec: 'rec', dig: 'dig', set: 'set', over: 'set' }[hit] || 'atk';
         if (G.say && (m.phase === 'point' || G.rep)) this.say(g, G.say, 640, by - 100, 640);
-        else if (G.tac && G.t - G.tac.t < 190) { var c = m.teams[G.tac.team].color, w = U.width(g, G.tac.s, 25) + 92; U.paper(g, 640 - w / 2, by - 66, w, 56); g.drawImage(VB.Img['animal/' + m.teams[G.tac.team].animal], 640 - w / 2 + 14, by - 62, 46 * VB.Img['animal/' + m.teams[G.tac.team].animal].width / 170, 46); U.text(g, G.tac.s, 640 + 24, by - 38, 25, V.mix(c, NAVY, 0.45)); }
+        else if (G.tac && G.t - G.tac.t < 190) { var c = m.teams[G.tac.team].color, w = U.width(g, G.tac.s, 25) + 92; U.paper(g, 640 - w / 2, by - 66, w, 56); VB.Mascot.draw(g, m.teams[G.tac.team], 640 - w / 2 + 14, by - 62, 46); U.text(g, G.tac.s, 640 + 24, by - 38, 25, V.mix(c, NAVY, 0.45)); }
         if (U.button(g, 'todrill', L() + 20, by - 92, 206, 84, W.skill[ps], 'white', { sub: '연습하러 가기', size: 26, subSize: 20 })) { A.go('drill', { skill: ps, back: { a: this.a, b: this.b, watch: true, goal: m.goal, cheer: G.cheer, score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, tour: this.p.tour } }); return; }
         if (m.winner < 0 && U.button(g, 'jumpin', R() - 226, by - 92, 206, 84, '여기서부터', 'yellow', { sub: '내가 뛰기', size: 26, subSize: 24 })) { this.join(); return; }
       }
@@ -178,14 +178,14 @@
     enter: function (p) { this.sel = p && p.sel != null ? p.sel : D().team; this.vs = (this.sel + 1) % 4; this.pick = false; V.banners = null; V.cheer = [0, 0]; this.pop = 0; }, tick: function () { V.t += 1 / 60; this.pop = Math.max(0, this.pop - 1 / 60); },
     draw: function (g) {
       var lg = league(), t = lg[this.sel], me = this, d = D(), n = 0; V.backdrop(g); wash(g, 0.62); head(g, '오늘의 네 팀', '컴퓨터가 만든 팀이에요');
-      U.paper(g, 40, 98, 700, 480); g.save(); g.fillStyle = t.color; g.globalAlpha = 0.93; g.beginPath(); g.moveTo(50, 108); g.lineTo(730, 107); g.lineTo(731, 176); g.lineTo(49, 178); g.closePath(); g.fill(); g.restore(); var an = VB.Img['animal/' + t.animal]; g.drawImage(an, 62, 98, 84 * an.width / 170, 84);
+      U.paper(g, 40, 98, 700, 480); g.save(); g.fillStyle = t.color; g.globalAlpha = 0.93; g.beginPath(); g.moveTo(50, 108); g.lineTo(730, 107); g.lineTo(731, 176); g.lineTo(49, 178); g.closePath(); g.fill(); g.restore(); if (!t.mas) VB.Mascot.draw(g, t, 62, 98, 84); else if (VB.Mascot.button(g, 'mas', t, 60, 100, 78)) VB.Mascot.ask(t);
       if (U.write(g, 'tname', 156, 112, 330, 62, t.name, 37, '#FFFAF0', { align: 'left' })) askTeam(this.sel); U.text(g, W.style[t.style], 712, 145, 24, '#FFFAF0', { align: 'right', max: 214 });
       t.players.forEach(function (p, i) {
         var y = 188 + i * 97; if (i) { g.strokeStyle = 'rgba(120,90,60,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(66, y); g.lineTo(716, y); g.stroke(); }
         fig(g, p, t.color, ['cheer', 'stand', 'block', 'bump'][i], 104, y + 90, 0.46, 1, { joy: i === 0, open: i === 0 || i === 2 }); if (U.write(g, 'pn' + i, 164, y + 9, 166, 46, p.no + '번 ' + p.name, 25, NAVY, { align: 'left' })) askPlayer(me.sel, i); U.text(g, d.team === me.sel && !i ? '나, 공격수' : W.role[p.role], 168, y + 68, 20, SOFT, { align: 'left' });
         VB.Teams.STATS.forEach(function (s, k) { var x = 338 + k * 98; U.text(g, W.stat[s], x + 38, y + 24, 19, NAVY); for (var q = 0; q < 5; q++) { g.fillStyle = q < p[s] ? K.yellow : '#E4DACA'; g.strokeStyle = K.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x + 6 + q * 16, y + 45, 6.3, 0, 6.3); g.fill(); g.stroke(); } }); U.text(g, W.habit[p.habit], 340, y + 75, 20, SOFT, { align: 'left' });
       });
-      lg.forEach(function (o, i) { if (i === me.sel) return; var y = 98 + n * 162; n++; if (U.button(g, 'tm' + i, 764, y, 476, 150, '', 'white', { draw: function (g, x, y) { g.save(); g.fillStyle = o.color; g.globalAlpha = 0.93; g.beginPath(); if (g.roundRect) g.roundRect(x + 9, y + 9, 458, 46, [10, 10, 2, 2]); else g.rect(x + 9, y + 9, 458, 46); g.fill(); g.restore(); var a = VB.Img['animal/' + o.animal]; g.drawImage(a, x + 20, y + 4, 54 * a.width / 170, 54); U.text(g, o.name, x + 86, y + 33, 27, '#FFFAF0', { font: 'title', align: 'left', max: 190 }); U.text(g, W.style[o.style], x + 452, y + 33, 20, '#FFFAF0', { align: 'right' }); o.players.forEach(function (p, k) { fig(g, p, o.color, ['cheer', 'stand', 'block', 'ready'][k], x + 62 + k * 112, y + 140, 0.42, 1, { joy: !k, open: k === 0 || k === 2 }); U.text(g, p.name, x + 112 + k * 108 - (k === 3 ? 4 : 0), y + 74, 17, NAVY, { max: 92 }); }); } })) { me.sel = i; me.vs = (i + 1) % 4; S.play('click'); } });
+      lg.forEach(function (o, i) { if (i === me.sel) return; var y = 98 + n * 162; n++; if (U.button(g, 'tm' + i, 764, y, 476, 150, '', 'white', { draw: function (g, x, y) { g.save(); g.fillStyle = o.color; g.globalAlpha = 0.93; g.beginPath(); if (g.roundRect) g.roundRect(x + 9, y + 9, 458, 46, [10, 10, 2, 2]); else g.rect(x + 9, y + 9, 458, 46); g.fill(); g.restore(); VB.Mascot.draw(g, o, x + 20, y + 4, 54); U.text(g, o.name, x + 86, y + 33, 27, '#FFFAF0', { font: 'title', align: 'left', max: 190 }); U.text(g, W.style[o.style], x + 452, y + 33, 20, '#FFFAF0', { align: 'right' }); o.players.forEach(function (p, k) { fig(g, p, o.color, ['cheer', 'stand', 'block', 'ready'][k], x + 62 + k * 112, y + 140, 0.42, 1, { joy: !k, open: k === 0 || k === 2 }); U.text(g, p.name, x + 112 + k * 108 - (k === 3 ? 4 : 0), y + 74, 17, NAVY, { max: 92 }); }); } })) { me.sel = i; me.vs = (i + 1) % 4; S.play('click'); } });
       var y = Math.min(B() - 104, 640) - 40;
       if (U.button(g, 'reroll', 40, y, 220, 80, '팀 다시 뽑기', 'white', { size: 27 })) { var kept = Object.keys(d.names).some(function (k) { return k !== 'a'; }); A.ask(['새 팀 세 팀을 뽑을까요?', W.j(lg[0].name, '은', '는') + ' 이름이 그대로 남아요.'].concat(kept ? ['다른 팀에 지어 준 이름은 지워져요.'] : []), '새로 뽑기', function () { Object.keys(d.names).forEach(function (k) { if (k !== 'a' && !d.book[k]) delete d.names[k]; }); ver++; d.league = d.league % 99990 + 1 + Math.floor(Math.random() * 40); d.tour = null; d.cur = null; d.team = 0; me.sel = 1; P.clear(); S.play('star'); VB.Store.save(); }); }
       if (U.button(g, 'join', 272, y, 270, 80, d.team === this.sel ? '내 팀이에요' : '이 팀에 들어가기', d.team === this.sel ? 'blue' : 'white', { size: 26 })) { d.team = this.sel; S.play('star'); VB.Store.save(); A.toast(W.j(t.name, '이', '가') + ' 이제 내 팀이에요!'); }
@@ -193,7 +193,7 @@
       if (U.button(g, 'see', 866, y, 374, 80, '경기 구경하기', 'yellow', { size: 34 })) this.pick = true;
       if (this.pick) {
         wash(g, 0.6); U.hits.length = 0; U.paper(g, 260, 150, 760, 400); U.text(g, '어느 팀이랑 겨룰까요?', 640, 196, 36, NAVY, { font: 'title' }); U.text(g, t.name + ' 응원하기', 640, 236, 24, t.color, { font: 'title', max: 700 }); n = 0;
-        lg.forEach(function (o, i) { if (i === me.sel) return; var x = 292 + n * 236; n++; if (U.button(g, 'vs' + i, x, 262, 224, 190, '', 'white', { draw: function (g, x, y) { var a = VB.Img['animal/' + o.animal]; g.drawImage(a, x + 112 - 54 * a.width / 170, y + 14, 108 * a.width / 170, 108); U.text(g, o.name, x + 112, y + 146, 27, o.color, { font: 'title', max: 200 }); } })) { me.pick = false; A.go('play', { watch: true, a: me.sel, b: i, cheer: 0 }); } });
+        lg.forEach(function (o, i) { if (i === me.sel) return; var x = 292 + n * 236; n++; if (U.button(g, 'vs' + i, x, 262, 224, 190, '', 'white', { draw: function (g, x, y) { VB.Mascot.draw(g, o, x + 112, y + 14, 108, true); U.text(g, o.name, x + 112, y + 146, 27, o.color, { font: 'title', max: 200 }); } })) { me.pick = false; A.go('play', { watch: true, a: me.sel, b: i, cheer: 0 }); } });
         var gl = goals(g, 292, 468, 190, 58, d.goal, { word: ' 경기', size: 25 }); if (gl) { d.goal = gl; VB.Store.save(); } if (U.button(g, 'no', 804, 468, 184, 58, '닫기', 'white', { size: 25 })) this.pick = false;
       }
     }, back: function () { if (this.pick) this.pick = false; else A.go('title'); }
@@ -204,7 +204,7 @@
     enter: function () { var d = D(); if (!d.tour) d.tour = { goal: d.goal, k: 0, win: [], sc: [], pairs: [[0, 1], [2, 3]] }; VB.Store.save(); V.banners = null; V.cheer = [0.2, 0.2]; this.t = 0; if (d.tour.k > 2) { S.play('win'); H.reset(); H.confetti(league()[d.tour.win[2]].color, 90); } }, tick: function () { this.t += 1 / 60; H.update(null, 1 / 60); if (D().tour && D().tour.k > 2) V.cheer = [0.8, 0.8]; },
     draw: function (g) {
       var d = D(), t = d.tour, lg = league(), me = this; if (!t) return; V.backdrop(g); wash(g, 0.55); head(g, t.k > 2 ? '우승 팀이에요!' : '네 팀 대회', t.k ? W.goal[t.goal] + ' 경기' : ''); if (!t.k) { var gl = goals(g, 916, 24, 158, 56, t.goal, { word: ' 경기', size: 24 }); if (gl) { t.goal = d.goal = gl; VB.Store.save(); } }
-      function card(i, x, y, w, win, sc) { var o = i == null ? null : lg[i]; U.paper(g, x, y, w, 84); if (!o) { U.text(g, '아직 몰라요', x + w / 2, y + 43, 24, SOFT); return; } var a = VB.Img['animal/' + o.animal]; g.drawImage(a, x + 16, y + 8, 68 * a.width / 170, 68); U.text(g, o.name, x + 96, y + 43, 27, o.color, { font: 'title', align: 'left', max: w - 160 }); if (sc != null) U.text(g, sc, x + w - 38, y + 43, 34, win ? K.coral : SOFT, { font: 'title' }); }
+      function card(i, x, y, w, win, sc) { var o = i == null ? null : lg[i]; U.paper(g, x, y, w, 84); if (!o) { U.text(g, '아직 몰라요', x + w / 2, y + 43, 24, SOFT); return; } VB.Mascot.draw(g, o, x + 16, y + 8, 68); U.text(g, o.name, x + 96, y + 43, 27, o.color, { font: 'title', align: 'left', max: w - 160 }); if (sc != null) U.text(g, sc, x + w - 38, y + 43, 34, win ? K.coral : SOFT, { font: 'title' }); }
       function line(a, b, c, e) { g.strokeStyle = NAVY; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(a, b); g.lineTo((a + c) / 2, b); g.lineTo((a + c) / 2, e); g.lineTo(c, e); g.stroke(); }
       var f = [t.win[0], t.win[1]]; if (t.k > 2) { var W1 = lg[t.win[2]]; W1.players.forEach(function (p, i) { fig(g, p, W1.color, Math.sin(me.t * 5 + i) > 0 ? 'cheer' : 'cheer2', 420 + i * 150, 548 - Math.abs(Math.sin(me.t * 5 + i)) * 26, 1.25, 1, { joy: true, open: true }); }); g.drawImage(VB.Img['ui/trophy'], 590, 118, 100, 101); U.text(g, W1.name, 640, 262, 54, W1.color, { max: 900, font: 'title', stroke: '#FFFAF0', sw: 13 }); }
       else {
@@ -236,7 +236,7 @@
   // ---------- 8. 연습장 ----------
   Sc.drill = {
     enter: function (p) { this.p = p; this.sk = p.skill; this.speed = p.speed || 'slow'; this.stage = p.stage || 'look'; H.reset(); this.pause = false; this.start(); },
-    start: function () { var lg = league(), me = lg[D().team].players[0], base = raw()[D().team]; V.banners = [{ color: K.blue, text: '서두르지 않아도 돼요' }, { color: K.blue, text: '공을 끝까지 봐요' }]; H.reset(); this.dr = new VB.Drill({ skill: this.sk, speed: this.speed, me: { name: me.name, no: me.no, look: me.look, left: me.left }, teams: [base, lg[(D().team + 1) % 4]], demo: this.stage === 'look', count: this.stage === 'test', seed: Math.floor(Math.random() * 1e6) }); this.fin = null; I.clear(); this.fixLooks(); },
+    start: function () { var lg = league(), me = lg[D().team].players[0], base = raw()[D().team]; V.banners = [{ color: K.blue, text: '서두르지 않아도 돼요' }, { color: K.blue, text: '공을 끝까지 봐요' }]; H.reset(); this.dr = new VB.Drill({ skill: this.sk, speed: this.speed, me: { name: me.name, no: me.no, look: me.look, left: me.left, dye: me.dye }, teams: [base, lg[(D().team + 1) % 4]], demo: this.stage === 'look', count: this.stage === 'test', seed: Math.floor(Math.random() * 1e6) }); this.fin = null; I.clear(); this.fixLooks(); },
     fixLooks: function () { var ps = this.dr.m.teams[0].players, i = VB.Drill.IDX[this.sk], me = ps[i], used = {}; used[me.look] = 1; ps.forEach(function (p, k) { if (k === i) return; while (used[p.look]) p.look = (p.look + 1) % 8; used[p.look] = 1; if (p.no === me.no) p.no = p.no % 20 + 1; }); },
     tick: function () {
       var d = this.dr, m = d.m, me = this; if (this.pause || this.fin) { H.update(null, 1 / 60); return; } H.update(m, 1 / 60); I.enabled = this.stage !== 'look';
@@ -279,18 +279,18 @@
   Sc.book = {
     enter: function () { V.banners = null; V.cheer = [0, 0]; this.pg = 0; }, tick: function () { V.t += 1 / 60; },
     draw: function (g) {
-      var d = D(), m = d.me, t = league()[d.team], me = t.players[0], self = this, ch = false; V.backdrop(g); wash(g, 0.62); head(g, '선수 수첩'); U.paper(g, 40, 100, 520, 500); U.text(g, '내 선수', 300, 138, 30, K.blue, { font: 'title' }); g.fillStyle = 'rgba(84,48,24,.2)'; g.beginPath(); g.ellipse(300, 402, 66, 13, 0, 0, 6.3); g.fill(); fig(g, me, t.color, 'ready', 296, 402, 1.32); if (U.write(g, 'tname', 150, 156, 300, 46, t.name, 23, t.color)) askTeam(d.team);
+      var d = D(), m = d.me, t = league()[d.team], me = t.players[0], self = this, ch = false; V.backdrop(g); wash(g, 0.62); head(g, '선수 수첩'); U.paper(g, 40, 100, 520, 500); U.text(g, '내 선수', 300, 138, 30, K.blue, { font: 'title' }); g.fillStyle = 'rgba(84,48,24,.2)'; g.beginPath(); g.ellipse(300, 402, 66, 13, 0, 0, 6.3); g.fill(); fig(g, me, t.color, 'ready', 296, 402, 1.32); if (U.write(g, 'tname', 150, 156, 300, 46, t.name, 23, t.color)) askTeam(d.team); if (VB.Mascot.button(g, 'mas', t, 70, 122, 76)) VB.Mascot.ask(t); if (U.button(g, 'dress', 408, 346, 136, 58, '꾸미기', 'yellow', { size: 26 })) A.go('dress');
       function arrows(id, y, label, val, f) { U.text(g, label, 82, y + 24, 23, SOFT, { align: 'left' }); if (U.button(g, id + 'a', 222, y, 54, 48, '', 'white', { draw: function (g, x, yy) { U.icon(g, 'left', x + 27, yy + 23, 9, NAVY); } })) { f(-1); ch = true; } if (U.button(g, id + 'b', 470, y, 54, 48, '', 'white', { draw: function (g, x, yy) { U.icon(g, 'right', x + 27, yy + 23, 9, NAVY); } })) { f(1); ch = true; } U.text(g, val, 373, y + 24, 27, NAVY, { font: 'title', max: 180 }); }
       if (U.button(g, 'la', 92, 262, 60, 60, '', 'white', { draw: function (g, x, y) { U.icon(g, 'left', x + 30, y + 29, 11, NAVY); } })) { m.look = (m.look + 7) % 8; ch = true; } if (U.button(g, 'lb', 448, 262, 60, 60, '', 'white', { draw: function (g, x, y) { U.icon(g, 'right', x + 30, y + 29, 11, NAVY); } })) { m.look = (m.look + 1) % 8; ch = true; }
       arrows('nick', 424, '이름', '', function (k) { if (m.name) m.name = ''; else m.nick = (m.nick + k + VB.NICKS.length) % VB.NICKS.length; }); if (U.write(g, 'mename', 280, 424, 186, 48, me.name, 27, NAVY)) askMe(); arrows('no', 480, '등번호', m.no + '번', function (k) { m.no = (m.no - 1 + k + 20) % 20 + 1; }); arrows('hand', 536, '치는 손', m.left ? '왼손' : '오른손', function () { m.left = !m.left; });
       if (ch) { S.play('click'); VB.Store.save(); }
       U.paper(g, 584, 100, 656, 500); U.text(g, '구경한 팀', 912, 138, 30, K.coral, { font: 'title' }); var ks = Object.keys(d.book).reverse(), n = ks.length; if (!n) { U.para(g, '경기를 구경하면 선수의 버릇이 여기에 적혀요. 그 팀과 겨룰 때 머리 위에 보여요.', 912, 300, 25, SOFT, 520); }
       ks.slice(this.pg * 3, this.pg * 3 + 3).forEach(function (k, i) {
-        var b = d.book[k], tm = named(b.l, b.k), y = 168 + i * 126; if (!tm) return; var a = VB.Img['animal/' + tm.animal]; g.drawImage(a, 604, y + 6, 74 * a.width / 170, 74); U.text(g, tm.name, 700, y + 24, 26, tm.color, { font: 'title', align: 'left', max: 300 }); if (i) { g.strokeStyle = 'rgba(120,90,60,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(610, y - 4); g.lineTo(1214, y - 4); g.stroke(); }
+        var b = d.book[k], tm = named(b.l, b.k), y = 168 + i * 126; if (!tm) return; VB.Mascot.draw(g, { animal: tm.animal, mas: nkey(b.l, b.k) === nkey(d.league, d.team) }, 604, y + 6, 74); U.text(g, tm.name, 700, y + 24, 26, tm.color, { font: 'title', align: 'left', max: 300 }); if (i) { g.strokeStyle = 'rgba(120,90,60,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(610, y - 4); g.lineTo(1214, y - 4); g.stroke(); }
         U.text(g, W.style[tm.style], 1210, y + 25, 19, SOFT, { align: 'right' }); var q = 0; tm.players.forEach(function (p, j) { if (!b.p[j]) return; U.text(g, p.name + ': ' + W.habit[p.habit], 700, y + 54 + q * 25, 19, NAVY, { align: 'left', max: 500 }); q++; }); if (!q) U.text(g, '아직 버릇을 못 봤어요', 700, y + 56, 20, SOFT, { align: 'left' });
       });
       if (n > 3 && U.button(g, 'pg', 1072, 548, 150, 44, '다음 장', 'white', { size: 21 })) { this.pg = (this.pg + 1) % Math.ceil(n / 3); S.play('click'); }
     }, back: function () { A.go('title'); }
   };
-  VB.Screens = Sc; Sc.bind = function (a) { A = a; Sc.A = a; }; Sc.league = league; Sc.raw = raw; Sc.withMe = withMe; Sc.wash = wash; Sc.fig = fig; Sc.head = head; Sc.goals = goals; Sc.skills = skills; Sc.pace = pace; Sc.meInfo = meInfo; Sc.askTeam = askTeam; Sc.askMe = askMe; Sc.nkey = nkey;
+  VB.Screens = Sc; Sc.bind = function (a) { A = a; Sc.A = a; }; Sc.league = league; Sc.raw = raw; Sc.withMe = withMe; Sc.wash = wash; Sc.fig = fig; Sc.head = head; Sc.goals = goals; Sc.skills = skills; Sc.pace = pace; Sc.meInfo = meInfo; Sc.askTeam = askTeam; Sc.askMe = askMe; Sc.nkey = nkey; Sc.changed = changed;
 })(this.VB = this.VB || {});

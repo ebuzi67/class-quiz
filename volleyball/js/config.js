@@ -32,4 +32,10 @@
   VB.SKILLS = ['serve', 'rec', 'set', 'atk', 'block', 'dig'];
   // 색 네 가지와 바탕색은 여기 한 곳
   VB.COLOR = { blue: '#2F6FD6', coral: '#EF6A44', yellow: '#F6C52F', navy: '#26345C', paper: '#FFFAF0', ink: '#4A3634', wood: '#E2B373', court: '#E98A4C' };
+  // 내 선수 꾸미기 색. 맨 앞은 원래 그림 그대로예요. 차례를 바꾸면 이미 골라 둔 색이 달라져요
+  VB.DYE = {
+    hair: [['원래', null], ['까망', '#34343c'], ['밤색', '#9a5a33'], ['금색', '#ffc84e'], ['주황', '#f58a3c'], ['분홍', '#ff9ec4'], ['보라', '#b795f0'], ['하늘', '#7cc4f5'], ['초록', '#86cc8a']],
+    gear: [['하양', null], ['까망', '#4a4e5e'], ['빨강', '#ea5a50'], ['주황', '#f79345'], ['노랑', '#ffd44f'], ['초록', '#6fbf73'], ['하늘', '#6fb9ef'], ['보라', '#a98be6'], ['분홍', '#ff96bd']]
+  };
+  VB.dye = function (a) { return [0, 1, 2].map(function (i) { var n = Array.isArray(a) ? a[i] : 0; return n > 0 && n < 9 && n === Math.floor(n) ? n : 0; }); }; // [머리, 신발, 무릎 보호대]
 })(this.VB = this.VB || {});

@@ -24,6 +24,8 @@
     bind(); N.on = true; at = Date.now(); done = o.done; max = o.max; VB.Input.clear(); el.title.textContent = o.title; el.hint.textContent = o.hint; el.input.value = o.value || ''; el.input.placeholder = o.base || ''; el.reset.textContent = o.reset; el.reset.style.display = o.value ? '' : 'none';
     el.box.style.display = 'flex'; count(); el.input.focus(); if (el.input.select) el.input.select();
   };
-  N.close = function () { close(null); };
+  // 다른 종이(마스코트 고르기)가 떠 있는 동안에도 게임은 쉬어요. shut: 화면이 바뀔 때 그 종이를 닫는 일
+  var other = null; N.hold = function (shut) { close(null); N.on = true; other = shut; }; N.free = function () { N.on = false; other = null; };
+  N.close = function () { if (other) other(); else close(null); };
   VB.Names = N;
 })(this.VB = this.VB || {});

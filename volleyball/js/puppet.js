@@ -1,7 +1,7 @@
 /* 관절 인형 그리기. 흰 유니폼 그림에 팀 색을, 살색 그림에 얼굴과 같은 색을 입혀요. 한 번 입힌 조각은 기억해 둬요. */
 (function (VB) {
   'use strict';
-  var D = Math.PI / 180, U = 4, cache = {};
+  var D = Math.PI / 180, U = 4, cache = {}, count = 0, G = VB.DYE;
   function make(w, h) { var c = VB.newCanvas(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h))); return c; }
   function tint(img, color, more) {
     var c = make(img.width, img.height), g = c.getContext('2d');
@@ -9,16 +9,27 @@
     if (color || more) { g.globalCompositeOperation = 'multiply'; if (color) { g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); } if (more) { g.fillStyle = more; g.fillRect(0, 0, c.width, c.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0); }
     return c;
   }
-  var FAR = '#D9CCC6';
+  var FAR = '#D9CCC6', heads = {};
+  // 그림의 한쪽에만 색을 입혀요. pts는 색을 입힐 자리(그림의 점)
+  var UPPER = [[0, 0], [107, 0], [107, 42], [104, 44], [92, 53], [80, 58], [65, 58], [52, 55], [40, 49], [30, 44], [20, 42], [10, 40], [3, 35], [0, 34]], KNEE = [[0, 0], [55, 0], [55, 92], [0, 92]]; // 신발은 밑창 위로, 다리는 양말 위로
+  function dyed(img, color, pts) {
+    var c = make(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0); if (!color) return c;
+    g.save(); g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.clip(); g.drawImage(tint(img, color), 0, 0); g.restore(); return c;
+  }
+  // 얼굴. 머리카락만 따로 떼어 둔 그림에 색을 입혀 위에 덮어요
+  function face(look, joy, n) {
+    var nm = look + (joy ? '_joy' : '_calm'), im = VB.Img['head/' + nm], id = nm + n, c, g; if (!n) return im; if (heads[id]) return heads[id];
+    c = make(im.width, im.height); g = c.getContext('2d'); g.drawImage(im, 0, 0); g.drawImage(tint(VB.Img['hair/' + nm], G.hair[n][1]), 0, 0); return heads[id] = c;
+  }
   // 한 선수의 조각 한 벌
   function kit(info, color, face) {
-    var id = info.look + '|' + color + '|' + info.no + '|' + face; if (cache[id]) return cache[id];
+    var dy = info.dye || [0, 0, 0], id = info.look + '|' + color + '|' + info.no + '|' + face + '|' + dy[1] + dy[2]; if (cache[id]) return cache[id]; if (++count > 160) { cache = {}; count = 1; } // 색을 이것저것 골라 봐도 기억이 넘치지 않게
     var P = VB.PARTS, I = VB.Img, skin = P.heads[info.look].skin, k = { near: {}, far: {} }, n, side;
     if (!I.ready) return null;
     for (side in k) for (n in P.body) {
       var b = P.body[n], more = side === 'far' ? FAR : null, base = null, l, img, uni = n === 'torso' || n === 'arm';
       for (l = 0; l < b.l.length; l++) {
-        var q = b.l[l]; img = tint(I['body/' + n + '_' + q], q === 's' ? skin : q === 'c' || uni ? color : null, more);
+        var q = b.l[l]; img = I['body/' + n + '_' + q]; if (q === 'u' && n === 'shoe') img = dyed(img, G.gear[dy[1]][1], UPPER); if (q === 'u' && n === 'shin') img = dyed(img, G.gear[dy[2]][1], KNEE); img = tint(img, q === 's' ? skin : q === 'c' || uni ? color : null, more);
         if (!base) base = make(img.width, img.height); base.getContext('2d').drawImage(img, 0, 0);
       }
       if (n === 'torso') { // 등번호. 왼쪽을 볼 때 글자가 뒤집히지 않게 미리 뒤집어 써요
@@ -62,10 +73,10 @@
     arm(F, shF, a[2], a[3], o.fist, true);
     leg(F, a[6], a[7], a[10], 2.2); leg(N, a[8], a[9], a[11], -1.4);
     g.save(); g.translate(hx, hy + 3); g.rotate(th); g.drawImage(N.torso, -tb.a[0], -tb.a[1], N.torso.width / U, N.torso.height / U); g.restore();
-    var hd = VB.PARTS.heads[o.info.look][o.joy ? 'joy' : 'calm'], hi = VB.Img['head/' + o.info.look + '_' + (o.joy ? 'joy' : 'calm')];
+    var hd = VB.PARTS.heads[o.info.look][o.joy ? 'joy' : 'calm'], hi = face(o.info.look, o.joy, (o.info.dye || [0])[0]);
     function head() { g.save(); g.translate(nk[0], nk[1] + 3); g.rotate((a[0] * 0.35 + a[1] * 0.8) * D); g.drawImage(hi, -hd.a[0], -hd.a[1], hd.w, hd.h); g.restore(); }
     if (a[4] > 105) { arm(N, shN, a[4], a[5], o.fist, false); head(); } else { head(); arm(N, shN, a[4], a[5], o.fist, false); }
     g.restore();
   }
-  VB.Puppet = { draw: draw, clear: function () { cache = {}; }, tint: tint };
+  VB.Puppet = { draw: draw, clear: function () { cache = {}; count = 0; }, tint: tint, face: face, shoe: function (n) { return dyed(VB.Img['body/shoe_u'], G.gear[n][1], UPPER); }, knee: function (n) { return dyed(VB.Img['body/shin_u'], G.gear[n][1], KNEE); } };
 })(this.VB = this.VB || {});

@@ -9,10 +9,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #26345C; ove
 #load p:first-child { font-family: VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 52px; color: #2F6FD6; }
 #track { width: min(320px, 70vw); height: 16px; border-radius: 9px; background: #E1D3B8; overflow: hidden; }
 #bar { width: 0; height: 100%; background: #F6C52F; }
-/* 이름 적는 종이. 태블릿 자판에 가리지 않게 위쪽에 띄워요. */
-#name { position: fixed; left: 50%; top: max(10px, 3vh); transform: translateX(-50%); width: min(560px, 94vw); max-height: 94vh; display: none; flex-direction: column; align-items: center; gap: 8px; padding: 16px 22px 18px; box-sizing: border-box; border: 22px solid transparent; border-image: url(../img/ui/paper.webp) 40 fill / 28px; filter: drop-shadow(0 8px 0 rgba(62,40,28,.28)); color: #26345C; font-family: VBText, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; touch-action: manipulation; }
-#name h2 { margin: 0; font: 400 30px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-#name p { margin: 0; font-size: 18px; line-height: 1.4; text-align: center; color: #5C688C; word-break: keep-all; }
+/* 이름 적는 종이와 마스코트 고르는 종이. 태블릿 자판에 가리지 않게 위쪽에 띄워요. */
+#name, #pic { position: fixed; left: 50%; top: max(10px, 3vh); transform: translateX(-50%); width: min(560px, 94vw); max-height: 94vh; display: none; flex-direction: column; align-items: center; gap: 8px; padding: 16px 22px 18px; box-sizing: border-box; border: 22px solid transparent; border-image: url(../img/ui/paper.webp) 40 fill / 28px; filter: drop-shadow(0 8px 0 rgba(62,40,28,.28)); color: #26345C; font-family: VBText, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; touch-action: manipulation; }
+#name h2, #pic h2 { margin: 0; font: 400 30px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+#name p, #pic p { margin: 0; font-size: 18px; line-height: 1.4; text-align: center; color: #5C688C; word-break: keep-all; }
 #name #name-left { font-size: 16px; }
 #name-input { width: 100%; height: 60px; padding: 0 16px; border: 3px solid #4A3634; border-radius: 14px; background: #fff; color: #26345C; font: 400 30px VBText, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; text-align: center; -webkit-user-select: text; user-select: text; touch-action: auto; outline: none; }
 #name-input:focus { border-color: #2F6FD6; }
@@ -20,4 +20,27 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #26345C; ove
 #name-row button { flex: 1; height: 56px; padding: 0 6px; border: 3px solid #4A3634; border-radius: 16px; background: #FFFAF0; color: #26345C; font: 400 21px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; cursor: pointer; touch-action: manipulation; }
 #name-row #name-ok { flex: 1.3; background: #F6C52F; }
 #name-row button:focus-visible { outline: 4px solid #2F6FD6; outline-offset: 2px; }
-@media (max-height: 420px) { #name { gap: 3px; padding: 4px 14px 6px; border-width: 14px; } #name h2 { font-size: 22px; } #name p { font-size: 14px; } #name-input { height: 42px; font-size: 22px; } #name-row button { height: 42px; font-size: 17px; } }
+#pic { width: min(620px, 96vw); gap: 10px; overflow-y: auto; }
+#pic-body { display: flex; gap: 20px; width: 100%; align-items: center; }
+#pic-left { flex: none; width: min(240px, 38vw, 46vh); aspect-ratio: 1; }
+#pic-view { display: block; width: 100%; height: 100%; touch-action: none; outline: none; border-radius: 50%; }
+#pic-view:focus-visible { outline: 4px solid #2F6FD6; outline-offset: 2px; }
+#pic-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+#pic-board { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 12px; border-radius: 10px; background: #26345C; color: #FFFAF0; font: 400 21px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; }
+#pic-board canvas { flex: none; width: 50px; height: 50px; }
+#pic-team { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pic #pic-say { min-height: 2.8em; display: flex; align-items: center; justify-content: center; }
+#pic #pic-say.bad { color: #B8391A; }
+#pic #pic-hint { font-size: 16px; }
+#pic-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#pic-zoom, #pic-row { display: flex; gap: 10px; width: 100%; }
+#pic button { flex: 1 0 auto; height: 52px; padding: 0 6px; border: 3px solid #4A3634; border-radius: 16px; background: #FFFAF0; color: #26345C; font: 400 21px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; cursor: pointer; touch-action: manipulation; }
+#pic #pic-zoom button { flex: 1; }
+#pic #pic-pick { background: #CFE0F8; }
+#pic #pic-row button { flex: 1; }
+#pic #pic-row #pic-ok { flex: 1.5; background: #F6C52F; }
+#pic button:disabled { opacity: .45; cursor: default; }
+#pic button:focus-visible { outline: 4px solid #2F6FD6; outline-offset: 2px; }
+@media (max-height: 600px) { #pic { gap: 5px; padding: 2px 12px 4px; border-width: 14px; } #pic h2 { font-size: 21px; } #pic p, #pic #pic-hint { font-size: 14px; line-height: 1.25; } #pic #pic-say { min-height: 1.3em; } #pic-right { gap: 5px; } #pic-board { height: 38px; font-size: 17px; } #pic-board canvas { width: 34px; height: 34px; } #pic button { height: 40px; font-size: 17px; border-radius: 13px; } }
+@media (max-width: 480px) { #pic-body { flex-direction: column; } #pic-left { width: min(200px, 30vh); } #pic-right { width: 100%; } }
+@media (max-height: 420px) { #name { gap: 3px; padding: 4px 14px 6px; border-width: 14px; } #name h2, #pic h2 { font-size: 22px; } #name p { font-size: 14px; } #name-input { height: 42px; font-size: 22px; } #name-row button { height: 42px; font-size: 17px; } }
