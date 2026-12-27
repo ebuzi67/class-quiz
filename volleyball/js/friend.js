@@ -60,6 +60,9 @@
   function plain(n, max) { return n >= 0 && n <= max && n === Math.floor(n); }
   function keepOk(k, goal) { return k && Array.isArray(k.score) && k.score.length === 2 && plain(k.score[0], 199) && plain(k.score[1], 199) && VB.Rules.winner(k.score, goal) < 0 && k.sv && plain(k.sv.team, 1) && Array.isArray(k.sv.idx) && plain(k.sv.idx[0], 3) && plain(k.sv.idx[1], 3) ? k : null; }
 
+  // 들어온 아이의 화면은 거울처럼 뒤집혀 있어서, 왼쪽과 오른쪽 단추도 함께 뒤집어야 보이는 쪽으로 움직여요
+  function turned() { var i = I.read(), l = i.left; i.left = i.right; i.right = l; return i; }
+
   // ---------- 경기 ----------
   Sc.vs = {
     enter: function (m) {
@@ -75,7 +78,7 @@
     tick: function () {
       var d = this.d, G = this.g, me = this; if (!d) return; G.t++; var stop = this.pause || this.they || R.st !== 'in'; I.enabled = !stop; if (stop) { H.update(null, 1 / 60); return; }
       if (d.bad) { if (!this.asked) { this.asked = 1; if (R.role === 'host') start(d.keep); else R.send({ t: 'sync' }); } return; }
-      d.tick(I.read); G.m = d.m; H.update(d.m, 1 / 60);
+      d.tick(V.flip ? turned : I.read); G.m = d.m; H.update(d.m, 1 / 60);
       d.takeEvents().forEach(function (q) { me.event(q.e, q.m); }); if (d.keep !== this.kept) { this.kept = d.keep; R.keep = d.keep; R.note(d.keep); }
       if (d.over) this.done();
     },

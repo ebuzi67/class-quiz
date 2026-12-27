@@ -1,5 +1,5 @@
 /* 규칙, 화면 다니기, 손가락, 저장까지 한꺼번에 확인해요. node tools/volleyball/play_test.js [묶음 ...]
-   묶음: rules landing walk drills hands save match watch tour install layout duel duelend names */
+   묶음: rules landing walk drills hands save match watch tour install layout duel duelend dir names */
 const sim = require('./app_sim.js'); let good = 0, bad = 0; const ok = (v, n) => { if (v) good++; else { bad++; if (bad < 40) console.log('✗', n); } };
 const near = (a, b, e) => Math.abs(a - b) <= (e || 1e-9), G = {};
 // 아이 손 흉내: 누를 때를 보고 진짜 버튼이나 키를 눌러요
@@ -97,6 +97,15 @@ G.duel = async () => { // 방 만들기부터 끝까지, 끊김, 새로 고침, 
   const keep = e(A).keep.score.join(); w.kill(A); const A2 = await w.dev({ store: A.store, sess: A.sess }); A2.frame(2); ok(!!A2.A.box && A2.A.box.l[1].includes(keep.split(',')[0]), '방장도 돌아갈까요 ' + (A2.A.box && A2.A.box.l[1]) + keep); A2.click('byes'); H.set(A2, duelHand(A2, false, { sd: 0.05, seed: 6 })); w.run(14000, [A2, B2]); ok(A2.A.name === 'vs' && R(A2).st === 'in' && R(B2).st === 'in', '방장이 돌아옴 ' + A2.A.name + R(A2).st + R(B2).st); w.run(9000, [A2, B2], both); ok(e(A2).c.score.join() === e(B2).c.score.join() && !e(A2).bad && !e(B2).bad && e(A2).c.score[0] >= +keep.split(',')[0], '방장이 돌아온 뒤 점수 ' + e(A2).c.score);
   // 친구가 말없이 사라지고, 새 기기로 같은 번호에 들어와도 이어져요
   w.kill(B2); w.run(9000, [A2]); ok(R(A2).st === 'lost', '사라짐 알기'); const N = await w.dev(); N.click('duel'); N.click('enter'); for (const n of R(A2).code) N.click('n' + n); w.run(1500, [A2, N]); ok(N.A.name === 'vs' && A2.A.name === 'vs', '새 기기로 이어 하기 ' + N.A.name);
+};
+G.dir = async () => { // 화살표 방향: 방을 만든 아이도 들어온 아이도, 손가락도 키보드도, 누른 쪽으로 화면에서 움직여요
+  for (const touch of [true, false]) for (const speed of ['slow', 'normal', 'real']) {
+    const w = world(), [A, B] = await meet(w, { touch }, { touch }); A.click('sp_' + speed); w.run(300, [A, B]); A.click('go'); w.run(300, [A, B]); const H = new Map([[A, duelHand(A, touch, { sd: 0.05, seed: 3 })], [B, duelHand(B, touch, { sd: 0.05, seed: 4 })]]);
+    for (const T of [A, B]) { const V = T.VB.View, who = (T === A ? '방장' : '들어온 아이') + (touch ? ' 손가락 ' : ' 키보드 ') + speed, at = () => { const p = T.A.cur.d.m.mes[T.A.cur.my]; return V.X(p.x, p.z); }, sum = { left: 0, right: 0 }, n = { left: 0, right: 0 }; let g = 0;
+      while ((n.left < 6 || n.right < 6) && g++ < 4000 && T.A.name === 'vs') { const m = T.A.cur.d.m, id = n.left <= n.right ? 'left' : 'right', x = at(), p = m.mes[T.A.cur.my]; if (m.phase !== 'rally' || p.jt >= 0 || (id === 'left' ? x < 260 : x > 460)) { w.run(100, [A, B], q => H.get(q)()); continue; }
+        if (touch) T.pad(id, true, 7); else T.key(id === 'left' ? 'ArrowLeft' : 'ArrowRight'); w.run(200, [A, B], q => { if (q !== T) H.get(q)(); }); if (touch) T.ev('pointerup', 0, 0, 7); else T.key(id === 'left' ? 'ArrowLeft' : 'ArrowRight', false); if (T.A.cur.d.m.phase === 'rally') { sum[id] += at() - x; n[id]++; } }
+      ok(n.left >= 6 && n.right >= 6 && sum.left < -60 && sum.right > 60, who + ' 왼쪽 ' + sum.left.toFixed(0) + ' 오른쪽 ' + sum.right.toFixed(0)); }
+    ok(!A.A.cur.d.bad && !B.A.cur.d.bad && A.A.cur.d.c.score.join() === B.A.cur.d.c.score.join(), '점수가 같아요'); }
 };
 G.names = async () => { // 이름 적기: 한글 조합, 빈칸, 긴 이름, 그림 글자, 되돌리기, 저장
   const K = 'volleyball.save.v1', T = await sim(1280, 720), V = T.VB, D = () => V.Store.d, C = V.Names.clean; [['  콩 콩이  ', '콩 콩이'], ['', ''], ['   ', ''], ['ㅋㅋㅋ', 'ㅋㅋㅋ'], ['가나다라마바사아자차', '가나다라마바사아'], ['Mia-2', 'Mia-2'], ['🏐나🏐', '나'], ['\u3164\u3164', ''], ['\u1100\u1161\u11A8', '각'], ['a\u0301\u0302\u0303b', 'áb'], [null, ''], ['A\nB', 'A B']].forEach(a => ok(C(a[0]) === a[1], '이름 다듬기 ' + JSON.stringify(a) + ' → ' + JSON.stringify(C(a[0]))));
