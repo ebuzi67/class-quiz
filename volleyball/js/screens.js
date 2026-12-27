@@ -108,6 +108,7 @@
         H.controls(g, m, { move: true, jump: sk.atk || sk.block, ball: Object.keys(sk).length > (sk.block ? 1 : 0), aim: sk.atk, ballText: m.phase === 'serve' && m.mine(m.sv.team, 'serve') ? '서브' : mine ? { rec: '받기', dig: '받기', set: '올리기', atk: '때리기', over: '넘기기' }[n.skill] : '공', jumpOff: m.last && m.last.skill === 'serve' && m.last.team === 1 && m.phase === 'rally' });
         if (m.phase === 'serve' && m.mine(m.sv.team, 'serve') && m.power < 0) U.note(g, 640, 590, [W.keys.serve[I.touch ? 1 : 0]], 26); 
         else if (!I.touch && d.played < 1 && m.phase !== 'point') H.keysFor(g, sk, by - 48);
+        VB.Show.hint(g, m, by, m.phase === 'serve' && m.mine(m.sv.team, 'serve') && m.power < 0);
         if (m.phase === 'point' && G.say) { this.say(g, G.say, 640, by - 96, 560); if (VB.Show.ask(g, m, by)) I.call(); }
       } else {
         if (U.button(g, 'fast', R() - 206, T() + 22, 108, 56, G.fast ? '2배속' : '1배속', G.fast ? 'blue' : 'white', { size: 24 })) { G.fast = !G.fast; S.play('click'); }

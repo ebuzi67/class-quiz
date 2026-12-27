@@ -95,6 +95,7 @@
       if (G.busy()) { I.pads = []; if (go) { S.play('click'); I.call(); } this.walls(g, d); return; }
       H.steps(g, m); H.controls(g, m, { move: true, jump: sk.atk || sk.block, ball: Object.keys(sk).length > (sk.block ? 1 : 0), aim: sk.atk, ballText: sv ? '서브' : mine ? { rec: '받기', dig: '받기', set: '올리기', atk: '때리기', over: '넘기기' }[n.skill] : '공', jumpOff: m.last && m.last.skill === 'serve' && m.last.team !== m.my && m.phase === 'rally' });
       if (sv && m.power < 0) U.note(g, 640, 590, [W.keys.serve[I.touch ? 1 : 0]], 26); else if (!I.touch && m.score[0] + m.score[1] < 1 && m.phase !== 'point') H.keysFor(g, sk, by - 48);
+      VB.Show.hint(g, m, by, sv && m.power < 0);
       if (m.phase === 'point' && G.say) { Sc.play.say(g, G.say, 640, by - 96, 560); if (VB.Show.ask(g, m, by)) I.call(); }
       this.walls(g, d);
     },

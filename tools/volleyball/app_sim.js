@@ -2,7 +2,7 @@
    CANVAS=<@napi-rs/canvas 폴더> 를 주면 그림까지 진짜로 그려서 shot()으로 저장할 수 있어요. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), APP = path.join(__dirname, '../../volleyball/');
 const FILES = [...fs.readFileSync(APP + 'index.html', 'utf8').matchAll(/src="js\/(\w+)\.js"/g)].map(m => m[1]);
-const lib = process.env.CANVAS ? require(process.env.CANVAS) : null; if (lib) for (const [n, k] of [['title', 'VBTitle'], ['text', 'VBText']]) if (process.env['FONT_' + n]) lib.GlobalFonts.registerFromPath(process.env['FONT_' + n], k); else lib.GlobalFonts.registerFromPath(APP + 'fonts/' + n + '.woff2', k);
+const lib = process.env.CANVAS ? require(process.env.CANVAS) : null; if (lib) for (const [n, k] of [['title', 'VBTitle'], ['text', 'VBText']]) if (process.env['FONT_' + n]) lib.GlobalFonts.registerFromPath(process.env['FONT_' + n], k); else lib.GlobalFonts.registerFromPath(APP + 'fonts/' + require('fs').readdirSync(APP + 'fonts').find(f => f.startsWith(n + '-') && f.endsWith('.woff2')), k);
 let texts = null; // 화면에 쓴 글을 모아요
 let clear = () => false; // 고른 이미지의 투명한 점 흉내: (x, y, 너비, 높이)가 투명하면 true
 function fakeCtx() { const o = { font: '20px x', measureText: s => ({ width: [...String(s)].reduce((a, c) => a + (/[가-힣]/.test(c) ? 0.92 : 0.5), 0) * parseFloat(o.font) }) }; return new Proxy(o, { get: (t, k) => k in t ? t[k] : k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern' ? () => ({ addColorStop() { } }) : k === 'getImageData' ? (x, y, w, h) => { const data = new Uint8ClampedArray(w * h * 4); for (let i = 3, q = 0; i < data.length; i += 4, q++) data[i] = clear(q % w, Math.floor(q / w), w, h) ? 0 : 255; return { data }; } : () => { }, set: (t, k, v) => { t[k] = v; return true; } }); }

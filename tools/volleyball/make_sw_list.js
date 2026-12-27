@@ -5,3 +5,7 @@ const files = ["./"].concat(out.filter((f) => !/^(sw\.js|README\.md)$|\.txt$|LIC
 const sw = path.join(app, "sw.js"), s = fs.readFileSync(sw, "utf8");
 fs.writeFileSync(sw, s.replace(/\/\/ \[목록 시작\][\s\S]*?\/\/ \[목록 끝\]/, `// [목록 시작]\nconst FILES = [\n${files.map((f) => "  " + JSON.stringify(f)).join(",\n")}\n];\n// [목록 끝]`));
 console.log(`파일 ${files.length}개, ${(files.slice(1).reduce((a, f) => a + fs.statSync(path.join(app, f)).size, 0) / 1048576).toFixed(1)}MB`);
+// 그림과 글꼴은 기기에 저장해 둔 것을 먼저 써요. 한 번 내보낸 이름은 내용을 바꾸면 안 되니, 이름마다 내용 표시를 적어 두고 files_test.js가 견줘요
+const memo = path.join(__dirname, "stills.json"), old = fs.existsSync(memo) ? JSON.parse(fs.readFileSync(memo, "utf8")) : {}, hash = (f) => require("crypto").createHash("sha256").update(fs.readFileSync(path.join(app, f))).digest("hex").slice(0, 12);
+files.filter((f) => /\.(webp|png|woff2)$/.test(f)).forEach((f) => { const k = f.slice(2), h = hash(k); if (!old[k]) old[k] = h; else if (old[k] !== h) console.log("내용이 바뀐 그림이에요. 새 이름을 붙여 주세요: " + k); });
+fs.writeFileSync(memo, JSON.stringify(old, Object.keys(old).sort(), 0).replace(/,/g, ",\n") + "\n");

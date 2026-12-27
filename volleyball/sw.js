@@ -1,13 +1,14 @@
 // 팡팡 배구단 오프라인 지원
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
+// 그림·글꼴의 내용을 바꾸면 꼭 새 이름을 붙여요. 옛 버전을 쓰던 기기는 처음 열 때 저장해 둔 옛것을 쓰기 때문이에요(tools/volleyball/update_test.js).
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/volleyball/make_sw_list.js 를 돌려요.
-const CACHE = "volleyball-v7";
+const CACHE = "volleyball-v8";
 // [목록 시작]
 const FILES = [
   "./",
   "./css/app.css",
-  "./fonts/text.woff2",
-  "./fonts/title.woff2",
+  "./fonts/text-3b475631.woff2",
+  "./fonts/title-3f4a56dc.woff2",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

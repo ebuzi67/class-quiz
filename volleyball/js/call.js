@@ -46,7 +46,7 @@
     if (this.canCall(o.team) && (this.hu[o.team] ? inp[o.team].call && this.pt > 0.15 : o.ask && this.pt > o.ask)) { o.done = true; this.phase = 'review'; this.rf = 0; for (var i = 0; i < 8; i++) this.all[i].mood = 0; this.emit('review', { team: o.team, kind: o.type }); return true; }
     return false;
   };
-  P.pointTime = function () { var o = this.point && this.point.review; return C.POINT_TIME + (o && !o.done && o.near && this.hu[o.team] && this.left[o.team] > 0 ? K.MORE : 0); };
+  P.pointTime = function () { var o = this.point && this.point.review; return o && !o.done && this.hu[o.team] && this.left[o.team] > 0 ? Math.max(C.POINT_TIME + (o.near ? K.MORE : 0), K.READ * this.sp.time) : C.POINT_TIME; };
   P.stepReview = function () {
     var o = this.point.review; this.rf++;
     if (this.rf === K.SHOW) this.verdict(o);
