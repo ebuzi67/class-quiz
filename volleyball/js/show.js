@@ -102,7 +102,7 @@
   X.worked = function (m, e, side) { if (e.team !== side) return; VB.Hud.pop('작전 성공!', V.X(m.ball.x, m.ball.z), V.Y(m.ball.z, Math.max(m.ball.h, 2.3)) - 84, K.blue, 38, 1.2); };
   // t: 보여 줄 팀. 돌려주는 값이 true면 '다 쉬었어요'를 눌렀어요
   X.rest = function (g, m, t, o) {
-    var f = m.rf, bye = f >= T.TIME - T.BYE, tips = o.tips, sec = Math.max(0, Math.ceil((T.TIME - f) / 60)), n = Math.min(2, Math.floor(f / ((T.TIME - T.BYE) / 3))), pk = m.picked[t] ? m.tac[t] : 0, tip = pk ? ['좋아요! ' + W.j(W.plan[pk].n, '으로', '로') + ' 가요.', W.plan[pk].c] : tips[n], pr = false, y0 = Math.max(Tp(), -30), tm = [m.teams[t].color], i, lead = m.score[0] > m.score[1] ? 0 : 1, by = Math.min(Bt() - 10, 740), fl = 604; if (m.rf < 3) X.pk = 0; if (X.pk !== pk) { X.pk = pk; X.at = f; }
+    var f = m.rf, bye = f >= T.TIME - T.BYE, tips = o.tips, sec = Math.max(0, Math.ceil((T.TIME - f) / 60)), n = Math.min(2, Math.floor(f / ((T.TIME - T.BYE) / 3))), pk = m.picked[t] ? m.tac[t] : 0, tip = pk ? ['좋아요! ' + W.j(W.plan[pk].n, '으로', '로') + ' 가요.', W.plan[pk].c] : tips[n], pr = false, y0 = Math.max(Tp(), -30), tm = [m.teams[t].color], i, lead = m.score[0] > m.score[1] ? 0 : 1, by = Math.min(Bt() - 10, 740), fl = 604; if (m.rf < 3) { X.pk = 0; X.at = 0; } if (X.pk !== pk) { X.pk = pk; X.at = f; }
     g.drawImage(VB.Img.bench, -240, -82); im(g, 'ui/cooler', 1190, 530, 92);
     if (!bye) {
       mate(g, m, t, 3, 1092, 526, 1.78, f); im(g, 'ui/tactic', 446, fl - 8, 340); plan(g, tip, 327, 270, 238, 132, tm, f, pk, soft((f - X.at) / 40)); U.text(g, pk ? W.plan[pk].n : '작전을 골라요!', 446, 428, 25, pk ? tm[0] : K.coral, { font: 'title', max: 230 }); im(g, f % 700 < 560 ? 'coach/talk' : 'coach/clap', 206, fl + 6, 400);
