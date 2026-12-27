@@ -17,7 +17,7 @@
     var nsk = this.human ? VB.SKILLS.filter(function (k) { return opt.human.skills[k]; }).length : 1; this.ease = this.human && !this.duel ? this.sp.ease[0] + (this.sp.ease[1] - this.sp.ease[0]) * Math.max(0, nsk - 1) / 5 : 0;
     this.score = opt.score ? opt.score.slice() : [0, 0];
     this.sv = opt.sv ? { team: opt.sv.team, idx: opt.sv.idx.slice() } : { team: opt.serve || 0, idx: [0, 0] };
-    this.left = opt.left ? opt.left.slice() : [C.CALL.LEFT, C.CALL.LEFT]; this.spots = [[], []]; this.rf = 0; this.rdy = [false, false]; // left: 남은 비디오 판독, spots: 그 팀이 공을 놓친 자리
+    this.left = opt.left ? opt.left.slice() : [C.CALL.LEFT, C.CALL.LEFT]; this.tac = opt.tac ? opt.tac.slice() : [0, 0]; this.tacN = [0, 0]; this.picked = [false, false]; this.spots = [[], []]; this.rf = 0; this.rdy = [false, false]; // left: 남은 비디오 판독, tac: 고른 작전(C.TAC의 차례), tacN: 작전이 통한 횟수, spots: 그 팀이 공을 놓친 자리
     this.headless = !!opt.headless; this.drill = opt.drill || null;
     this.events = []; this.log = []; this.time = 0; this.real = 0; this.freeze = 0;
     this.f = null; this.bt = 0; this.ball = { x: 0, z: 3, h: 1, held: null };
@@ -79,6 +79,7 @@
       else if (p.i === 0) { p.tx = s * 3.9; p.tz = clamp(a.z + 1.1, 3.2, 5.4); }
       else if (p.i === 3) { p.tx = s * 5.1; p.tz = clamp(a.z - 0.9, 1.4, 4); }
       if (a.cover === p) { p.tx = s * a.cx; }
+      this.spread(p, s, a);
     }
   };
 
@@ -132,7 +133,7 @@
       var o = this.p[1 - team], a = o[2], b = o[0];
       this.blocker = a.off ? b : b.off ? a : Math.abs(a.z - c.z) + Math.abs(a.x) * 0.5 < Math.abs(b.z - c.z) + Math.abs(b.x) * 0.5 + 0.9 ? a : b;
       if (this.mine(1 - team, 'block')) { this.mes[1 - team] = this.blocker; this.emit('cue', { skill: 'block', team: 1 - team }); }
-      VB.Brain.defend(this, 1 - team);
+      this.pair = this.pairOf(1 - team); VB.Brain.defend(this, 1 - team);
     } else if (skill !== 'over') this.atkInfo = null;
     if (human) this.emit('cue', { skill: skill, team: team });
   };
@@ -258,6 +259,7 @@
 
     if (sk === 'rec' || sk === 'dig') {
       var hard = prev.kind === 'hard' ? C.FLOW.hard + C.STAT.pow * (prev.p.info.힘 - 3) : prev.kind === 'deep' ? C.FLOW.deep : prev.kind === 'tip' ? C.FLOW.tip : prev.kind === 'serve' ? 0.13 + 0.02 * prev.p.info.힘 : prev.stuff ? 0.3 : 0.08;
+      var tc = C.TAC[this.tac[nx.team]]; if (tc && tc.grip && tc.grip[prev.kind]) hard = Math.max(0.1, hard + tc.grip[prev.kind]); // 작전대로 기다린 공은 받기 쉽고, 비워 둔 쪽은 어려워요
       if (human) hard *= 0.55;
       if (this.duel && this.rally > 12) hard += (this.rally - 12) * 0.06; // 맞대결에서 둘 다 잘해 공이 오래 오가면 받기가 조금씩 어려워져요
       var e = q - hard * (prev.q || 0.7) + (human ? 0.05 : 0); o.eff = e;
@@ -268,6 +270,7 @@
       } else {
         var sc = Math.max(0, 0.9 - e) * 1.55;
         f = B.lob(from, { x: s * clamp(1.15 + Math.abs(g(r)) * sc * 0.8, 0.5, 4.6), z: clamp(3.1 + g(r) * sc, 0.5, 6), h: C.TOUCH.set }, 1.08 + 0.16 * e); good = e > 0.36;
+        if (prev.kind === 'deep') this.worked(nx.team, 1); else if (prev.kind === 'tip') this.worked(nx.team, 2);
       }
     } else if (sk === 'set') {
       var es = clamp(q + C.STAT.set * (human ? 0 : 0), 0, 1); o.eff = es;
@@ -323,9 +326,9 @@
     if (!R.canBlock(L.skill) || L.skill !== 'atk' || L.kind === 'free') return false;
     var fact = { late: null, by: this.blocker };
     this.p[team].forEach(function (p) {
-      if (p.off || p.jt < 0) return; var hu = m.mine(team, 'block') && p === m.blocker, reach = 2.02 + m.lift(p) + 0.05 * (p.info.높이 - 3) + (hu ? 0.12 : 0);
-      var wz = hu ? 0.75 : 0.5 + 0.04 * (p.info.눈치 - 3);
-      if (Math.abs(p.x) < (hu ? 1.35 : 1.1) && Math.abs(p.z - b.z) < wz && b.h < reach && b.h > C.NET) bl = { p: p, hu: hu, room: reach - b.h, dz: Math.abs(p.z - b.z) / wz };
+      if (p.off || p.jt < 0) return; var hu = m.mine(team, 'block') && p === m.blocker, two = p === m.pair, reach = 2.02 + m.lift(p) + 0.05 * (p.info.높이 - 3) + (hu ? 0.12 : two ? C.TAC[3].low : 0);
+      var wz = hu ? 0.75 : (0.5 + 0.04 * (p.info.눈치 - 3)) * (two ? C.TAC[3].arm : 1);
+      if (Math.abs(p.x) < (hu ? 1.35 : 1.1) && Math.abs(p.z - b.z) < wz && b.h < reach && b.h > C.NET && (!bl || !bl.hu && (hu || Math.abs(p.z - b.z) / wz < bl.dz))) bl = { p: p, hu: hu, room: reach - b.h, dz: Math.abs(p.z - b.z) / wz };
     });
     var me = this.mine(team, 'block') ? this.blocker : null;
     if (me) { var je = me.jt < 0 ? null : me.jt - J.rise; this.errs[team] = { skill: 'block', err: je === null ? null : -je, hit: !!bl, w: { perfect: 0.1, ok: 0.3 } }; }
@@ -341,6 +344,7 @@
     if (stuff) f = B.lob(from, { x: -s * (0.9 + r() * 2.2), z: clamp(b.z + g(r) * 0.8, 0.3, 6.2), h: C.BALL }, 0.5 + r() * 0.12);
     else f = B.lob(from, { x: s * (2 + r() * 2.8), z: clamp(b.z + g(r) * 1.2, 0.4, 6.1), h: C.BALL }, 1.05 + r() * 0.25);
     p.act = 'block'; p.actT = 0.3;
+    if (this.pair && this.pair.t === team && this.pair.jt >= 0) this.worked(team, 3);
     this.emit('block', { p: p, stuff: stuff, human: bl.hu, x: from.x, z: from.z, h: from.h, perfect: o.perfect });
     if (bl.hu) this.freeze = 0.08;
     this.atkInfo = null; this.launch(f, {});
@@ -450,6 +454,6 @@
     var m = Object.create(P), k; seen.set(this, m); for (k in this) if (Object.prototype.hasOwnProperty.call(this, k)) m[k] = k === 'r' || k === 'rr' ? this[k].copy() : k === 'events' || k === 'log' ? [] : SAME[k] ? this[k] : cp(this[k]); return m;
   };
 
-  VB.NOINPUT = { left: false, right: false, jump: false, ballPress: false, ballHeld: false, call: false, aim: 'hard' };
+  VB.NOINPUT = { left: false, right: false, jump: false, ballPress: false, ballHeld: false, call: false, pick: 0, aim: 'hard' };
   VB.Match = Match; Match.side = side; VB.clamp = clamp;
 })(this.VB = this.VB || {});

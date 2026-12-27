@@ -4,13 +4,14 @@
 (function (VB) {
   'use strict';
   var AIM = ['hard', 'deep', 'tip'], AHEAD = 30, KEEP = 0.8, DEC = [];
-  function pack(i) { return (i.left ? 1 : 0) | (i.right ? 2 : 0) | (i.jump ? 4 : 0) | (i.ballPress ? 8 : 0) | (i.ballHeld ? 16 : 0) | (Math.max(0, AIM.indexOf(i.aim)) << 5) | (i.call ? 128 : 0); }
-  for (var b = 0; b < 256; b++) DEC.push({ left: !!(b & 1), right: !!(b & 2), jump: !!(b & 4), ballPress: !!(b & 8), ballHeld: !!(b & 16), call: !!(b & 128), aim: AIM[b >> 5 & 3] || 'hard' });
-  function held(v) { return v & ~140; }                     // 아직 모르는 동안에는 누르고 있던 것만 이어진다고 봐요
+  function pack(i) { return i.pick ? 96 | i.pick : (i.left ? 1 : 0) | (i.right ? 2 : 0) | (i.jump ? 4 : 0) | (i.ballPress ? 8 : 0) | (i.ballHeld ? 16 : 0) | (Math.max(0, AIM.indexOf(i.aim)) << 5) | (i.call ? 128 : 0); }
+  // 97~99는 작전 1~3번을 골랐다는 뜻이에요
+  for (var b = 0; b < 256; b++) DEC.push((b & 96) === 96 ? Object.assign({}, VB.NOINPUT || { aim: 'hard' }, { call: !!(b & 128), pick: b & 3 }) : { pick: 0, left: !!(b & 1), right: !!(b & 2), jump: !!(b & 4), ballPress: !!(b & 8), ballHeld: !!(b & 16), call: !!(b & 128), aim: AIM[b >> 5 & 3] || 'hard' });
+  function held(v) { return (v & 96) === 96 ? 0 : v & ~140; }                     // 아직 모르는 동안에는 누르고 있던 것만 이어진다고 봐요
   // 확정된 경기의 모습을 숫자 하나로: 두 기기가 정말 같은지 견줘요
   var F64 = new Float64Array(30), U32 = new Uint32Array(F64.buffer);
   function mark(m) {
-    var n = 0, i, h = 2166136261; F64[n++] = m.ball.x; F64[n++] = m.ball.h; F64[n++] = m.score[0] * 1000 + m.score[1]; F64[n++] = m.r.now(); F64[n++] = m.rr.now(); F64[n++] = m.left[0] * 10 + m.left[1] + m.rf * 100;
+    var n = 0, i, h = 2166136261; F64[n++] = m.ball.x; F64[n++] = m.ball.h; F64[n++] = m.score[0] * 1000 + m.score[1]; F64[n++] = m.r.now(); F64[n++] = m.rr.now(); F64[n++] = m.left[0] * 10 + m.left[1] + m.rf * 100 + m.tac[0] * 1e6 + m.tac[1] * 1e7;
     for (i = 0; i < 8; i++) { F64[n++] = m.all[i].x; F64[n++] = m.all[i].z; F64[n++] = m.all[i].jt; }
     for (i = 0; i < 60; i++) h = Math.imul(h ^ U32[i], 16777619); return h >>> 0;
   }
@@ -18,7 +19,7 @@
   /* o: teams[왼쪽=방을 만든 아이, 오른쪽], hu[{skills}, {skills}], my, seed, serve, speed, goal, keep(이어 할 때), gen, send(o), now() */
   function Duel(o) {
     this.o = o; this.my = o.my; this.gen = o.gen || 0; this.now = o.now || function () { return Date.now(); };
-    var k = o.keep, m = this.c = new VB.Match({ teams: o.teams, human: { skills: o.hu[0], speed: o.speed }, human2: { skills: o.hu[1], speed: o.speed }, my: o.my, goal: o.goal, seed: o.seed, serve: o.serve, score: k && k.score, sv: k && k.sv, left: k && k.left });
+    var k = o.keep, m = this.c = new VB.Match({ teams: o.teams, human: { skills: o.hu[0], speed: o.speed }, human2: { skills: o.hu[1], speed: o.speed }, my: o.my, goal: o.goal, seed: o.seed, serve: o.serve, score: k && k.score, sv: k && k.sv, left: k && k.left, tac: k && k.tac });
     if (k && k.stats) m.stats = JSON.parse(JSON.stringify(k.stats)); if (k && k.bests) m.bests = JSON.parse(JSON.stringify(k.bests));
     this.dt = m.sp.time / 60; this.keep = null; this.save();
     this.f = 0;                       // 내 화면이 그린 장면 수
@@ -31,7 +32,7 @@
     this.out0(m, true); this.m = m.copy();
   }
   var P = Duel.prototype;
-  P.save = function () { var m = this.c; this.keep = { score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, stats: JSON.parse(JSON.stringify(m.stats)), bests: JSON.parse(JSON.stringify(m.bests)), left: m.left.slice() }; };
+  P.save = function () { var m = this.c; this.keep = { score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, stats: JSON.parse(JSON.stringify(m.stats)), bests: JSON.parse(JSON.stringify(m.bests)), left: m.left.slice(), tac: m.tac.slice() }; };
 
   // 소리와 글: 내가 한 일은 바로, 친구가 한 일과 점수는 확정된 다음에 나와요
   var MINE = { touch: 1, jump: 1, foot: 1, early: 1, miss: 1, far: 1, late: 1, save: 1, block: 1, blockmiss: 1, serve: 1, charge: 1 };

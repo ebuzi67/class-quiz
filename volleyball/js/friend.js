@@ -58,7 +58,7 @@
   }
   function go2() { if (again.me && again.you && R.role === 'host' && R.st === 'in') start(null); }
   function plain(n, max) { return n >= 0 && n <= max && n === Math.floor(n); }
-  function keepOk(k, goal) { return k && Array.isArray(k.score) && k.score.length === 2 && plain(k.score[0], 199) && plain(k.score[1], 199) && VB.Rules.winner(k.score, goal) < 0 && k.sv && plain(k.sv.team, 1) && Array.isArray(k.sv.idx) && plain(k.sv.idx[0], 3) && plain(k.sv.idx[1], 3) ? Object.assign({}, k, { left: Array.isArray(k.left) && k.left.length === 2 && k.left.every(function (n) { return plain(n, 2); }) ? k.left : null }) : null; }
+  function keepOk(k, goal) { return k && Array.isArray(k.score) && k.score.length === 2 && plain(k.score[0], 199) && plain(k.score[1], 199) && VB.Rules.winner(k.score, goal) < 0 && k.sv && plain(k.sv.team, 1) && Array.isArray(k.sv.idx) && plain(k.sv.idx[0], 3) && plain(k.sv.idx[1], 3) ? Object.assign({}, k, { left: Array.isArray(k.left) && k.left.length === 2 && k.left.every(function (n) { return plain(n, 2); }) ? k.left : null, tac: Array.isArray(k.tac) && k.tac.length === 2 && k.tac.every(function (n) { return plain(n, 3); }) ? k.tac : null }) : null; }
 
   // 들어온 아이의 화면은 거울처럼 뒤집혀 있어서, 왼쪽과 오른쪽 단추도 함께 뒤집어야 보이는 쪽으로 움직여요
   function turned() { var i = I.read(), l = i.left; i.left = i.right; i.right = l; return i; }
@@ -83,7 +83,7 @@
       if (d.over) this.done();
     },
     event: function (e, m) {
-      var G = this.g; H.event(m, e, { drill: false }); if (e.type === 'serve') G.say = null; if (e.type === 'point') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'verdict') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'rest') G.tips = W.coachTips(m, this.my); if (e.type === 'ready') { G.say = null; G.mp = [0, 1].filter(function (t) { return VB.Rules.matchPoint(m.score, t, m.goal); })[0]; if (G.mp === undefined) G.mp = -1; }
+      var G = this.g; H.event(m, e, { drill: false }); if (e.type === 'serve') G.say = null; if (e.type === 'point') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'verdict') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'rest') G.tips = W.coachTips(m, this.my); if (e.type === 'plan') VB.Show.worked(m, e, this.my); if (e.type === 'ready') { G.say = null; G.mp = [0, 1].filter(function (t) { return VB.Rules.matchPoint(m.score, t, m.goal); })[0]; if (G.mp === undefined) G.mp = -1; }
     },
     done: function () { // 끝 화면은 내 팀이 왼쪽인 것처럼 바꿔서 보여요
       var c = this.d.c, my = this.my, b = c.bests[my], w = c.winner === my ? 0 : 1, T = c.teams, one = function (a) { return [a[my], a[1 - my]]; }; R.playing = false; R.keep = null; R.note(); S.play(w ? 'cheer' : 'win'); if (!w) { D().wins++; VB.Store.save(); } this.d = null;

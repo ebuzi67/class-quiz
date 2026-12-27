@@ -70,15 +70,32 @@
     var a = this.point && this.point.at, n;
     if (a && a.inn && !this.drill) this.spots[1 - this.point.win].push(this.point.hole.where);
     if (this.winner >= 0) { this.phase = 'end'; this.emit('end', { win: this.winner }); return; }
-    n = this.rested(); if (n > this.rests && !this.drill) { this.rests = n; if (!this.headless) { this.phase = 'rest'; this.rf = 0; this.rdy = [false, false]; for (var i = 0; i < 8; i++) this.all[i].mood = 0; this.emit('rest', { n: n }); return; } }
+    n = this.rested(); if (n > this.rests && !this.drill) { this.rests = n; this.picked = [false, false]; if (this.headless) this.plans(); else { this.phase = 'rest'; this.rf = 0; this.rdy = [false, false]; for (var i = 0; i < 8; i++) this.all[i].mood = 0; this.emit('rest', { n: n }); return; } }
     this.toServe(false);
   };
+  // ---------- 작전 고르기 ----------
+  // 감독님의 생각: 우리가 공을 놓친 자리와 상대가 때린 버릇으로 정해요. 아이가 고르지 않으면 이 작전으로 해요
+  P.coach = function (t) {
+    var c = { back: 0, front: 0, mid: 0 }, a = this.aim[1 - t]; this.spots[t].forEach(function (w) { c[w]++; });
+    var b = c.back + a.deep * 0.5, f = c.front + a.tip * 0.5, w = c.mid + a.hard * 0.5; return b > w && b >= f ? 1 : f > w ? 2 : 3;
+  };
+  P.pick = function (t, n) { if (!(n >= 1 && n <= 3)) return; if (this.tac[t] !== n || !this.picked[t]) { this.tac[t] = n; this.picked[t] = true; this.emit('pick', { team: t, n: n }); } };
+  P.plans = function () { for (var t = 0; t < 2; t++) if (!this.picked[t]) this.tac[t] = this.coach(t); this.tacN = this.headless ? this.tacN : [0, 0]; };
+  P.pairOf = function (t) { var c = C.TAC[this.tac[t]], p = this.p[t][1]; return c && c.pair && !this.drill && p !== this.blocker && !p.off ? p : null; };
+  // 상대가 때리러 올 때 작전대로 서요
+  P.spread = function (p, s, a) {
+    var c = C.TAC[this.tac[p.t]]; if (!c || p === this.blocker) return;
+    if (p !== this.pair) p.tx = s * c.x[p.i]; else { p.tx = s * 0.6; p.tz = a.z + (a.z > 3.25 ? -c.pair : c.pair); }
+  };
+  P.worked = function (t, n) { if (this.tac[t] === n) { this.tacN[t]++; this.emit('plan', { team: t, n: n }); } };
+
   P.stepRest = function (inp) {
     var t, h = 0, y = 0; this.rf++;
     if (this.rf > 40) for (t = 0; t < 2; t++) if (inp[t].call) { if (this.hu[0] || this.hu[1]) this.rdy[t] = true; else this.rdy = [true, true]; }
+    if (this.rf < T.TIME - T.BYE) for (t = 0; t < 2; t++) if (inp[t].pick) this.pick(t, inp[t].pick);
     for (t = 0; t < 2; t++) if (this.hu[t]) { h++; if (this.rdy[t]) y++; }
     if (this.rf < T.TIME - T.BYE && (h ? y === h : this.rdy[0])) this.rf = T.TIME - T.BYE; // 모두 준비되면 '파이팅!'을 외치고 나가요
-    if (this.rf === T.TIME - T.BYE) this.emit('bye', {});
+    if (this.rf === T.TIME - T.BYE) { this.plans(); this.emit('bye', {}); }
     if (this.rf >= T.TIME) this.toServe(false);
   };
 })(this.VB = this.VB || {});

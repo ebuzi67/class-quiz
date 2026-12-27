@@ -91,11 +91,11 @@
       var d = D(), lg = league(), me = this, hum = !p.watch, a, b, o = { goal: this.goal = VB.Rules.goal(p.goal || (p.tour && d.tour ? d.tour.goal : d.goal)), onEnd: function (G, w) { me.done(G, w); } }; this.p = p; this.wait = 0; this.pause = false; d.seen.keys = d.seen.keys || 0;
       if (hum) { a = p.mine != null ? p.mine : d.team; b = p.opp; o.teams = [withMe(raw()[a]), raw()[b]]; o.human = { skills: p.skills || Object.assign({}, d.skills), speed: p.speed || d.speed }; o.book = d.book; }
       else { a = p.a; b = p.b; o.teams = [lg[a], lg[b]]; o.cheer = p.cheer || 0; o.onLearn = function (t) { me.note(t, null); }; }
-      this.a = a; this.b = b; o.score = p.score; o.sv = p.sv; o.left = p.left; o.seed = Math.floor(Math.random() * 1e9); o.serve = Math.random() < 0.5 ? 0 : 1;
+      this.a = a; this.b = b; o.score = p.score; o.sv = p.sv; o.left = p.left; o.tac = p.tac; o.seed = Math.floor(Math.random() * 1e9); o.serve = Math.random() < 0.5 ? 0 : 1;
       o.onServe = function (G) { if (!G) return; me.keep(G); }; if (!hum) o.onPoint = function (G, e) { if (e.point.hit && e.point.hit.skill === 'atk') me.note(G.m.teams[e.point.hit.team], e.point.hit.p.i); };
       this.g = new VB.Game(o); I.clear();
     },
-    keep: function (G) { var m = G.m; D().cur = { l: D().league, a: this.a, b: this.b, watch: !!this.p.watch, goal: m.goal, score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, left: m.left.slice(), skills: m.human ? m.human.skills : null, speed: m.human ? m.human.speed : null, tour: this.p.tour, cheer: G.cheer }; VB.Store.save(); },
+    keep: function (G) { var m = G.m; D().cur = { l: D().league, a: this.a, b: this.b, watch: !!this.p.watch, goal: m.goal, score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, left: m.left.slice(), tac: m.tac.slice(), skills: m.human ? m.human.skills : null, speed: m.human ? m.human.speed : null, tour: this.p.tour, cheer: G.cheer }; VB.Store.save(); },
     // 구경한 선수의 버릇을 수첩에 적어요
     note: function (t, i) { var bk = D().book, b = bk[t.seed] || (bk[t.seed] = { n: t.name, l: D().league, k: league().indexOf(t), p: {} }); if (i == null) return; if (!b.p[i]) { b.p[i] = 1; var ks = Object.keys(bk); if (ks.length > 24) delete bk[ks[0]]; VB.Store.save(); } },
     tick: function () { I.enabled = !this.pause && !!this.g.m.human && !this.g.rep; if (!this.pause) this.g.tick(); },
@@ -116,14 +116,14 @@
         var hit = G.sayPt && G.sayPt.hit ? G.sayPt.hit.skill : 'atk', ps = { serve: 'serve', atk: 'atk', block: 'block', rec: 'rec', dig: 'dig', set: 'set', over: 'set' }[hit] || 'atk';
         if (G.say && (m.phase === 'point' || G.rep)) this.say(g, G.say, 640, by - 100, 640);
         else if (G.tac && G.t - G.tac.t < 190) { var c = m.teams[G.tac.team].color, w = U.width(g, G.tac.s, 25) + 92; U.paper(g, 640 - w / 2, by - 66, w, 56); VB.Mascot.draw(g, m.teams[G.tac.team], 640 - w / 2 + 14, by - 62, 46); U.text(g, G.tac.s, 640 + 24, by - 38, 25, V.mix(c, NAVY, 0.45)); }
-        if (U.button(g, 'todrill', L() + 20, by - 92, 206, 84, W.skill[ps], 'white', { sub: '연습하러 가기', size: 26, subSize: 20 })) { A.go('drill', { skill: ps, back: { a: this.a, b: this.b, watch: true, goal: m.goal, cheer: G.cheer, score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, left: m.left.slice(), tour: this.p.tour } }); return; }
+        if (U.button(g, 'todrill', L() + 20, by - 92, 206, 84, W.skill[ps], 'white', { sub: '연습하러 가기', size: 26, subSize: 20 })) { A.go('drill', { skill: ps, back: { a: this.a, b: this.b, watch: true, goal: m.goal, cheer: G.cheer, score: m.score.slice(), sv: { team: m.sv.team, idx: m.sv.idx.slice() }, left: m.left.slice(), tac: m.tac.slice(), tour: this.p.tour } }); return; }
         if (m.winner < 0 && U.button(g, 'jumpin', R() - 226, by - 92, 206, 84, '여기서부터', 'yellow', { sub: '내가 뛰기', size: 26, subSize: 24 })) { this.join(); return; }
       }
       if (this.pause) this.menu(g);
     },
     say: function (g, s, x, y, w) { U.paper(g, x - w / 2, y, w, 92); U.text(g, s[0], x, y + (s[1] ? 33 : 47), 31, NAVY, { font: 'title', max: w - 50 }); if (s[1]) U.text(g, s[1], x, y + 66, 23, SOFT, { max: w - 50 }); },
     // 구경하던 경기에 그대로 들어가요. 오른쪽 팀이면 자리를 바꿔 왼쪽에서 뛰어요
-    join: function () { var G = this.g, m = G.m, c = G.cheer, sw = c === 1, sc = m.score, sv = m.sv; A.go('play', { mine: c ? this.b : this.a, opp: c ? this.a : this.b, goal: m.goal, score: sw ? [sc[1], sc[0]] : sc.slice(), left: sw ? [m.left[1], m.left[0]] : m.left.slice(), sv: sw ? { team: 1 - sv.team, idx: [sv.idx[1], sv.idx[0]] } : { team: sv.team, idx: sv.idx.slice() }, tour: this.p.tour, joined: true }); A.toast(sw ? '자리를 바꿔 왼쪽에서 뛰어요!' : '이제 내가 뛰어요!'); },
+    join: function () { var G = this.g, m = G.m, c = G.cheer, sw = c === 1, sc = m.score, sv = m.sv; A.go('play', { mine: c ? this.b : this.a, opp: c ? this.a : this.b, goal: m.goal, score: sw ? [sc[1], sc[0]] : sc.slice(), left: sw ? [m.left[1], m.left[0]] : m.left.slice(), tac: sw ? [m.tac[1], m.tac[0]] : m.tac.slice(), sv: sw ? { team: 1 - sv.team, idx: [sv.idx[1], sv.idx[0]] } : { team: sv.team, idx: sv.idx.slice() }, tour: this.p.tour, joined: true }); A.toast(sw ? '자리를 바꿔 왼쪽에서 뛰어요!' : '이제 내가 뛰어요!'); },
     menu: function (g) {
       wash(g, 0.55); U.hits.length = 0; U.paper(g, 400, 150, 480, 430); U.text(g, '잠깐 멈췄어요', 640, 200, 38, NAVY, { font: 'title' }); var me = this;
       if (U.button(g, 'resume', 450, 238, 380, 72, '계속하기', 'yellow', { size: 32 })) { this.pause = false; I.clear(); }

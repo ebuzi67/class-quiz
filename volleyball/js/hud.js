@@ -131,6 +131,9 @@
     if (o.left && m.phase !== 'end') [0, 1].forEach(function (k) { // 남은 비디오 판독
       var i = m.my ? 1 - k : k, x = k ? 798 : 482, n; if (o.mp === i) return; U.text(g, '판독', x - 14, y + 69, 15, '#C9CFDE'); for (n = 0; n < C.CALL.LEFT; n++) { g.fillStyle = n < m.left[i] ? K.yellow : 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(x + 12 + n * 13, y + 68, 4.6, 0, 6.3); g.fill(); }
     });
+    if (m.phase !== 'end' && m.phase !== 'point') [0, 1].forEach(function (k) { // 지금 두 팀의 작전
+      var i = m.my ? 1 - k : k, n = m.tac[i], cy = y + 92, s, w; if (!n || m.drill) return; s = W.plan[n].n; w = U.width(g, s, 19, 'title') + 74; var x0 = k ? 816 : 464 - w; g.save(); g.globalAlpha = 0.93; U.nine(g, VB.Img['ui/button_white'], x0, cy, w, 40, 34, 0.3); g.restore(); U.text(g, '작전', x0 + 32, cy + 19, 16, '#5C688C'); U.text(g, s, x0 + 54, cy + 19, 19, V.mix(t[i].color, K.navy, 0.3), { font: 'title', align: 'left' });
+    });
     if (o.mp >= 0) U.text(g, '한 점이면 이겨요!', o.mp !== m.my ? 798 : 482, y + 68, 17, K.yellow, { max: 150 });
   };
   // 받기, 올리기, 때리기: 세 번 안에 넘겨요

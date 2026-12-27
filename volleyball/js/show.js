@@ -59,11 +59,11 @@
   // ---------- 테크니컬 타임 ----------
   function bottle(tilt) { return function (g) { var i = VB.Img['ui/bottle'], h = 34, w = i.width * h / i.height; g.rotate(tilt); g.drawImage(i, -w * 0.42, -h * 0.62, w, h); }; }
   function towel(rub) { return function (g) { var i = VB.Img['ui/towel'], h = 46, w = i.width * h / i.height; g.rotate(rub); g.drawImage(i, -w / 2, -6, w, h); }; }
-  // 땀방울
-  function sweat(g, x, y, s, t) { for (var i = 0; i < 3; i++) { var k = (t * 0.7 + i * 0.37) % 1, px = x + [-13, 16, 4][i] * s, py = y + (k * 26 - 4) * s; g.save(); g.globalAlpha = 0.9 * (1 - k * k); g.fillStyle = '#8CCBF0'; g.strokeStyle = 'rgba(74,54,52,.55)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py - 6 * s); g.quadraticCurveTo(px + 4.4 * s, py, px, py + 2.6 * s); g.quadraticCurveTo(px - 4.4 * s, py, px, py - 6 * s); g.fill(); g.stroke(); g.restore(); } }
+  // 땀방울. 얼굴 위에 있으면 눈물처럼 보여서, 머리 뒤쪽 바깥으로만 튀어요
+  function sweat(g, x, y, s, t) { for (var i = 0; i < 3; i++) { var k = (t * 0.7 + i * 0.37) % 1, px = x + ([19, 27, 23][i] + k * 5) * s, py = y + (k * 26 - 4) * s; g.save(); g.globalAlpha = 0.9 * (1 - k * k); g.fillStyle = '#8CCBF0'; g.strokeStyle = 'rgba(74,54,52,.55)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py - 6 * s); g.quadraticCurveTo(px + 4.4 * s, py, px, py + 2.6 * s); g.quadraticCurveTo(px - 4.4 * s, py, px, py - 6 * s); g.fill(); g.stroke(); g.restore(); } }
   function mix(a, b, k) { return a.map(function (v, i) { return v + (b[i] - v) * k; }); }
-  // 선수마다 하는 일이 차례로 바뀌어요: 물 마시기, 땀 닦기, 듣기
-  var DO = [['drink', 'listen', 'wipe'], ['wipe', 'drink', 'listen'], ['listen', 'wipe', 'drink'], ['sitDrink', 'sit', 'sitDrink']], TURN = 330;
+  // 선수마다 하는 일이 차례로 바뀌어요: 물 마시기, 땀 닦기. 맨 앞이 아이의 선수예요
+  var DO = [['drink', 'wipe', 'drink'], ['wipe', 'drink', 'wipe'], ['wipe', 'wipe', 'drink'], ['sitDrink', 'sit', 'sitDrink']], TURN = 330;
   function mate(g, m, t, i, x, y, s, f) {
     var p = m.teams[t].players[i], n = Math.floor((f + i * 60) / TURN), c = (f + i * 60) % TURN, now = DO[i][n % 3], was = DO[i][(n + 2) % 3], k = soft(c / 26), a = mix(A[was], A[now], f + i * 60 < TURN ? 1 : k), tt = f / 60, prop = null, lifted;
     if (now === 'drink' || now === 'sitDrink') { lifted = soft((c - 26) / 24) * (1 - soft((c - 230) / 30)); a = mix(mix(a, A.listen, 0), a, 1); a = a.slice(); a[4] = 34 + (a[4] - 34) * lifted; a[5] = 84 + (a[5] - 84) * lifted; a[1] -= lifted * 6 + Math.sin(tt * 7) * 1.5 * lifted; prop = bottle(-1.95 * lifted + 0.1); }
@@ -72,29 +72,51 @@
     g.fillStyle = 'rgba(84,48,24,.24)'; g.beginPath(); g.ellipse(x, y + 1, 40 * s / 1.6, 9 * s / 1.6, 0, 0, 6.3); g.fill();
     P.draw(g, { x: x, y: y, s: s, face: -1, a: a, info: p, color: m.teams[t].color, joy: false, open: false, held: prop }); if (now !== 'wipe' && f < 700 || now === 'wipe' && c < 90) { var hy = i === 3 ? 122 : 158; sweat(g, x + (i === 3 ? 2 : 5) * s, y - hy * s, s * 0.8, tt + i * 0.3); }
   }
-  // 작전판: 위에서 본 코트. 왼쪽이 우리
-  function plan(g, tip, x, y, w, h, tm, f) {
+  // 작전판: 위에서 본 코트. 왼쪽이 우리. pk: 고른 작전, k: 새 자리로 옮겨 가는 만큼(0~1)
+  var SPOT = [[4.1, 5.2], [2.2, 2.6], [0.75, 3.8], [5.1, 1.3]], PICK = [SPOT, [[5.6, 5], [3.3, 2.8], [0.75, 3.8], [5.8, 1.3]], [[2.7, 5.4], [1.9, 2.2], [0.75, 3.8], [3.2, 0.9]], [[4.8, 5.3], [0.75, 2.2], [0.75, 3.8], [5.2, 1.1]]];
+  function moved(n, i) { return PICK[n || 0][i]; }
+  function dots(g, x, y, w, h, n, k, color, r, lw) { SPOT.forEach(function (p, i) { var q = moved(n, i), d = p[0] + (q[0] - p[0]) * k, z = p[1] + (q[1] - p[1]) * k, px = x + w * (1 - d / 6.5), py = y + h * (1 - z / 6.5); g.strokeStyle = color; g.fillStyle = K.paper; g.lineWidth = lw; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill(); g.stroke(); }); }
+  function plan(g, tip, x, y, w, h, tm, f, pk, k) {
     var at = tip[2], q = Math.sin(f / 60 * 5) * 0.5 + 0.5; g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = NAVY; g.lineWidth = 3; g.strokeRect(x, y, w, h); g.lineWidth = 5; g.beginPath(); g.moveTo(x + w / 2, y - 8); g.lineTo(x + w / 2, y + h + 8); g.stroke(); g.lineWidth = 1.8; g.beginPath(); [0.33, 0.67].forEach(function (k) { g.moveTo(x + w * k, y); g.lineTo(x + w * k, y + h); }); g.stroke();
-    [[0.12, 0.25], [0.12, 0.75], [0.38, 0.3], [0.38, 0.72]].forEach(function (p) { g.strokeStyle = tm[0]; g.lineWidth = 4.5; g.beginPath(); g.arc(x + w * p[0], y + h * p[1], 9.5, 0, 6.3); g.stroke(); g.strokeStyle = '#6B7694'; var a = x + w * (1 - p[0]), b = y + h * p[1]; g.beginPath(); g.moveTo(a - 8, b - 8); g.lineTo(a + 8, b + 8); g.moveTo(a + 8, b - 8); g.lineTo(a - 8, b + 8); g.stroke(); });
-    if (at) { var k = { back: 0.93, mid: 0.76, front: 0.58 }[at.k], ex = x + w * (at.side ? k : 1 - k), ey = y + h * 0.5, sx = x + w * (at.side ? 0.36 : 0.64), d = at.side ? 1 : -1; g.fillStyle = K.yellow; g.globalAlpha = 0.45 + 0.4 * q; g.beginPath(); g.ellipse(ex, ey, 21, 27, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; g.strokeStyle = K.coral; g.lineWidth = 5; g.setLineDash([12, 8]); g.lineDashOffset = -f * 0.5; g.beginPath(); g.moveTo(sx, ey); g.quadraticCurveTo((sx + ex) / 2, ey - h * 0.42, ex, ey - 4); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(ex - 13 * d, ey - 17); g.lineTo(ex, ey - 3); g.lineTo(ex + 3 * d, ey - 21); g.stroke(); }
+    if (pk) at = { side: 0, k: ['', 'back', 'front', 'net'][pk] };
+    if (at) { var p = { back: 0.93, mid: 0.76, front: 0.62, net: 0.54 }[at.k], ex = x + w * (at.side ? p : 1 - p), ey = y + h * (at.k === 'net' ? 0.6 : 0.5); g.fillStyle = K.yellow; g.globalAlpha = 0.45 + 0.4 * q; g.beginPath(); g.ellipse(ex, ey, at.k === 'net' ? 15 : 21, at.k === 'net' ? 44 : 27, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; }
+    if (pk) SPOT.forEach(function (s, i) { var e = moved(pk, i), a = [x + w / 2 * (1 - s[0] / 6.5), y + h * (1 - s[1] / 6.5)], b = [x + w / 2 * (1 - e[0] / 6.5), y + h * (1 - e[1] / 6.5)]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 14) return; g.strokeStyle = K.coral; g.lineWidth = 3.5; g.setLineDash([5, 6]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); });
+    dots(g, x, y, w / 2, h, pk, k, tm[0], 9.5, 4.5);
+    [[0.12, 0.25], [0.12, 0.75], [0.38, 0.3], [0.38, 0.72]].forEach(function (p) { g.strokeStyle = '#6B7694'; g.lineWidth = 4.5; var a = x + w * (1 - p[0]), b = y + h * p[1]; g.beginPath(); g.moveTo(a - 8, b - 8); g.lineTo(a + 8, b + 8); g.moveTo(a + 8, b - 8); g.lineTo(a - 8, b + 8); g.stroke(); });
+    if (at && !pk) { var sx = x + w * (at.side ? 0.36 : 0.64), d = at.side ? 1 : -1; g.strokeStyle = K.coral; g.lineWidth = 5; g.setLineDash([12, 8]); g.lineDashOffset = -f * 0.5; g.beginPath(); g.moveTo(sx, ey); g.quadraticCurveTo((sx + ex) / 2, ey - h * 0.42, ex, ey - 4); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(ex - 13 * d, ey - 17); g.lineTo(ex, ey - 3); g.lineTo(ex + 3 * d, ey - 21); g.stroke(); }
     g.restore();
   }
+  // 작전 단추 셋. 작은 그림은 네트(오른쪽 굵은 선) 앞에 친구들이 서는 자리예요
+  function plans(g, m, t, y, pk) {
+    var rec = m.coach(t), my = m.teams[t].color;
+    [1, 2, 3].forEach(function (n, i) {
+      var x = 22 + i * 312, on = pk === n, p = W.plan[n];
+      if (U.button(g, 'plan' + n, x, y, 300, 82, p.n, on ? 'blue' : 'white', { sub: p.s, size: 26, subSize: 18, left: 74, draw: function (g, x, y) {
+        var a = x + 16, b = y + 14; g.fillStyle = K.paper; g.strokeStyle = NAVY; g.lineWidth = 2; g.fillRect(a, b, 56, 50); g.strokeRect(a, b, 56, 50); g.lineWidth = 5; g.beginPath(); g.moveTo(a + 56, b - 3); g.lineTo(a + 56, b + 53); g.stroke(); dots(g, a, b, 56, 50, n, 1, my, 4.6, 3.2);
+      } }) && !on) { VB.Sound.play('click'); VB.Input.pick(n); }
+      if (n === rec) { var w = 118; g.fillStyle = K.coral; g.strokeStyle = K.ink; g.lineWidth = 2; g.beginPath(); if (g.roundRect) g.roundRect(x + 291 - w, y - 17, w, 27, 13); else g.rect(x + 291 - w, y - 17, w, 27); g.fill(); g.stroke(); U.text(g, '감독님 추천', x + 291 - w / 2, y - 3, 17, '#FFFAF0', { font: 'title' }); }
+      if (on) { g.fillStyle = K.yellow; g.strokeStyle = K.ink; g.lineWidth = 2; g.beginPath(); g.arc(x + 6, y + 4, 14, 0, 6.3); g.fill(); g.stroke(); U.icon(g, 'check', x + 6, y + 4, 7.5, NAVY); }
+    });
+  }
+  // 작전대로 받거나 막았을 때
+  X.worked = function (m, e, side) { if (e.team !== side) return; VB.Hud.pop('작전 성공!', V.X(m.ball.x, m.ball.z), V.Y(m.ball.z, Math.max(m.ball.h, 2.3)) - 84, K.blue, 38, 1.2); };
   // t: 보여 줄 팀. 돌려주는 값이 true면 '다 쉬었어요'를 눌렀어요
   X.rest = function (g, m, t, o) {
-    var f = m.rf, bye = f >= T.TIME - T.BYE, tips = o.tips, sec = Math.max(0, Math.ceil((T.TIME - f) / 60)), n = Math.min(2, Math.floor(f / ((T.TIME - T.BYE) / 3))), tip = tips[n], pr = false, y0 = Math.max(Tp(), -30), tm = [m.teams[t].color], i, lead = m.score[0] > m.score[1] ? 0 : 1, by = Math.min(Bt() - 14, 740), fl = 614;
-    g.drawImage(VB.Img.bench, -240, -72); im(g, 'ui/cooler', 1190, 540, 92);
+    var f = m.rf, bye = f >= T.TIME - T.BYE, tips = o.tips, sec = Math.max(0, Math.ceil((T.TIME - f) / 60)), n = Math.min(2, Math.floor(f / ((T.TIME - T.BYE) / 3))), pk = m.picked[t] ? m.tac[t] : 0, tip = pk ? ['좋아요! ' + W.j(W.plan[pk].n, '으로', '로') + ' 가요.', W.plan[pk].c] : tips[n], pr = false, y0 = Math.max(Tp(), -30), tm = [m.teams[t].color], i, lead = m.score[0] > m.score[1] ? 0 : 1, by = Math.min(Bt() - 10, 740), fl = 604; if (m.rf < 3) X.pk = 0; if (X.pk !== pk) { X.pk = pk; X.at = f; }
+    g.drawImage(VB.Img.bench, -240, -82); im(g, 'ui/cooler', 1190, 530, 92);
     if (!bye) {
-      mate(g, m, t, 3, 1092, 536, 1.78, f); im(g, 'ui/tactic', 446, fl - 8, 340); plan(g, tip, 327, 286, 238, 142, tm, f); im(g, f % 700 < 560 ? 'coach/talk' : 'coach/clap', 206, fl + 6, 400);
-      mate(g, m, t, 0, 700, fl + 4, 1.72, f); mate(g, m, t, 2, 960, fl + 2, 1.72, f); mate(g, m, t, 1, 830, fl + 10, 1.72, f);
-      var k = soft((f % ((T.TIME - T.BYE) / 3)) / 14); g.save(); g.globalAlpha = k; bubble(g, 262, y0 + 118, 500, 96, 250, y0 + 246); U.text(g, tip[0], 512, y0 + 149, 27, K.blue, { font: 'title', max: 460 }); U.text(g, tip[1], 512, y0 + 185, 25, NAVY, { max: 460 }); g.restore();
+      mate(g, m, t, 3, 1092, 526, 1.78, f); im(g, 'ui/tactic', 446, fl - 8, 340); plan(g, tip, 327, 270, 238, 132, tm, f, pk, soft((f - X.at) / 40)); U.text(g, pk ? W.plan[pk].n : '작전을 골라요!', 446, 428, 25, pk ? tm[0] : K.coral, { font: 'title', max: 230 }); im(g, f % 700 < 560 ? 'coach/talk' : 'coach/clap', 206, fl + 6, 400);
+      mate(g, m, t, 0, 680, fl + 4, 1.72, f); mate(g, m, t, 2, 964, fl + 2, 1.72, f); mate(g, m, t, 1, 828, fl + 10, 1.72, f);
+      var k = pk ? soft((f - X.at) / 14) : soft((f % ((T.TIME - T.BYE) / 3)) / 14); g.save(); g.globalAlpha = k; bubble(g, 262, y0 + 118, 500, 96, 250, y0 + 246); U.text(g, tip[0], 512, y0 + 149, 27, K.blue, { font: 'title', max: 460 }); U.text(g, tip[1], 512, y0 + 185, 25, NAVY, { max: 460 }); g.restore();
     } else { // 손을 모으고 파이팅!
       var q = (f - T.TIME + T.BYE) / T.BYE, up = q > 0.45; im(g, 'coach/fist', 640, fl - 20, 410); for (i = 0; i < 4; i++) { var L4 = i < 2, x = [430, 545, 745, 860][i], hop = up ? Math.abs(Math.sin((q - 0.45) * 11 + i)) * 34 : 0; g.fillStyle = 'rgba(84,48,24,.24)'; g.beginPath(); g.ellipse(x, fl + 8, 42, 10, 0, 0, 6.3); g.fill(); P.draw(g, { x: x, y: fl + 6 - hop, s: 1.78, face: L4 ? 1 : -1, a: up ? A[i % 2 ? 'cheer' : 'cheer2'] : A.hands, info: m.teams[t].players[i], color: m.teams[t].color, joy: true, open: true }); }
-      U.text(g, up ? m.teams[t].name + ' 파이팅!' : '하나, 둘, 셋!', 640, 178, up ? 60 : 48, up ? m.teams[t].color : NAVY, { font: 'title', stroke: '#FFFAF0', sw: 15, max: 1100 });
+      U.text(g, up ? m.teams[t].name + ' 파이팅!' : '하나, 둘, 셋!', 640, fl + 66, up ? 60 : 48, up ? m.teams[t].color : NAVY, { font: 'title', stroke: '#FFFAF0', sw: 15, max: 1100 }); U.text(g, (m.picked[t] ? '우리 작전은 ' : '감독님이 고른 작전은 ') + W.plan[m.tac[t] || 1].n, 640, y0 + 142, 28, NAVY, { font: 'title', stroke: '#FFFAF0', sw: 9 });
     }
     // 위: 무슨 시간인지, 점수, 남은 시간
     U.board(g, 300, y0 + 12, 680, 92); VB.Mascot.draw(g, m.teams[lead], 316, y0 + 20, 74); U.text(g, '테크니컬 타임', 560, y0 + 43, 33, K.yellow, { font: 'title' }); U.text(g, W.j(m.teams[lead].name, '이', '가') + ' ' + T.AT[m.goal][m.rests - 1] + '점에 먼저 닿았어요', 560, y0 + 80, 19, '#FFFAF0', { max: 330 });
     var a = m.my ? 1 : 0; U.text(g, m.score[a] + ' 대 ' + m.score[1 - a], 812, y0 + 58, 34, '#FFFAF0', { font: 'title', max: 130 }); g.save(); g.lineWidth = 7; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(930, y0 + 57, 27, 0, 6.3); g.stroke(); g.strokeStyle = K.yellow; g.beginPath(); g.arc(930, y0 + 57, 27, -1.571, -1.571 + 6.283 * (1 - f / T.TIME)); g.stroke(); g.restore(); U.text(g, sec, 930, y0 + 59, 25, '#FFFAF0', { font: 'title' });
-    if (!bye && f > 40) { if (o.ready) { U.paper(g, 490, by - 66, 300, 60); U.text(g, '친구를 기다려요', 640, by - 35, 25, NAVY, { font: 'title' }); } else pr = U.button(g, 'rested', 490, by - 70, 300, 66, '다 쉬었어요!', 'yellow', { size: 28, sub: VB.Input.touch ? null : 'Enter 키', subSize: 15 }); }
+    if (!bye) plans(g, m, t, by - 84, pk);
+    if (!bye && f > 40) { if (o.ready) { U.paper(g, 968, by - 76, 284, 66); U.text(g, '친구를 기다려요', 1110, by - 42, 25, NAVY, { font: 'title' }); } else pr = U.button(g, 'rested', 960, by - 84, 298, 82, '다 쉬었어요!', 'yellow', { size: 28, sub: VB.Input.touch ? null : 'Enter 키', subSize: 15 }); }
     return pr;
   };
   // 점수를 잃은 뒤 아슬아슬한 공이면 나오는 단추. 누르면 true

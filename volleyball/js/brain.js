@@ -50,6 +50,7 @@
     b.bj = m.next.tc - J.rise + 0.13 + VB.gauss(m.r) * (0.15 - 0.018 * i.높이 - 0.006 * i.눈치) + ease(m, t) * 0.3 * (m.r() - 0.2);
     if (m.drill && m.drill.noBlock) b.bj = 99;
     if (m.r() < 0.06) b.bj = 99;
+    if (m.pair) m.pair.bj = b.bj === 99 ? 99 : b.bj + VB.gauss(m.r) * 0.05; // 벽 세우기: 세터도 함께 뛰어요
     // 수비수는 상대가 자주 노린 곳으로 한 발 옮겨 있어요
     var d = m.p[t][3], g = d.info.눈치, x = 5.0;
     if (tot >= 3 && m.r() < 0.25 + 0.12 * g) { if (n.deep / tot > 0.45) x = 5.7; else if (n.tip / tot > 0.4) x = 3.2; else if (n.hard / tot > 0.55) x = 4.4; }
@@ -61,7 +62,10 @@
   }
   function block(m) {
     var a = m.atkInfo, b = m.blocker, nx = m.next; if (!a || !b || !nx || nx.skill !== 'atk') return;
-    if (m.mine(b.t, 'block') && b === m.mes[b.t]) return;
+    if (m.pair) up(m, m.pair);
+    if (m.mine(b.t, 'block') && b === m.mes[b.t]) return; up(m, b);
+  }
+  function up(m, b) {
     if (b.jt < 0 && b.bj !== undefined && m.bt >= b.bj && Math.abs(b.x) < 1.6) { b.jt = 0; b.bj = 99; b.act = null; b.actT = 0; m.emit('jump', { p: b }); }
   }
   // 빈 곳 찾기: 눈치가 좋을수록 지키는 선수에게서 먼 곳을 골라요

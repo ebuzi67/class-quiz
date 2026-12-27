@@ -85,15 +85,18 @@
   // 비디오 판독: 무엇을 보나요, 결과는, 판정은
   W.call = { ask: '비디오 판독 부탁해요!', line: '선에 닿았을까요?', touch: '손끝에 맞았을까요?', yesLine: '선에 닿았어요. 들어온 공!', noLine: '선 밖이에요. 나간 공!', yesTouch: '손끝에 스쳤어요!', noTouch: '손에 닿지 않았어요!' };
   W.verdict = function (m, o) { var t = m.teams[o.team].name; return o.changed ? ['판정이 바뀌었어요!', j(t, '이', '가') + ' 점수를 얻어요. 판독 횟수는 그대로예요.'] : ['처음 판정이 맞아요!', j(t, '은', '는') + ' 이제 판독을 ' + (m.left[o.team] ? m.left[o.team] + '번 더 부를 수 있어요.' : '부를 수 없어요.')]; };
+  // 작전 셋: 이름, 무엇을 잘하나, 고른 뒤 감독님 말(비는 곳)
+  W.plan = [null, { n: '뒤 지키기', s: '깊은 공을 잘 받아요', c: '앞쪽이 비니까 짧은 공을 조심해요.' }, { n: '앞 지키기', s: '짧은 공을 잘 받아요', c: '뒤쪽이 비니까 깊은 공을 조심해요.' }, { n: '벽 세우기', s: '둘이 함께 뛰어 막아요', c: '살짝 넘어오는 공을 조심해요.' }];
   // 테크니컬 타임에 감독님이 해 주는 말. 이 경기에서 정말 나온 것만 말해요. at: 작전판에 그릴 자리
   W.coachTips = function (m, t) {
     var o = 1 - t, L = [], me = m.score[t], you = m.score[o], cnt = function (a) { var c = { back: 0, front: 0, mid: 0 }, n = 0, k; a.forEach(function (w) { c[w]++; n++; }); k = c.back >= c.front && c.back >= c.mid ? 'back' : c.front >= c.mid ? 'front' : 'mid'; return n > 1 && c[k] > 1 ? { k: k, n: c[k] } : null; };
-    var th = cnt(m.spots[o]), us = cnt(m.spots[t]), a = m.aim[o], tot = a.hard + a.deep + a.tip, st = m.hu[t] && m.stats[t].atk, fav = a.hard >= a.deep && a.hard >= a.tip ? 'hard' : a.deep >= a.tip ? 'deep' : 'tip';
-    L.push(me > you ? ['잘하고 있어요!', '하던 대로 차근차근 해요.'] : ['괜찮아요, 아직 많이 남았어요!', '한 점씩 따라가 봐요.']);
+    var th = cnt(m.spots[o]), us = cnt(m.spots[t]), a = m.aim[o], st = m.hu[t] && m.stats[t].atk, rec = m.coach(t);
+    // 먼저 감독님이 권하는 작전과 그 까닭, 다음은 지난 작전이 어땠는지
+    L.push([null, ['뒤쪽으로 오는 공이 많아요.', '뒤 지키기는 어때요?'], ['앞쪽으로 오는 공이 많아요.', '앞 지키기는 어때요?'], us && us.k === 'mid' || a.hard > 3 ? ['가운데로 오는 센 공이 많아요.', '벽 세우기는 어때요?'] : ['함께 막으면 든든해요.', '벽 세우기는 어때요?']][rec].concat({ side: 0, k: ['', 'back', 'front', 'mid'][rec] }));
+    if (m.tac[t] && m.tacN[t]) L.push([W.plan[m.tac[t]].n + '로 ' + m.tacN[t] + '번 성공했어요!', '다들 정말 잘 움직였어요.']);
+    else L.push(me > you ? ['잘하고 있어요!', '하던 대로 차근차근 해요.'] : ['괜찮아요, 아직 많이 남았어요!', '한 점씩 따라가 봐요.']);
     if (th) L.push({ back: ['상대 뒤쪽에 ' + th.n + '번 떨어졌어요.', '깊게 때려 뒤쪽을 노려요.'], front: ['상대 앞쪽에 ' + th.n + '번 떨어졌어요.', '살짝 넘겨 앞쪽을 노려요.'], mid: ['상대 가운데에 ' + th.n + '번 떨어졌어요.', '가운데로 세게 때려요.'] }[th.k].concat({ side: 1, k: th.k }));
     if (st && st[0] > 2 && st[2] + st[3] > 1) L.push(st[2] > st[3] ? ['때릴 때 조금 일찍 쳤어요.', '공이 내려올 때까지 기다려요.'] : ['때릴 때 조금 늦게 쳤어요.', '고리가 딱 맞을 때 바로 쳐요.']);
-    if (us) L.push({ back: ['우리 뒤쪽에 ' + us.n + '번 떨어졌어요.', '한 발 물러나서 받아요.'], front: ['우리 앞쪽에 ' + us.n + '번 떨어졌어요.', '짧은 공이 오면 앞으로 뛰어요.'], mid: ['우리 가운데에 ' + us.n + '번 떨어졌어요.', '가운데를 함께 지켜요.'] }[us.k].concat({ side: 0, k: us.k }));
-    if (tot > 3 && a[fav] * 2 >= tot) L.push([{ hard: '상대는 세게 때리기를 좋아해요.', deep: '상대는 깊은 공을 좋아해요.', tip: '상대는 살짝 넘기기를 좋아해요.' }[fav], { hard: '무릎을 굽히고 몸을 낮춰요.', deep: '뒤쪽을 미리 지켜요.', tip: '앞쪽을 미리 지켜요.' }[fav], { side: 0, k: { hard: 'mid', deep: 'back', tip: 'front' }[fav] }]);
     [['물도 마시고 숨도 골라요.', '어깨에 힘을 빼면 더 잘돼요.'], ['공을 받으면 이름을 불러 줘요.', '서로 말하면 부딪히지 않아요.']].forEach(function (x) { if (L.length < 3) L.push(x); }); return L.slice(0, 3);
   };
   // 구경할 때 작전 한 줄
