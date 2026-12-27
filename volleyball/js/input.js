@@ -31,7 +31,7 @@
       if (e.code === 'Escape' || e.code === 'KeyP') { VB.App.back(); return; }
       if (I.type && !I.enabled && (/^(Digit|Numpad)\d$/.test(e.code) || e.code === 'Backspace')) { e.preventDefault(); I.type(e.code === 'Backspace' ? -1 : +e.code.slice(-1)); return; } // 방 번호 적기
       if (I.enabled && I.plan && /^(Digit|Numpad)[123]$/.test(e.code)) { I.pick(+e.code.slice(-1)); return; }
-      if (I.enabled) { if (n) { I.touch = false; var was = key[n]; key[n] = true; if (!was) press(n); } if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); if (e.code === 'Enter') { if (U.keys && U.focus >= 0) U.press(); else I.call(); } return; }
+      if (I.enabled) { if (n) { I.touch = false; var was = key[n]; key[n] = true; if (!was) press(n); } if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); if (e.code === 'Enter') { if (U.keys && U.focus >= 0) U.press(); else { I.call(); I.asked = true; } } return; }
       if (e.code === 'Enter' || e.code === 'Space') U.press(); else if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); else if (n) U.move(n === 'left' || n === 'jump' ? -1 : 1);
     });
     window.addEventListener('keyup', function (e) { var n = KEYS[e.code]; if (n) key[n] = false; });

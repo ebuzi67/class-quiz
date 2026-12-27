@@ -121,5 +121,11 @@
   };
   // 점수를 잃은 뒤 아슬아슬한 공이면 나오는 단추. 누르면 true
   X.ask = function (g, m, by) { if (!m.canCall(m.my)) return false; return U.button(g, 'var', 480, by - 196, 320, 84, '비디오 판독', 'yellow', { size: 32, sub: m.left[m.my] + '번 남았어요' + (VB.Input.touch ? '' : ' (Enter 키)'), subSize: 18 }); };
+  // 판독 단추가 언제 나오는지: 처음 한 번 9초, 그 뒤로는 단추가 없을 때 Enter를 누르면 4초. 코트 아래 빈 바닥에 보여요
+  X.hint = function (g, m, by, off) {
+    var s = VB.Store.d.seen, now = VB.Hud.t, I = VB.Input; if (I.asked) { I.asked = false; X.till = now + 4; }
+    if (!s.call) { if (!X.first) X.first = now + 9; X.till = X.first; if (now >= X.first) { s.call = 1; X.first = 0; VB.Store.save(); } }
+    if (off || !(now < X.till) || m.phase !== 'serve' && m.phase !== 'rally') return; var t = W.callWhen, w = U.width(g, t, 23) + 44, y = by - 104; g.save(); g.fillStyle = 'rgba(255,250,240,.93)'; g.strokeStyle = K.blue; g.lineWidth = 2.5; g.beginPath(); if (g.roundRect) g.roundRect(640 - w / 2, y, w, 42, 16); else g.rect(640 - w / 2, y, w, 42); g.fill(); g.stroke(); g.restore(); U.text(g, t, 640, y + 22, 23, NAVY, {});
+  };
   VB.Show = X;
 })(this.VB = this.VB || {});
