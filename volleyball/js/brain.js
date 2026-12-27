@@ -4,7 +4,7 @@
   'use strict';
   var C = VB.CFG, B = VB.Ball, J = C.JUMP;
   function side(t) { return t ? 1 : -1; }
-  function ease(m, t) { return m.human && t === 1 ? m.ease : 0; }
+  function ease(m, t) { return m.human && !m.hu[t] ? m.ease : 0; }
   // 이번에 얼마나 잘할까요(0~1). 능력과 운이 함께 정해요.
   function skill(m, t, base, stat, k) { return VB.clamp(base + k * (stat - 3) + VB.gauss(m.r) * 0.15 - ease(m, t), 0.08, 1); }
   // 잘한 정도를 '때가 얼마나 어긋났나'로 바꿔요. 아이 손과 같은 자로 재기 위해서예요.
@@ -61,7 +61,7 @@
   }
   function block(m) {
     var a = m.atkInfo, b = m.blocker, nx = m.next; if (!a || !b || !nx || nx.skill !== 'atk') return;
-    if (m.mine(b.t, 'block') && b === m.me) return;
+    if (m.mine(b.t, 'block') && b === m.mes[b.t]) return;
     if (b.jt < 0 && b.bj !== undefined && m.bt >= b.bj && Math.abs(b.x) < 1.6) { b.jt = 0; b.bj = 99; b.act = null; b.actT = 0; m.emit('jump', { p: b }); }
   }
   // 빈 곳 찾기: 눈치가 좋을수록 지키는 선수에게서 먼 곳을 골라요

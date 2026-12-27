@@ -4,7 +4,8 @@
   var C = VB.CFG, K = VB.COLOR, PH = 112, V = { w: 1280, h: 720, ox: 0, oy: 0, s: 1, shake: 0, cheer: [0, 0], t: 0 };
   // 화면 자리. tools/volleyball/art/build_art.py 의 proj 와 같은 계산이에요.
   function kz(z) { return 1.06 - 0.12 * z / 6.5; }
-  function X(x, z) { return 640 + x * (84.9 - 10.1 * z / 6.5) + (z - 3.25) * 7.5; }
+  V.flip = false; // 맞대결에서 오른쪽 팀이 되면 거울처럼 뒤집어, 내 팀이 늘 왼쪽에 보여요
+  function X(x, z) { if (V.flip) x = -x; return 640 + x * (84.9 - 10.1 * z / 6.5) + (z - 3.25) * 7.5; }
   function Y(z, h) { return 600 - 128 * z / 6.5 - (h || 0) * PH * kz(z); }
   V.X = X; V.Y = Y; V.kz = kz;
   // 화면 크기에 맞춰 무대를 놓아요. 1280x720은 늘 다 보이고, 남는 자리는 체육관이 더 보여요.
@@ -72,14 +73,14 @@
   };
   function drawPlayer(g, p) {
     var k = kz(p.z), s = 1.1 * k;
-    VB.Puppet.draw(g, { x: X(p.x, p.z), y: Y(p.z, p.l), s: s, face: p.face, a: p.a, info: p.info, color: p.color, joy: p.joy, fist: p.fist, open: p.open });
+    VB.Puppet.draw(g, { x: X(p.x, p.z), y: Y(p.z, p.l), s: s, face: V.flip ? -p.face : p.face, a: p.a, info: p.info, color: p.color, joy: p.joy, fist: p.fist, open: p.open });
   }
   V.R = 16.5;
   V.drawBall = function (g, x, y, r, rot) { var im = VB.Img.ball; g.save(); g.translate(x, y); g.rotate(rot || 0); g.drawImage(im, -r, -r, r * 2, r * 2); g.restore(); };
   // 선수, 네트, 공을 앞뒤 차례대로
   V.scene = function (g, f, o) {
     o = o || {}; var L = [], Rr = [], i, p, b = f.ball, I = VB.Img;
-    for (i = 0; i < f.pl.length; i++) { p = f.pl[i]; shadow(g, p.x, p.z, p.l, 34 * kz(p.z)); (p.x < 0 ? L : Rr).push(p); }
+    for (i = 0; i < f.pl.length; i++) { p = f.pl[i]; shadow(g, p.x, p.z, p.l, 34 * kz(p.z)); ((V.flip ? p.x > 0 : p.x < 0) ? L : Rr).push(p); }
     if (!b.held) shadow(g, b.x, b.z, Math.min(b.h * 0.5, 1.6), 19);
     if (o.under) o.under(g);
     // 심판은 네트 먼 끝에 서 있어요

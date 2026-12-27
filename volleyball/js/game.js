@@ -16,7 +16,7 @@
 
   /* o: teams, human, score, sv, seed, watch, cheer, onEnd, info */
   function Game(o) {
-    this.o = o; this.m = new VB.Match({ teams: o.teams, human: o.human, score: o.score, sv: o.sv, seed: o.seed, serve: o.serve }); this.tape = new Tape(); this.fast = false; this.cheer = o.cheer || 0; this.say = null; this.tac = null; this.rep = null; this.ended = false; this.t = 0; this.mp = -1; H.reset();
+    this.o = o; this.m = new VB.Match({ teams: o.teams, human: o.human, goal: o.goal, score: o.score, sv: o.sv, seed: o.seed, serve: o.serve }); this.tape = new Tape(); this.fast = false; this.cheer = o.cheer || 0; this.say = null; this.tac = null; this.rep = null; this.ended = false; this.t = 0; this.mp = -1; H.reset();
     V.banners = o.teams.map(function (t, i) { return { color: t.color, text: t.name + (i ? ' 파이팅' : ' 힘내라') }; });
   }
   var P = Game.prototype;
@@ -39,8 +39,8 @@
     if (e.type === 'touch' || e.type === 'block') this.tape.mark(e);
     if (e.type === 'note' && !m.human) { var s = W.tactic(m, e); if (s && (e.kind === 'often' || !this.tac || this.t - this.tac.t > 100)) { this.tac = { s: s, t: this.t, team: e.team }; if (e.kind === 'often') this.learn(e); } }
     if (e.type === 'point') { this.say = W.why(m, e.point); this.sayPt = e.point; this.tac = null; if (this.cheer === e.win && !m.human) H.confetti(m.teams[e.win].color, 12); if (this.o.onPoint) this.o.onPoint(this, e); }
-    if (e.type === 'ready') { this.mp = VB.Rules.matchPoint(m.score, 0) ? 0 : VB.Rules.matchPoint(m.score, 1) ? 1 : -1; if (this.o.onServe) this.o.onServe(this); }
-    if (e.type === 'end' && !this.ended) { this.ended = true; S.play(m.human && e.win ? 'cheer' : 'win'); this.o.onEnd(this, e.win); }
+    if (e.type === 'ready') { this.mp = VB.Rules.matchPoint(m.score, 0, m.goal) ? 0 : VB.Rules.matchPoint(m.score, 1, m.goal) ? 1 : -1; if (this.o.onServe) this.o.onServe(this); }
+    if (e.type === 'end' && !this.ended) { this.ended = true; S.play(m.human && e.win !== m.my ? 'cheer' : 'win'); this.o.onEnd(this, e.win); }
   };
   P.learn = function (e) { if (this.o.onLearn) this.o.onLearn(this.m.teams[e.team], e.aim); };
 
@@ -53,17 +53,18 @@
   P.tickReplay = function () { var r = this.rep; if (r.t < r.end) r.t += 0.5 * 0.42; else if (++r.hold > 100) this.stopReplay(); };
   P.stopReplay = function () { if (!this.rep) return; this.rep = null; this.m.hold = false; I.clear(); };
 
+  P.frame = function () { return V.frame(this.m); };
   P.draw = function (g) {
     var m = this.m, me = this, r = this.rep, sh = H.shake, f; g.save(); if (sh > 0.3) g.translate(Math.sin(H.t * 91) * sh * 0.6, Math.cos(H.t * 77) * sh * 0.5);
     V.backdrop(g);
     if (r) { var i = Math.floor(r.t), T = this.tape.f; f = lerpFrame(T[i], T[Math.min(i + 1, T.length - 1)], r.t - i); V.scene(g, f, { trail: function (g) { me.path(g, r); } }); }
-    else V.scene(g, V.frame(m), { refDir: m.phase === 'point' && m.point ? (m.point.win ? 1 : -1) : 0, under: function (g) { H.under(g, m); me.scout(g); }, trail: H.drawTrail, over: function (g) { H.over(g, m); H.drawFx(g); } });
+    else V.scene(g, this.frame(), { refDir: m.phase === 'point' && m.point ? (m.point.win === m.my ? -1 : 1) : 0, under: function (g) { H.under(g, m); me.scout(g); }, trail: H.drawTrail, over: function (g) { H.over(g, m); H.drawFx(g); } });
     g.restore();
     H.score(g, m, { mp: m.phase === 'serve' || m.phase === 'rally' ? this.mp : -1 });
   };
   // 수첩에 적힌 상대의 버릇을 머리 위에 작게
   P.scout = function (g) {
-    var m = this.m, bk = this.o.book; if (!m.human || !bk || !m.atkInfo || m.atkInfo.team !== 1) return; var p = m.atkInfo.p, b = bk[m.teams[1].seed]; if (!b || !b.p || !b.p[p.i]) return;
+    var m = this.m, bk = this.o.book; if (!m.human || m.duel || !bk || !m.atkInfo || m.atkInfo.team !== 1) return; var p = m.atkInfo.p, b = bk[m.teams[1].seed]; if (!b || !b.p || !b.p[p.i]) return;
     var t = W.kind[p.info.habit]; U.text(g, t, V.X(p.x, p.z), V.Y(p.z, m.lift(p)) - 204 * V.kz(p.z), 25, K.coral, { font: 'title', stroke: '#FFFAF0', sw: 7 });
   };
   P.path = function (g, r) {

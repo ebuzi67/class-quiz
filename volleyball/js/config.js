@@ -27,7 +27,7 @@
     // 경기의 흐름: 센 공·깊은 공 받기 어려움, 반응이 늦는 시간, 막아 떨어뜨리는 기준, 때리다 실수하는 정도
     FLOW: { hard: 0.7, deep: 0.6, tip: 0.3, react: 0.4, stuff: 0.78, slip: 0.015, slipErr: 0.18, quick: 0.012, gap: 0.075 },
     POINT_TIME: 2.6, SERVE_WAIT: 1.5,
-    WIN_AT: 11, LEAD: 2, CAP: 15
+    LEAD: 2, GOAL: { 11: { at: 11, cap: 15 }, 25: { at: 25, cap: Infinity } }, GOALS: [11, 25]
   };
   VB.SKILLS = ['serve', 'rec', 'set', 'atk', 'block', 'dig'];
   // 색 네 가지와 바탕색은 여기 한 곳

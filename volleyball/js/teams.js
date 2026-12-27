@@ -1,9 +1,16 @@
 /* 팀과 선수를 만들어요. 번호(seed) 하나면 늘 같은 팀이 나와요. 인터넷도 AI도 쓰지 않아요. */
 (function (VB) {
   'use strict';
-  function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // copy(): 지금까지 뽑은 자리 그대로 이어지는 주사위를 하나 더 만들어요
+  function rng(seed) {
+    var a = seed >>> 0, f = function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    f.copy = function () { return rng(a); }; f.now = function () { return a >>> 0; }; return f;
+  }
   function pick(r, a) { return a[Math.floor(r() * a.length)]; }
-  function gauss(r) { return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()); }
+  // 브라우저마다 Math.log와 Math.cos의 끝자리가 조금 달라요. 두 기기의 맞대결이 똑같이 흘러가게 더하기, 곱하기, 나누기로만 구해요.
+  function ln(x) { var k = 0; while (x < 0.7071) { x *= 2; k++; } var y = (x - 1) / (x + 1), q = y * y, s = 0; for (var i = 21; i > 0; i -= 2) s = s * q + 1 / i; return 2 * y * s - k * 0.6931471805599453; }
+  function cos1(u) { u = u > 0.5 ? 1 - u : u; var n = u > 0.25, a = 6.283185307179586 * (n ? 0.5 - u : u), q = a * a, s = 1; for (var i = 22; i > 0; i -= 2) s = 1 - s * q / (i * (i - 1)); return n ? -s : s; } // 한 바퀴가 1인 cos
+  function gauss(r) { return Math.sqrt(-2 * ln(1 - r())) * cos1(r()); }
 
   var FRONT = ['솔바람', '달빛', '천둥', '파도', '무지개', '새벽', '은하수', '번개', '봄비', '눈꽃', '노을', '소나기', '구름', '별빛', '바람개비', '산마루', '햇살', '여름', '자작나무', '호숫가', '모래톱', '안개', '들꽃', '첫눈'];
   var BACK = ['말벌', '고래', '제비', '다람쥐', '수달', '너구리', '여우', '돌고래', '부엉이', '사슴', '치타', '토끼', '펭귄', '거북', '두루미', '호랑이', '고슴도치', '해달', '매', '물총새', '표범', '문어', '개구리', '올빼미'];
@@ -45,6 +52,11 @@
     }
     return out;
   }
+  // 공격수 자리에 아이의 선수를 넣어요. 같은 번호나 얼굴이 있으면 다른 선수가 비켜요. m: name, no, look, left
+  function join(t, m) {
+    var o = Object.assign({}, t), old = t.players[0]; o.players = t.players.map(function (p) { return Object.assign({}, p); }); Object.assign(o.players[0], { name: m.name, no: m.no, look: m.look, left: m.left });
+    for (var i = 1; i < 4; i++) { if (o.players[i].no === m.no) o.players[i].no = old.no === m.no ? m.no % 20 + 1 : old.no; if (o.players[i].look === m.look) o.players[i].look = old.look; } return o;
+  }
   VB.rng = rng; VB.pick = pick; VB.gauss = gauss;
-  VB.Teams = { make: make, league: league, FRONT: FRONT, BACK: BACK, NAMES: NAMES, COLORS: COLORS, BAN: BAN, STATS: STATS, ROLE: ROLE, STYLE: STYLE };
+  VB.ln = ln; VB.cos1 = cos1; VB.Teams = { make: make, join: join, league: league, FRONT: FRONT, BACK: BACK, NAMES: NAMES, COLORS: COLORS, BAN: BAN, STATS: STATS, ROLE: ROLE, STYLE: STYLE };
 })(this.VB = this.VB || {});

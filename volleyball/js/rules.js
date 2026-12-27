@@ -2,14 +2,17 @@
 (function (VB) {
   'use strict';
   var C = VB.CFG;
-  // 경기가 끝났나요? 11점 이상이면서 2점 앞서면 끝. 14 대 14에서는 15점을 먼저 딴 팀이 이겨요.
-  function winner(s) {
-    var hi = Math.max(s[0], s[1]), lead = Math.abs(s[0] - s[1]);
-    if ((hi >= C.WIN_AT && lead >= C.LEAD) || (hi >= C.CAP && lead > 0)) return s[0] > s[1] ? 0 : 1;
+  // 몇 점 경기인가요? 11점(짧은 경기)과 25점(실제 배구의 한 세트)만 있어요.
+  function goal(n) { return n === 25 ? 25 : 11; }
+  // 경기가 끝났나요? 11점이나 25점 이상이면서 2점 앞서면 끝(6.2).
+  // 11점 경기는 14 대 14에서 15점을 먼저 딴 팀이 이겨요. 25점 경기는 실제 규칙대로 2점 차가 날 때까지 해요.
+  function winner(s, g) {
+    var hi = Math.max(s[0], s[1]), lead = Math.abs(s[0] - s[1]), G = C.GOAL[goal(g)];
+    if ((hi >= G.at && lead >= C.LEAD) || (hi >= G.cap && lead > 0)) return s[0] > s[1] ? 0 : 1;
     return -1;
   }
   // 한 점만 더 따면 이기나요?
-  function matchPoint(s, t) { var n = [s[0], s[1]]; n[t]++; return winner(s) < 0 && winner(n) === t; }
+  function matchPoint(s, t, g) { var n = [s[0], s[1]]; n[t]++; return winner(s, g) < 0 && winner(n, g) === t; }
   // 선에 조금이라도 닿으면 들어온 공이에요 (8.3)
   function isIn(x, z) { var r = C.BALL; return Math.abs(x) <= C.COURT + r && z >= -r && z <= C.DEPTH + r; }
   function sideOf(x) { return x < 0 ? 0 : 1; }
@@ -30,5 +33,5 @@
     if (win !== sv.team) o.idx[win] = (o.idx[win] + 1) % 4;
     return o;
   }
-  VB.Rules = { winner: winner, matchPoint: matchPoint, isIn: isIn, sideOf: sideOf, landing: landing, tooMany: tooMany, canTouch: canTouch, canBlock: canBlock, nextServe: nextServe };
+  VB.Rules = { goal: goal, winner: winner, matchPoint: matchPoint, isIn: isIn, sideOf: sideOf, landing: landing, tooMany: tooMany, canTouch: canTouch, canBlock: canBlock, nextServe: nextServe };
 })(this.VB = this.VB || {});
