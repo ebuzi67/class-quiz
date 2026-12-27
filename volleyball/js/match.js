@@ -9,7 +9,7 @@
 
   /* opt: teams, seed, human{skills,speed}, human2(맞대결의 상대), my, goal(11 또는 25), serve, score, headless, drill */
   function Match(opt) {
-    this.opt = opt; this.teams = opt.teams; this.seed = opt.seed || 1; this.r = VB.rng(this.seed);
+    this.opt = opt; this.teams = opt.teams; this.seed = opt.seed || 1; this.r = VB.rng(this.seed); this.rr = VB.rng(this.seed + 7717); // rr: 심판의 눈. 공을 정하는 주사위와 따로 굴려요
     this.hu = [opt.human || null, opt.human2 || null]; // {skills:{atk:true..}, speed:'slow'}
     this.human = this.hu[0]; this.my = opt.my || 0; this.goal = R.goal(opt.goal); this.duel = !!opt.human2;
     this.sp = C.SPEED[this.human ? this.human.speed : 'normal'];
@@ -17,6 +17,7 @@
     var nsk = this.human ? VB.SKILLS.filter(function (k) { return opt.human.skills[k]; }).length : 1; this.ease = this.human && !this.duel ? this.sp.ease[0] + (this.sp.ease[1] - this.sp.ease[0]) * Math.max(0, nsk - 1) / 5 : 0;
     this.score = opt.score ? opt.score.slice() : [0, 0];
     this.sv = opt.sv ? { team: opt.sv.team, idx: opt.sv.idx.slice() } : { team: opt.serve || 0, idx: [0, 0] };
+    this.left = opt.left ? opt.left.slice() : [C.CALL.LEFT, C.CALL.LEFT]; this.spots = [[], []]; this.rf = 0; this.rdy = [false, false]; // left: 남은 비디오 판독, spots: 그 팀이 공을 놓친 자리
     this.headless = !!opt.headless; this.drill = opt.drill || null;
     this.events = []; this.log = []; this.time = 0; this.real = 0; this.freeze = 0;
     this.f = null; this.bt = 0; this.ball = { x: 0, z: 3, h: 1, held: null };
@@ -32,6 +33,7 @@
     this.all = this.p[0].concat(this.p[1]);
     this.stars = [this.p[0][0], this.p[1][0]];      // 아이의 선수(공격수 자리)
     this.mes = [this.hu[0] ? this.stars[0] : null, this.hu[1] ? this.stars[1] : null]; // 지금 아이가 움직이는 선수
+    this.rests = this.rested();
     if (!this.drill) this.toServe(true);
   }
   var P = Match.prototype;
@@ -144,7 +146,9 @@
     this.time += dt; this.pt += dt;
     if (this.phase === 'serve') this.stepServe(inp, dt);
     else if (this.phase === 'rally') this.stepRally(inp, dt);
-    else if (this.phase === 'point') this.stepPoint(dt);
+    else if (this.phase === 'point') { if (!this.stepCall(inp)) this.stepPoint(dt); }
+    else if (this.phase === 'review') this.stepReview();
+    else if (this.phase === 'rest') this.stepRest(inp);
     for (i = 0; i < 8; i++) { p = this.all[i]; if (p.off) continue; this.move(p, inp[p.t], dt); if (!this.headless && !this.duel) VB.Pose.step(this, p, dt); }
     this.moveBall(dt);
   };
@@ -200,6 +204,7 @@
       this.blockDone = true;
       if (this.netHit) { this.dropAtNet(); return; }
       if (this.tryBlock()) return;
+      this.fingers(this.last, 1 - this.last.team, B.at(this.f, this.tNet));
     }
     if (this.bt >= this.tLand) this.land();
   };
@@ -304,10 +309,11 @@
     else { x = 1.5 + r() * 0.8 + g(r) * err * 0.9; T = 0.8; }
     if (human) x = kind === 'deep' ? 5.6 + g(r) * err * 0.9 : x;
     x = Math.max(0.7, x);
-    f = B.lob(from, { x: -s * x, z: clamp(zt + g(r) * err * 0.9, 0.35, 6.15), h: C.BALL }, T);
+    if (kind === 'deep' && x < 6.6) x = 6.6 - (6.6 - x) * C.CALL.EDGE + (human ? 0 : r() * C.CALL.WOB); // 깊은 공은 끝선 가까이에 아슬아슬하게 떨어져요
+    f = B.lob(from, { x: -s * x, z: clamp(3.25 + (zt + g(r) * err * 0.9 - 3.25) * C.CALL.WIDE, 0.05, 6.45), h: C.BALL }, T);
     var tn = B.cross(f), nh = B.at(f, tn).h, bad = human ? q < 0.5 && r() < 0.35 : r() < C.FLOW.slip + err * C.FLOW.slipErr - 0.01 * (info.높이 - 3);
     if (nh < C.NET + 0.17 && !bad) f = B.over(from, { x: -s * x, z: f.z + f.vz * T, h: C.BALL }, T, C.NET + 0.17);
-    else if (bad) { if (r() < 0.45) f = B.lob(from, { x: -s * Math.max(0.6, x - 2.6), z: zt, h: C.BALL }, 0.42); else f = B.over(from, { x: -s * (6.9 + r() * 1.1), z: clamp(zt, 0, 6.5), h: C.BALL }, T + 0.06, C.NET + 0.17); }
+    else if (bad) { if (r() < 0.45) f = B.lob(from, { x: -s * Math.max(0.6, x - 2.6), z: zt, h: C.BALL }, 0.42); else f = B.over(from, { x: -s * (6.66 + r() * r() * 1.5), z: clamp(zt, 0, 6.5), h: C.BALL }, T + 0.06, C.NET + 0.17); }
     return f;
   };
 
@@ -356,18 +362,21 @@
       var k = this.hist.length - 1; while (k >= 0 && this.hist[k].team === L.team) k--;
       var a = this.hist[k]; why = L.shank && a ? (a.skill === 'serve' ? 'ace' : 'forced') : 'drop'; who = why === 'drop' ? L.p : a.p; this.forcedBy = a;
     }
-    this.finish(d.win, why, who, { x: b.x, z: b.z, inn: d.inn });
+    this.finish(this.judge({ win: d.win, why: why, who: who, at: { x: b.x, z: b.z, inn: d.inn } }));
   };
-  P.finish = function (win, why, who, at) {
-    this.score[win]++; this.phase = 'point'; this.pt = 0; this.next = null; this.atkInfo = null;
+  P.makePoint = function (win, why, who, at, review) {
     var L = why === 'forced' || (why === 'ace' && this.last.team !== win) ? this.forcedBy : this.last;
-    this.point = { win: win, why: why, who: who, hit: L, at: at, rally: this.rally, score: this.score.slice(), hole: VB.Brain.hole(this, 1 - win, at) };
-    this.log.push({ win: win, why: why, touches: this.rally });
-    this.consider(L);
+    return { win: win, why: why, who: who, hit: L, at: at, rally: this.rally, score: this.score.slice(), hole: VB.Brain.hole(this, 1 - win, at), review: review || null };
+  };
+  P.finish = function (c) { // c: 심판이 부른 판정 {win, why, who, at, review}
+    var win = c.win; this.score[win]++; this.phase = 'point'; this.pt = 0; this.next = null; this.atkInfo = null;
+    this.point = this.makePoint(win, c.why, c.who, c.at, c.review);
+    this.log.push({ win: win, why: c.why, touches: this.rally });
+    this.bests0 = this.bests.slice(); this.sv0 = this.sv; this.consider(this.point.hit); // 판독으로 판정이 바뀌면 여기로 되돌려요
     for (var i = 0; i < 8; i++) { var p = this.all[i]; p.mood = p.t === win ? 1 : -1; p.wait = 0.15 + 0.1 * p.i; }
     this.sv = R.nextServe(this.sv, win); this.winner = this.drill ? -1 : R.winner(this.score, this.goal);
-    this.emit('point', { win: win, why: why, point: this.point, over: this.winner >= 0 });
-    this.emit('land', { x: at.x, z: at.z, inn: at.inn });
+    this.emit('point', { win: win, why: c.why, point: this.point, over: this.winner >= 0 });
+    this.emit('land', { x: c.at.x, z: c.at.z, inn: c.at.inn });
   };
   // 오늘의 멋진 장면 후보
   P.consider = function (L) {
@@ -385,7 +394,7 @@
       if (Math.abs(this.f.vx) < 0.15 && this.f.vh === 0) { this.f.vx = this.f.vz = 0; }
     }
     if (this.drill) return;
-    if (this.pt > C.POINT_TIME && !this.hold) { if (this.winner >= 0) { if (this.phase !== 'end') { this.phase = 'end'; this.emit('end', { win: this.winner }); } } else this.toServe(false); }
+    if (this.pt > this.pointTime() && !this.hold) this.after();
   };
 
   // ---------- 선수 움직임 ----------
@@ -393,7 +402,7 @@
     if (p.jt >= 0) { p.jt += dt; if (p.jt > 0.05 && this.lift(p) <= 0) { p.jt = -1; if (!this.headless) this.emit('foot', { p: p }); } }
     if (p.actT > 0) { p.actT -= dt; if (p.actT <= 0) p.act = null; }
     var nx = this.next, hu = this.hu[p.t] && p === this.mes[p.t], run = C.RUN, s = side(p.t);
-    if (this.phase === 'point' || this.phase === 'end') { p.vx *= 0.86; p.vz *= 0.86; p.x += p.vx * dt; p.z += p.vz * dt; if (p.mood > 0 && p.jt < 0 && this.pt > p.wait && this.pt < 1.7 && (p.i % 2 === 0)) { p.jt = 0; p.wait += 0.95; } return; }
+    if (this.phase === 'point' || this.phase === 'end' || this.phase === 'review' || this.phase === 'rest') { p.vx *= 0.86; p.vz *= 0.86; p.x += p.vx * dt; p.z += p.vz * dt; if (p.mood > 0 && p.jt < 0 && this.pt > p.wait && this.pt < 1.7 && (p.i % 2 === 0)) { p.jt = 0; p.wait += 0.95; } return; }
     this.homeOf(p);
     var on = nx && nx.p === p && !nx.done;
     if (on) {
@@ -438,9 +447,9 @@
       if (Array.isArray(v)) { o = []; seen.set(v, o); for (k = 0; k < v.length; k++) o.push(cp(v[k])); return o; }
       o = {}; seen.set(v, o); for (k in v) o[k] = SAME[k] ? v[k] : cp(v[k]); return o;
     }
-    var m = Object.create(P), k; seen.set(this, m); for (k in this) if (Object.prototype.hasOwnProperty.call(this, k)) m[k] = k === 'r' ? this.r.copy() : k === 'events' || k === 'log' ? [] : SAME[k] ? this[k] : cp(this[k]); return m;
+    var m = Object.create(P), k; seen.set(this, m); for (k in this) if (Object.prototype.hasOwnProperty.call(this, k)) m[k] = k === 'r' || k === 'rr' ? this[k].copy() : k === 'events' || k === 'log' ? [] : SAME[k] ? this[k] : cp(this[k]); return m;
   };
 
-  VB.NOINPUT = { left: false, right: false, jump: false, ballPress: false, ballHeld: false, aim: 'hard' };
+  VB.NOINPUT = { left: false, right: false, jump: false, ballPress: false, ballHeld: false, call: false, aim: 'hard' };
   VB.Match = Match; Match.side = side; VB.clamp = clamp;
 })(this.VB = this.VB || {});

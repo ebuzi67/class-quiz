@@ -84,7 +84,7 @@
     if (!b.held) shadow(g, b.x, b.z, Math.min(b.h * 0.5, 1.6), 19);
     if (o.under) o.under(g);
     // 심판은 네트 먼 끝에 서 있어요
-    var im = f.phase === 'point' && o.refDir ? I.ref_point : I.ref_stand, rh = 168, rx = X(0, 7.3), ry = 452;
+    var im = o.sign ? I['ref_' + o.sign] : f.phase === 'point' && o.refDir ? I.ref_point : I.ref_stand, rh = 168, rx = X(0, 7.3), ry = 452;
     g.save(); g.translate(rx + 6, ry); if (o.refDir < 0 && im === I.ref_point) g.scale(-1, 1); g.drawImage(im, -im.width * rh / im.height * (im === I.ref_point ? 0.3 : 0.5), -rh, im.width * rh / im.height, rh); g.restore();
     post(g, 6.85);
     function byZ(a, c) { return c.z - a.z; } L.sort(byZ); Rr.sort(byZ);

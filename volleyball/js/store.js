@@ -17,7 +17,7 @@
     if (o.seen && typeof o.seen === 'object') d.seen = o.seen;
     if (o.book && typeof o.book === 'object') for (k in o.book) { var b = o.book[k]; if (b && typeof b === 'object' && b.l >= 1 && t4(b.k)) d.book[k] = { n: String(b.n || ''), l: Math.floor(b.l), k: b.k, p: b.p && typeof b.p === 'object' ? b.p : {} }; }
     var t = o.tour; if (t && t.k >= 0 && t.k <= 3 && Array.isArray(t.win) && Array.isArray(t.sc) && t.win.length === t.k && t.sc.length === t.k && t.win.every(t4) && t.sc.every(two)) d.tour = { goal: VB.Rules.goal(t.goal), k: t.k, win: t.win, sc: t.sc, pairs: [[0, 1], [2, 3]] };
-    var c = o.cur; if (c && c.l === d.league && t4(c.a) && t4(c.b) && c.a !== c.b && two(c.score) && VB.Rules.winner(c.score, c.goal) < 0 && c.sv && t2(c.sv.team) && Array.isArray(c.sv.idx) && c.sv.idx.length === 2 && c.sv.idx.every(t4) && (c.watch || (c.skills && typeof c.skills === 'object' && VB.CFG.SPEED[c.speed])) && (!c.tour || d.tour)) d.cur = c;
+    var c = o.cur; if (c && c.l === d.league && t4(c.a) && t4(c.b) && c.a !== c.b && two(c.score) && VB.Rules.winner(c.score, c.goal) < 0 && c.sv && t2(c.sv.team) && Array.isArray(c.sv.idx) && c.sv.idx.length === 2 && c.sv.idx.every(t4) && (c.watch || (c.skills && typeof c.skills === 'object' && VB.CFG.SPEED[c.speed])) && (!c.tour || d.tour)) { d.cur = c; if (!(Array.isArray(c.left) && c.left.length === 2 && c.left.every(function (n) { return n === 0 || n === 1 || n === 2; }))) delete c.left; }
     d.sound = o.sound !== false; ['streak', 'wins', 'played'].forEach(function (n) { if (o[n] > 0) d[n] = Math.floor(o[n]); });
     return d;
   }

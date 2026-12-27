@@ -1,5 +1,5 @@
 /* 아이가 뛴다고 치고 많이 겨뤄 봐요. node tools/volleyball/human_check.js [판 수] [빠르기] */
-const VB = require('./load.js')(['config', 'teams', 'ball', 'rules', 'match', 'brain']), bot = require('./bot.js')(VB); const N = +process.argv[2] || 40, only = process.argv[3];
+const VB = require('./load.js')(['config', 'teams', 'ball', 'rules', 'match', 'brain', 'call']), bot = require('./bot.js')(VB); const N = +process.argv[2] || 40, only = process.argv[3];
 const all = {}; VB.SKILLS.forEach(s => all[s] = 1);
 for (const speed of only ? [only] : VB.CFG.SPEEDS) for (const [nm, sk] of [['때리기만', { atk: 1 }], ['모두', all]]) for (const [h, sd] of [['처음', 0.16], ['보통', 0.1], ['잘함', 0.05]]) {
   let w = 0, sec = 0, pts = 0, st = {}, mx = 0;

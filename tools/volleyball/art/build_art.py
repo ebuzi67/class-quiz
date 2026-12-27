@@ -1,11 +1,11 @@
 """팡팡 배구단 그림 만들기: 제미나이로 그린 원본 장(초록 바탕)을 칸마다 잘라 투명 그림으로 만들어요.
-사용법: python3 tools/volleyball/art/build_art.py <원본 폴더> [body heads hair gym props flags crowd]   (pip install pillow numpy scipy)
+사용법: python3 tools/volleyball/art/build_art.py <원본 폴더> [body heads hair gym props flags crowd rest]   (pip install pillow numpy scipy)
 몸 조각은 관절 자리(위 끝, 아래 끝)를 숫자로 재서 volleyball/js/parts.js 에 적어요."""
 import sys, os, json, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, "../../.."); OUT = os.path.join(REPO, "volleyball/img/")
-SRC = sys.argv[1]; WANT = sys.argv[2:] or ["body", "heads", "hair", "gym", "props", "flags", "crowd"]
+SRC = sys.argv[1]; WANT = sys.argv[2:] or ["body", "heads", "hair", "gym", "props", "flags", "crowd", "rest"]
 def load(n): return np.asarray(Image.open(os.path.join(SRC, n)).convert("RGB")).astype(float)
 def key(a, c="g"):
     """바탕색을 지우고 가장자리에 밴 색을 뺀다. c: g 초록, m 자홍"""
@@ -184,6 +184,19 @@ def do_crowd():
     for f, n in L:
         im = Image.open(f).convert("RGBA"); im = im.crop(im.getbbox()); h = 210; im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS); x = np.asarray(im).astype(float); al = x[..., 3:] / 255; pre = np.dstack([nd.gaussian_filter(x[..., i] * al[..., 0], .7) for i in range(3)] + [nd.gaussian_filter(al[..., 0], .7)]); y = pre[..., :3] / np.maximum(pre[..., 3:], .01)
         y = y * .72 + np.array([222, 226, 226.]) * .28; save(np.dstack([y, pre[..., 3] * 255]), "crowd/" + n, q=80)
+def do_rest():
+    """비디오 판독과 테크니컬 타임: 감독, 심판 수신호, 쉬는 자리, 물통과 수건, 판독 화면"""
+    a = load("6-coach.png"); q = Image.fromarray(a[782:822, 1380:1440].astype(np.uint8)).resize((60, 76), Image.LANCZOS); a[706:782, 1380:1440] = np.asarray(q)  # 바지 옆 반짝이는 아래쪽 바지로 덮어요
+    ks = cells(a, 4, 2)
+    for n, im in zip(("coach/talk", "coach/clap", "coach/fist", "coach/box", "ref_box", "ref_in", "ref_out", "ref_touch"), ks):
+        save(trim(biggest(im)), n, h=400 if n[0] == "c" else 330)
+    a = load("8-rest-props.png"); k = key(a); W3, H3 = 1568 / 3, 588
+    k[960:1060, 1355:1450, 3] = np.where((np.mgrid[960:1060, 1355:1450][1] < 1441 - (np.mgrid[960:1060, 1355:1450][0] - 940) * .62), k[960:1060, 1355:1450, 3], 0)
+    for i, (n, h) in enumerate((("ui/bottle", 260), ("ui/towel", 260), ("ui/tactic", 420), ("ui/tv", 420), ("ui/hands", 380), ("ui/cooler", 200))): c, r = i % 3, i // 3; save(trim(biggest(k[r * H3:(r + 1) * H3, round(c * W3):round((c + 1) * W3)], 2 if i == 4 else 1)), n, h=h)
+    a = load("7-bench.png"); a = a[2:-2].copy(); q = a[690:790, 1230:1340].copy(); w = nd.gaussian_filter(np.pad(np.ones((60, 70)), ((20, 20), (20, 20))), 7)[..., None]; a[690:790, 1375:1485] = a[690:790, 1375:1485] * (1 - w) + q * w; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((1280, 720), Image.LANCZOS)  # 화면 x -240~1520, y -72~888. 모자란 가장자리는 거울처럼 이어요
+    b = Image.new("RGB", (1760, 960)); f = im.transpose(Image.FLIP_LEFT_RIGHT); row = Image.new("RGB", (1760, 720)); row.paste(f.crop((1040, 0, 1280, 720)), (0, 0)); row.paste(im, (240, 0)); row.paste(f.crop((0, 0, 240, 720)), (1520, 0)); v = row.transpose(Image.FLIP_TOP_BOTTOM)
+    b.paste(v.crop((0, 648, 1760, 720)), (0, 0)); b.paste(row, (0, 72)); b.paste(v.crop((0, 0, 1760, 168)), (0, 792)); b.save(OUT + "bench.webp", quality=84, method=6); print("bench", os.path.getsize(OUT + "bench.webp") // 1024, "KB")
+    a = Image.open(os.path.join(SRC, "9-line.png")).convert("RGB").crop((180, 4, 1388, 684)).resize((960, 540), Image.LANCZOS); a.save(OUT + "line.webp", quality=84, method=6); x = np.asarray(a).astype(float).min(2).mean(0); on = np.where(x > 200)[0]; print("line", os.path.getsize(OUT + "line.webp") // 1024, "KB, 하얀 선", on.min(), on.max())
 if __name__ == "__main__":
     PARTS = os.path.join(REPO, "volleyball/js/parts.js"); D = {}
     if os.path.exists(PARTS): D = json.loads(open(PARTS, encoding="utf-8").read().split("VB.PARTS = ")[1].split(";\n")[0])
@@ -194,4 +207,5 @@ if __name__ == "__main__":
     if "props" in WANT: do_props()
     if "flags" in WANT: do_flags()
     if "crowd" in WANT: do_crowd()
+    if "rest" in WANT: do_rest()
     open(PARTS, "w", encoding="utf-8").write("/* 그림 조각의 크기와 관절 자리. tools/volleyball/art/build_art.py 가 만들어요. 직접 고치지 않아요. */\n(function (VB) { VB.PARTS = " + json.dumps(D, separators=(",", ":")) + ";\n})(this.VB = this.VB || {});\n")

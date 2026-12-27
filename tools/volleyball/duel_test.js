@@ -1,6 +1,6 @@
 /* 맞대결 시험: 늦게 가고, 들쭉날쭉하고, 차례가 바뀌는 인터넷을 흉내 내서 두 기기의 점수와 판정이 같은지 봐요.
    node tools/volleyball/duel_test.js [판 수] */
-const load = require('./load.js'), F = ['config', 'names', 'teams', 'ball', 'rules', 'match', 'brain', 'pose', 'duel'], mkbot = require('./bot.js'), N = +process.argv[2] || 4; let bad = 0, good = 0;
+const load = require('./load.js'), F = ['config', 'names', 'teams', 'ball', 'rules', 'match', 'brain', 'call', 'pose', 'duel'], mkbot = require('./bot.js'), N = +process.argv[2] || 4; let bad = 0, good = 0;
 const ok = (v, n) => { if (v) good++; else { bad++; console.log('✗', n); } };
 // 기기마다 앱을 따로 불러요(전역이 섞이지 않게)
 function pair(o) {

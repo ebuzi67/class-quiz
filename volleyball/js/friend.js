@@ -58,7 +58,7 @@
   }
   function go2() { if (again.me && again.you && R.role === 'host' && R.st === 'in') start(null); }
   function plain(n, max) { return n >= 0 && n <= max && n === Math.floor(n); }
-  function keepOk(k, goal) { return k && Array.isArray(k.score) && k.score.length === 2 && plain(k.score[0], 199) && plain(k.score[1], 199) && VB.Rules.winner(k.score, goal) < 0 && k.sv && plain(k.sv.team, 1) && Array.isArray(k.sv.idx) && plain(k.sv.idx[0], 3) && plain(k.sv.idx[1], 3) ? k : null; }
+  function keepOk(k, goal) { return k && Array.isArray(k.score) && k.score.length === 2 && plain(k.score[0], 199) && plain(k.score[1], 199) && VB.Rules.winner(k.score, goal) < 0 && k.sv && plain(k.sv.team, 1) && Array.isArray(k.sv.idx) && plain(k.sv.idx[0], 3) && plain(k.sv.idx[1], 3) ? Object.assign({}, k, { left: Array.isArray(k.left) && k.left.length === 2 && k.left.every(function (n) { return plain(n, 2); }) ? k.left : null }) : null; }
 
   // 들어온 아이의 화면은 거울처럼 뒤집혀 있어서, 왼쪽과 오른쪽 단추도 함께 뒤집어야 보이는 쪽으로 움직여요
   function turned() { var i = I.read(), l = i.left; i.left = i.right; i.right = l; return i; }
@@ -83,18 +83,22 @@
       if (d.over) this.done();
     },
     event: function (e, m) {
-      var G = this.g; H.event(m, e, { drill: false }); if (e.type === 'serve') G.say = null; if (e.type === 'point') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'ready') { G.say = null; G.mp = [0, 1].filter(function (t) { return VB.Rules.matchPoint(m.score, t, m.goal); })[0]; if (G.mp === undefined) G.mp = -1; }
+      var G = this.g; H.event(m, e, { drill: false }); if (e.type === 'serve') G.say = null; if (e.type === 'point') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'verdict') { G.say = W.why(m, e.point); G.sayPt = e.point; } if (e.type === 'rest') G.tips = W.coachTips(m, this.my); if (e.type === 'ready') { G.say = null; G.mp = [0, 1].filter(function (t) { return VB.Rules.matchPoint(m.score, t, m.goal); })[0]; if (G.mp === undefined) G.mp = -1; }
     },
     done: function () { // 끝 화면은 내 팀이 왼쪽인 것처럼 바꿔서 보여요
       var c = this.d.c, my = this.my, b = c.bests[my], w = c.winner === my ? 0 : 1, T = c.teams, one = function (a) { return [a[my], a[1 - my]]; }; R.playing = false; R.keep = null; R.note(); S.play(w ? 'cheer' : 'win'); if (!w) { D().wins++; VB.Store.save(); } this.d = null;
       A().go('end', { duel: true, w: w, G: { m: { human: true, teams: one(T), score: one(c.score), stat: c.stats[my], best: b && Object.assign({}, b, { team: 0, score: one(b.score) }) } } }); on(); H.confetti(T[c.winner].color, 60);
     },
     draw: function (g) {
-      var G = this.g, d = this.d, m, me = this; if (!d) return; m = G.m; G.draw(g); var sk = m.hu[this.my].skills, n = m.next, mine = n && n.human && n.team === m.my, by = Math.min(By() - 14, 760), sv = m.phase === 'serve' && m.sv.team === m.my && m.mine(m.my, 'serve');
+      var G = this.g, d = this.d, m, me = this; if (!d) return; m = G.m; G.draw(g); var go = m.phase === 'rest' && G.rest(g, m.rdy[this.my]), sk = m.hu[this.my].skills, n = m.next, mine = n && n.human && n.team === m.my, by = Math.min(By() - 14, 760), sv = m.phase === 'serve' && m.sv.team === m.my && m.mine(m.my, 'serve');
       if (U.round(g, 'pause', Rx() - 50, Ty() + 50, 32, 'pause')) this.stop(true);
+      if (G.busy()) { I.pads = []; if (go) { S.play('click'); I.call(); } this.walls(g, d); return; }
       H.steps(g, m); H.controls(g, m, { move: true, jump: sk.atk || sk.block, ball: Object.keys(sk).length > (sk.block ? 1 : 0), aim: sk.atk, ballText: sv ? '서브' : mine ? { rec: '받기', dig: '받기', set: '올리기', atk: '때리기', over: '넘기기' }[n.skill] : '공', jumpOff: m.last && m.last.skill === 'serve' && m.last.team !== m.my && m.phase === 'rally' });
       if (sv && m.power < 0) U.note(g, 640, 590, [W.keys.serve[I.touch ? 1 : 0]], 26); else if (!I.touch && m.score[0] + m.score[1] < 1 && m.phase !== 'point') H.keysFor(g, sk, by - 48);
-      if (m.phase === 'point' && G.say) Sc.play.say(g, G.say, 640, by - 96, 560);
+      if (m.phase === 'point' && G.say) { Sc.play.say(g, G.say, 640, by - 96, 560); if (VB.Show.ask(g, m, by)) I.call(); }
+      this.walls(g, d);
+    },
+    walls: function (g, d) {
       if (R.st === 'lost' || R.st === 'wait') this.wall(g, '친구와 끊겼어요', '다시 잇고 있어요. 잠깐만 기다려요' + '...'.slice(0, 1 + Math.floor(Date.now() / 500) % 3), false);
       else if (this.pause) this.wall(g, '잠깐 멈췄어요', '친구 화면도 함께 멈춰 있어요.', true);
       else if (this.they) this.wall(g, '친구가 잠깐 멈췄어요', '친구가 계속하기를 누르면 이어져요.', false);

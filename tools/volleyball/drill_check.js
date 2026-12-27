@@ -1,5 +1,5 @@
 /* 연습 여섯 가지: 딱 맞게 누르면 거의 다 되고, 많이 어긋나면 안 되어야 해요. node tools/volleyball/drill_check.js */
-const VB = require('./load.js')(['config', 'teams', 'ball', 'rules', 'match', 'brain', 'words', 'practice', 'parts', 'pose']), bot = require('./bot.js')(VB); const L = VB.Teams.league(1);
+const VB = require('./load.js')(['config', 'teams', 'ball', 'rules', 'match', 'brain', 'call', 'words', 'practice', 'parts', 'pose']), bot = require('./bot.js')(VB); const L = VB.Teams.league(1);
 function play(skill, speed, o) {
   const d = new VB.Drill({ skill, speed, me: L[0].players[0], teams: [L[0], L[1]], seed: o.seed || 3 }), b = bot(Object.assign({ walk: speed !== 'slow', dist: () => d.tgt }, o)); d.total = o.n || 10; let n = 0; const T = {};
   while (!d.over && n++ < 200000) { d.step(b(d.m), d.m.sp.time / 60); d.m.takeEvents().forEach(e => d.event(e)); if (d.res && d.res.done && !d.res.k) { d.res.k = 1; T[d.res.text] = (T[d.res.text] || 0) + 1; } if (d.wait > 1.5) d.next(); }
