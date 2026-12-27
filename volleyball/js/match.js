@@ -1,26 +1,28 @@
 /* 경기 엔진. 직접 뛰기, 경기 구경, 기술 연습이 모두 이 계산 하나를 써요.
-   다른 것은 선수를 누가 움직이느냐뿐이에요: 아이(input) 아니면 컴퓨터(brain.js). */
+   다른 것은 선수를 누가 움직이느냐뿐이에요: 아이(input) 아니면 컴퓨터(brain.js).
+   친구와 맞대결에서는 두 팀 모두에 아이가 한 명씩 있어요(hu[0], hu[1]). my는 이 화면을 보는 아이의 팀이에요. */
 (function (VB) {
   'use strict';
   var C = VB.CFG, B = VB.Ball, R = VB.Rules, J = C.JUMP, JV = 2 * J.peak / J.rise, JG = JV / J.rise;
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function side(t) { return t ? 1 : -1; }
 
-  /* opt: teams, seed, human{skills,speed,me}, serve, score, headless, drill */
+  /* opt: teams, seed, human{skills,speed}, human2(맞대결의 상대), my, goal(11 또는 25), serve, score, headless, drill */
   function Match(opt) {
     this.opt = opt; this.teams = opt.teams; this.seed = opt.seed || 1; this.r = VB.rng(this.seed);
-    this.human = opt.human || null;                 // {skills:{atk:true..}, speed:'slow'}
+    this.hu = [opt.human || null, opt.human2 || null]; // {skills:{atk:true..}, speed:'slow'}
+    this.human = this.hu[0]; this.my = opt.my || 0; this.goal = R.goal(opt.goal); this.duel = !!opt.human2;
     this.sp = C.SPEED[this.human ? this.human.speed : 'normal'];
     // 내가 맡은 기술이 많을수록 상대가 조금 더 살살 해요
-    var nsk = this.human ? VB.SKILLS.filter(function (k) { return opt.human.skills[k]; }).length : 1; this.ease = this.human ? this.sp.ease[0] + (this.sp.ease[1] - this.sp.ease[0]) * Math.max(0, nsk - 1) / 5 : 0;
+    var nsk = this.human ? VB.SKILLS.filter(function (k) { return opt.human.skills[k]; }).length : 1; this.ease = this.human && !this.duel ? this.sp.ease[0] + (this.sp.ease[1] - this.sp.ease[0]) * Math.max(0, nsk - 1) / 5 : 0;
     this.score = opt.score ? opt.score.slice() : [0, 0];
     this.sv = opt.sv ? { team: opt.sv.team, idx: opt.sv.idx.slice() } : { team: opt.serve || 0, idx: [0, 0] };
     this.headless = !!opt.headless; this.drill = opt.drill || null;
     this.events = []; this.log = []; this.time = 0; this.real = 0; this.freeze = 0;
     this.f = null; this.bt = 0; this.ball = { x: 0, z: 3, h: 1, held: null };
     this.aim = [{ hard: 0, deep: 0, tip: 0 }, { hard: 0, deep: 0, tip: 0 }];
-    this.stat = { atk: [0, 0, 0, 0], rec: [0, 0, 0, 0], set: [0, 0, 0, 0], serve: [0, 0, 0, 0], block: [0, 0, 0, 0], dig: [0, 0, 0, 0] }; // [한 횟수, 잘된 것, 일찍, 늦게]
-    this.best = null; this.hist = []; this.winner = -1; this.point = null;
+    this.stats = [0, 1].map(function () { return { atk: [0, 0, 0, 0], rec: [0, 0, 0, 0], set: [0, 0, 0, 0], serve: [0, 0, 0, 0], block: [0, 0, 0, 0], dig: [0, 0, 0, 0] }; }); // [한 횟수, 잘된 것, 일찍, 늦게]
+    this.bests = [null, null]; this.errs = [null, null]; this.missT = [0, 0]; this.hist = []; this.winner = -1; this.point = null;
     var m = this;
     this.p = [0, 1].map(function (t) {
       return m.teams[t].players.map(function (info, i) {
@@ -28,15 +30,17 @@
       });
     });
     this.all = this.p[0].concat(this.p[1]);
-    this.star = this.p[0][0];                       // 내 선수(공격수 자리)
-    this.me = this.human ? this.star : null;
+    this.stars = [this.p[0][0], this.p[1][0]];      // 아이의 선수(공격수 자리)
+    this.mes = [this.hu[0] ? this.stars[0] : null, this.hu[1] ? this.stars[1] : null]; // 지금 아이가 움직이는 선수
     if (!this.drill) this.toServe(true);
   }
   var P = Match.prototype;
+  // 이 화면을 보는 아이의 것: m.me, m.star, m.lastErr, m.stat, m.best
+  [['me', 'mes'], ['star', 'stars'], ['lastErr', 'errs'], ['stat', 'stats'], ['best', 'bests']].forEach(function (n) { Object.defineProperty(P, n[0], { get: function () { return this[n[1]][this.my]; }, set: function (v) { this[n[1]][this.my] = v; } }); });
 
   P.emit = function (type, d) { if (this.headless) return; d = d || {}; d.type = type; this.events.push(d); };
   P.takeEvents = function () { var e = this.events; this.events = []; return e; };
-  P.mine = function (t, skill) { return !!(this.human && t === 0 && this.human.skills[skill]); };
+  P.mine = function (t, skill) { return !!(this.hu[t] && this.hu[t].skills[skill]); };
   P.lift = function (p) { return p.jt < 0 ? 0 : Math.max(0, JV * p.jt - 0.5 * JG * p.jt * p.jt); };
   P.win = function (human) { // 맞는 때의 넉넉함(계산 속 시간으로)
     if (!human) return C.WIN;
@@ -52,7 +56,7 @@
     this.server = this.p[this.sv.team][this.sv.idx[this.sv.team] % 4];
     for (var i = 0; i < 8; i++) { var p = this.all[i]; p.act = null; p.actT = 0; p.jt = -1; p.wait = 0; p.mood = 0; }
     if (first) { this.placeAll(); }
-    if (this.human) this.me = this.mine(this.sv.team, 'serve') ? this.server : this.star;
+    for (i = 0; i < 2; i++) if (this.hu[i]) this.mes[i] = i === this.sv.team && this.mine(i, 'serve') ? this.server : this.stars[i];
     this.ball.held = this.server;
     this.emit('ready', { team: this.sv.team, human: this.mine(this.sv.team, 'serve') });
   };
@@ -116,31 +120,32 @@
     if (skill !== 'atk' && nx.tc < 0.12) nx.tc = 0.12;
     this.next = nx;
     if (!human) VB.Brain.touch(this, nx);
-    if (team === 0 && this.human) {
-      if (human) { this.me = p; }
-      else if (!this.human.skills.block || this.me === p) this.me = this.star;
+    if (this.hu[team]) {
+      if (human) { this.mes[team] = p; }
+      else if (!this.hu[team].skills.block || this.mes[team] === p) this.mes[team] = this.stars[team];
     }
     // 상대가 때리려고 하면 막을 선수를 정해요
     if (skill === 'atk') {
       this.atkInfo = { team: team, z: c.z, x: c.x, p: p };
       var o = this.p[1 - team], a = o[2], b = o[0];
       this.blocker = a.off ? b : b.off ? a : Math.abs(a.z - c.z) + Math.abs(a.x) * 0.5 < Math.abs(b.z - c.z) + Math.abs(b.x) * 0.5 + 0.9 ? a : b;
-      if (this.mine(1 - team, 'block')) { this.me = this.blocker; this.emit('cue', { skill: 'block' }); }
+      if (this.mine(1 - team, 'block')) { this.mes[1 - team] = this.blocker; this.emit('cue', { skill: 'block', team: 1 - team }); }
       VB.Brain.defend(this, 1 - team);
     } else if (skill !== 'over') this.atkInfo = null;
-    if (human) this.emit('cue', { skill: skill });
+    if (human) this.emit('cue', { skill: skill, team: team });
   };
   P.standX = function (c, skill, team) { return c.x + side(team) * C.STEP[skill]; };
   P.reachTime = function (p, c, skill) { var dx = this.standX(c, skill, p.t) - p.x, dz = c.z - p.z; return Math.max(0, Math.sqrt(dx * dx + dz * dz) - 0.5) / C.RUN; };
 
   // ---------- 1초에 60번 ----------
+  // inp: 아이의 버튼. 맞대결에서는 [왼쪽 팀 아이, 오른쪽 팀 아이]
   P.step = function (inp, dt) {
-    dt = dt || C.DT; var i, p; inp = inp || VB.NOINPUT;
+    dt = dt || C.DT; var i, p; inp = Array.isArray(inp) ? inp : [inp || VB.NOINPUT, VB.NOINPUT];
     this.time += dt; this.pt += dt;
     if (this.phase === 'serve') this.stepServe(inp, dt);
     else if (this.phase === 'rally') this.stepRally(inp, dt);
     else if (this.phase === 'point') this.stepPoint(dt);
-    for (i = 0; i < 8; i++) { p = this.all[i]; if (p.off) continue; this.move(p, inp, dt); if (!this.headless) VB.Pose.step(this, p, dt); }
+    for (i = 0; i < 8; i++) { p = this.all[i]; if (p.off) continue; this.move(p, inp[p.t], dt); if (!this.headless && !this.duel) VB.Pose.step(this, p, dt); }
     this.moveBall(dt);
   };
   P.moveBall = function () {
@@ -150,7 +155,7 @@
   };
 
   P.stepServe = function (inp, dt) {
-    var h = this.mine(this.sv.team, 'serve'), s = this.server;
+    var h = this.mine(this.sv.team, 'serve'), s = this.server; inp = inp[this.sv.team];
     if (h) {
       if (this.pt > 0.35 && this.power < 0 && inp.ballPress) { this.power = 0; this.pw = 0; this.emit('charge'); }
       if (this.power >= 0) {
@@ -171,21 +176,23 @@
     else f = B.over(from, to, T, C.NET + 0.22);
     this.power = -1; this.phase = 'rally'; this.pt = 0; this.rally = 1; s.act = 'spike'; s.actT = 0.35;
     this.last = { p: s, team: t, skill: 'serve', kind: 'serve', q: q, human: !!human, err: 0, x: from.x, z: from.z, h: from.h };
-    this.hist.push(this.last); this.count = [0, 0]; if (human) this.count2('serve', dist > 0.9 && dist < 6.5, dist > 3 ? 1 : -1);
+    this.hist.push(this.last); this.count = [0, 0]; if (human) this.count2(t, 'serve', dist > 0.9 && dist < 6.5, dist > 3 ? 1 : -1);
     this.emit('serve', { p: s, human: !!human, power: q });
     this.launch(f, {});
   };
 
   P.stepRally = function (inp, dt) {
-    this.bt += dt; var nx = this.next, me = this.me;
-    // 점프는 언제든 할 수 있어요
-    if (this.human && me && inp.jump && me.jt < 0 && me.actT <= 0) {
-      if (!(this.last && this.last.skill === 'serve' && this.last.team === 1)) { me.jt = 0; me.jumpAt = this.bt; this.emit('jump', { p: me }); }
+    this.bt += dt; var nx = this.next, t, me;
+    for (t = 0; t < 2; t++) { // 점프는 언제든 할 수 있어요. 상대 서브만 빼고요
+      me = this.mes[t];
+      if (this.hu[t] && me && inp[t].jump && me.jt < 0 && me.actT <= 0 && !(this.last && this.last.skill === 'serve' && this.last.team !== t)) { me.jt = 0; me.jumpAt = this.bt; this.emit('jump', { p: me }); }
     }
-    if (nx && !nx.done) {
-      if (nx.human) this.humanTouch(nx, inp); else VB.Brain.step(this, nx);
-    } else if (this.human && inp.ballPress && this.missAt && this.time - this.missAt < 0.45) { this.missAt = 0; this.emit('late', { p: me }); }
-    else if (this.human && inp.ballPress && me && me.actT <= 0 && !nx) { me.act = me.jt >= 0 ? 'spike' : 'bump'; me.actT = 0.25; }
+    if (nx && !nx.done) { if (nx.human) this.humanTouch(nx, inp[nx.team]); else VB.Brain.step(this, nx); }
+    else for (t = 0; t < 2; t++) {
+      me = this.mes[t]; if (!this.hu[t] || !inp[t].ballPress) continue;
+      if (this.missT[t] && this.time - this.missT[t] < 0.45) { this.missT[t] = 0; this.emit('late', { p: me }); }
+      else if (me && me.actT <= 0 && !nx) { me.act = me.jt >= 0 ? 'spike' : 'bump'; me.actT = 0.25; }
+    }
     if (this.next === nx && nx && this.atkInfo) VB.Brain.block(this);
     if (this.phase !== 'rally') return;
     // 네트 위에서 막기
@@ -215,19 +222,19 @@
       if (t >= nx.tc - 0.05 || nx.err > -0.05) { nx.done = true; this.touch(nx, nx.err, nx.aim, true); }
       return;
     }
-    if (t > nx.tc + w.ok || t >= this.tLand - 0.02) { nx.done = true; this.count2(nx.key, 0, 9); this.missAt = this.time; this.emit('miss', { p: p, skill: nx.key }); this.rescue(nx); }
+    if (t > nx.tc + w.ok || t >= this.tLand - 0.02) { nx.done = true; this.count2(nx.team, nx.key, 0, 9); this.missT[nx.team] = this.time; this.emit('miss', { p: p, skill: nx.key }); this.rescue(nx); }
   };
-  P.count2 = function (key, good, err) { var s = this.stat[key]; s[0]++; if (good) s[1]++; else if (err > 0) s[3]++; else if (err < 0) s[2]++; };
+  P.count2 = function (t, key, good, err) { var s = this.stats[t][key]; s[0]++; if (good) s[1]++; else if (err > 0) s[3]++; else if (err < 0) s[2]++; };
   // 천천히에서는 놓친 공을 친구가 한 번 살려 줘요
   P.rescue = function (nx) {
     if (this.drill || !this.human || this.human.speed !== 'slow' || this.f.saved) return;
     var c = null, h, t, best = null, m = this;
     for (h = 1.1; h >= 0.4; h -= 0.35) { t = B.down(this.f, h); if (t > this.bt + 0.05) { c = B.at(this.f, t); break; } }
     if (!c) return;
-    this.p[0].forEach(function (q) { if (!q.off && q !== nx.p && R.canTouch(q, m.last)) { var d = m.reachTime(q, c, 'rec'); if (d < 1.1 && (!best || d < best.d)) best = { q: q, d: d }; } });
+    this.p[nx.team].forEach(function (q) { if (!q.off && q !== nx.p && R.canTouch(q, m.last)) { var d = m.reachTime(q, c, 'rec'); if (d < 1.1 && (!best || d < best.d)) best = { q: q, d: d }; } });
     if (!best) return;
     this.f.saved = true;
-    this.next = { team: 0, p: best.q, skill: 'over', key: 'atk', tc: t, c: c, human: false, err: null, done: false, from: { x: best.q.x, z: best.q.z }, save: true, ai: 0.05, low: true };
+    this.next = { team: nx.team, p: best.q, skill: 'over', key: 'atk', tc: t, c: c, human: false, err: null, done: false, from: { x: best.q.x, z: best.q.z }, save: true, ai: 0.05, low: true };
     this.emit('save', { p: best.q });
   };
 
@@ -237,9 +244,9 @@
     var dx = Math.abs(p.x - this.standX(nx.c, sk, nx.team)), dz = human ? 0 : Math.abs(p.z - nx.c.z), far = human ? this.sp.far : 1.0 + C.STAT.reach * (info.수비 - 3), near = human ? this.sp.near : 0.45;
     var d = human ? dx : Math.sqrt(dx * dx + dz * dz);
     if (nx.save) { far = 9; d = 0; }
-    if (d > far) { if (human) { this.count2(nx.key, 0, 0); this.emit('far', { p: p, skill: nx.key, dir: this.standX(nx.c, sk, nx.team) - p.x }); } p.act = sk === 'atk' ? 'spike' : sk === 'set' ? 'set' : 'dig'; p.actT = 0.4; this.missBy = p; if (human) this.rescue(nx); return false; }
+    if (d > far) { if (human) { this.count2(nx.team, nx.key, 0, 0); this.emit('far', { p: p, skill: nx.key, dir: this.standX(nx.c, sk, nx.team) - p.x }); } p.act = sk === 'atk' ? 'spike' : sk === 'set' ? 'set' : 'dig'; p.actT = 0.4; this.missBy = p; if (human) this.rescue(nx); return false; }
     var q = this.timing(err, w) * (1 - 0.5 * clamp((d - near) / (far - near), 0, 1)), lf = this.lift(p);
-    if (human) this.lastErr = { skill: nx.key, err: err, w: w, q: q };
+    if (human) this.errs[nx.team] = { skill: nx.key, err: err, w: w, q: q };
     var o = { p: p, team: nx.team, skill: sk === 'over' ? 'over' : sk, kind: null, q: q, err: err, human: !!human, x: b.x, z: b.z, h: b.h, perfect: Math.abs(err) <= w.perfect && d <= near };
     var prev = this.last; this.last = o; this.hist.push(o); this.count[nx.team]++; this.rally++;
     var from = { x: b.x, z: b.z, h: b.h }, r = this.r, g = VB.gauss, f, good = false;
@@ -247,6 +254,7 @@
     if (sk === 'rec' || sk === 'dig') {
       var hard = prev.kind === 'hard' ? C.FLOW.hard + C.STAT.pow * (prev.p.info.힘 - 3) : prev.kind === 'deep' ? C.FLOW.deep : prev.kind === 'tip' ? C.FLOW.tip : prev.kind === 'serve' ? 0.13 + 0.02 * prev.p.info.힘 : prev.stuff ? 0.3 : 0.08;
       if (human) hard *= 0.55;
+      if (this.duel && this.rally > 12) hard += (this.rally - 12) * 0.06; // 맞대결에서 둘 다 잘해 공이 오래 오가면 받기가 조금씩 어려워져요
       var e = q - hard * (prev.q || 0.7) + (human ? 0.05 : 0); o.eff = e;
       p.act = sk === 'dig' ? 'dig' : 'bump'; p.actT = 0.42;
       if (e < 0.17) { // 엉뚱한 곳으로 튀어요
@@ -270,14 +278,14 @@
       f = B.over(from, { x: -s * clamp(4.3 + g(r) * (1.15 - q) * 0.9, 2, 6.2), z: clamp(3.2 + g(r) * 1.3, 0.8, 5.8), h: C.BALL }, 1.35, C.NET + 0.35);
       p.act = b.h > 1.5 ? 'set' : 'bump'; p.actT = 0.4; good = q > 0.5;
     }
-    if (human) { this.count2(nx.key, good, Math.abs(err) > w.perfect ? err : 0); o.good = good; }
+    if (human) { this.count2(nx.team, nx.key, good, Math.abs(err) > w.perfect ? err : 0); o.good = good; }
     this.emit('touch', { p: p, skill: sk, q: q, err: err, human: !!human, perfect: o.perfect, kind: o.kind, weak: !!o.weak, good: good, shank: !!o.shank, x: b.x, z: b.z, h: b.h });
     if (human && o.perfect) this.freeze = sk === 'atk' && !o.weak ? 0.09 : 0.045; else if (human) this.freeze = 0.03;
     this.launch(f, { spin: sk === 'atk' ? 3 : 1 });
     return true;
   };
   P.pickAttacker = function (t, setter) {
-    if (this.mine(t, 'atk') && setter !== this.star) return this.star;
+    if (this.mine(t, 'atk') && setter !== this.stars[t]) return this.stars[t];
     var a = this.p[t][0], b = this.p[t][2]; if (b.off) return a; if (a.off) return b; if (a === setter) return b; if (b === setter) return a;
     return this.r() < 0.6 ? a : b;
   };
@@ -314,15 +322,15 @@
       if (Math.abs(p.x) < (hu ? 1.35 : 1.1) && Math.abs(p.z - b.z) < wz && b.h < reach && b.h > C.NET) bl = { p: p, hu: hu, room: reach - b.h, dz: Math.abs(p.z - b.z) / wz };
     });
     var me = this.mine(team, 'block') ? this.blocker : null;
-    if (me) { var je = me.jt < 0 ? null : me.jt - J.rise; this.lastErr = { skill: 'block', err: je === null ? null : -je, hit: !!bl, w: { perfect: 0.1, ok: 0.3 } }; }
+    if (me) { var je = me.jt < 0 ? null : me.jt - J.rise; this.errs[team] = { skill: 'block', err: je === null ? null : -je, hit: !!bl, w: { perfect: 0.1, ok: 0.3 } }; }
     fact.jt = this.blocker ? this.blocker.jt : -1; L.block = fact;
-    if (!bl) { if (me) { this.count2('block', 0, me.jt < 0 ? 1 : me.jt > J.rise ? -1 : 1); this.emit('blockmiss', { p: me, jt: me.jt }); } return false; }
+    if (!bl) { if (me) { this.count2(team, 'block', 0, me.jt < 0 ? 1 : me.jt > J.rise ? -1 : 1); this.emit('blockmiss', { p: me, jt: me.jt }); } return false; }
     var p = bl.p, s = side(team), g = VB.gauss, r = this.r, tm = 1 - Math.min(1, Math.abs(p.jt - J.rise) / 0.34);
     var q = bl.hu ? 0.45 + 0.55 * tm : clamp(0.34 * tm + 0.3 * (1 - bl.dz) + C.STAT.high * (p.info.높이 - 3) + C.STAT.blockT * (p.info.눈치 - 3) + 0.22 - (L.kind === 'hard' ? 0.02 * (L.p.info.힘 - 3) : 0) + g(r) * 0.12, 0, 1);
     var from = { x: s * 0.16, z: b.z, h: b.h }, f, stuff = q > (bl.hu ? 0.72 + r() * 0.36 : C.FLOW.stuff);
     var o = { p: p, team: team, skill: 'block', kind: 'block', q: q, human: bl.hu, x: from.x, z: from.z, h: from.h, stuff: stuff, victim: L.p, perfect: tm > 0.7 };
     this.hist.push(o); this.count = [0, 0]; this.rally++;
-    if (bl.hu) this.count2('block', 1, 0);
+    if (bl.hu) this.count2(team, 'block', 1, 0);
     this.last = o;
     if (stuff) f = B.lob(from, { x: -s * (0.9 + r() * 2.2), z: clamp(b.z + g(r) * 0.8, 0.3, 6.2), h: C.BALL }, 0.5 + r() * 0.12);
     else f = B.lob(from, { x: s * (2 + r() * 2.8), z: clamp(b.z + g(r) * 1.2, 0.4, 6.1), h: C.BALL }, 1.05 + r() * 0.25);
@@ -357,19 +365,19 @@
     this.log.push({ win: win, why: why, touches: this.rally });
     this.consider(L);
     for (var i = 0; i < 8; i++) { var p = this.all[i]; p.mood = p.t === win ? 1 : -1; p.wait = 0.15 + 0.1 * p.i; }
-    this.sv = R.nextServe(this.sv, win); this.winner = this.drill ? -1 : R.winner(this.score);
+    this.sv = R.nextServe(this.sv, win); this.winner = this.drill ? -1 : R.winner(this.score, this.goal);
     this.emit('point', { win: win, why: why, point: this.point, over: this.winner >= 0 });
     this.emit('land', { x: at.x, z: at.z, inn: at.inn });
   };
   // 오늘의 멋진 장면 후보
   P.consider = function (L) {
-    var pt = this.point, v = 0, mine = this.human ? pt.win === 0 : true; if (!L || !mine) return;
+    var pt = this.point, v = 0, k = this.hu[pt.win] ? pt.win : 0, B0 = this.bests; if (!L || (this.human && !this.hu[pt.win])) return;
     if (L.team !== pt.win) return;
     if (L.skill === 'atk') v = 3 + L.q; else if (L.skill === 'block') v = 4 + L.q; else if (L.skill === 'serve') v = 2.5 + L.q; else return;
     if (this.human) v += L.human ? 6 : 0; v += Math.min(3, pt.rally * 0.12); if (this.winnerNow()) v += 1.5;
-    if (!this.best || v >= this.best.v) this.best = { v: v, why: pt.why, kind: L.kind, skill: L.skill, name: L.p.info.name, no: L.p.info.no, team: L.team, me: !!L.human, rally: pt.rally, last: this.winnerNow(), score: pt.score };
+    if (!B0[k] || v >= B0[k].v) B0[k] = { v: v, why: pt.why, kind: L.kind, skill: L.skill, name: L.p.info.name, no: L.p.info.no, team: L.team, me: !!L.human, rally: pt.rally, last: this.winnerNow(), score: pt.score };
   };
-  P.winnerNow = function () { return R.winner(this.score) >= 0; };
+  P.winnerNow = function () { return R.winner(this.score, this.goal) >= 0; };
   P.stepPoint = function (dt) {
     this.bt += dt; var f = this.f;
     if (f && f.h + f.vh * this.bt - 0.5 * C.G * this.bt * this.bt < C.BALL && this.bt > 0.02) { // 통통 튀다가 굴러가요
@@ -384,7 +392,7 @@
   P.move = function (p, inp, dt) {
     if (p.jt >= 0) { p.jt += dt; if (p.jt > 0.05 && this.lift(p) <= 0) { p.jt = -1; if (!this.headless) this.emit('foot', { p: p }); } }
     if (p.actT > 0) { p.actT -= dt; if (p.actT <= 0) p.act = null; }
-    var nx = this.next, hu = this.human && p === this.me, run = C.RUN, s = side(p.t);
+    var nx = this.next, hu = this.hu[p.t] && p === this.mes[p.t], run = C.RUN, s = side(p.t);
     if (this.phase === 'point' || this.phase === 'end') { p.vx *= 0.86; p.vz *= 0.86; p.x += p.vx * dt; p.z += p.vz * dt; if (p.mood > 0 && p.jt < 0 && this.pt > p.wait && this.pt < 1.7 && (p.i % 2 === 0)) { p.jt = 0; p.wait += 0.95; } return; }
     this.homeOf(p);
     var on = nx && nx.p === p && !nx.done;
@@ -397,7 +405,7 @@
     var vx, vz, dir = 0;
     if (hu && this.phase !== 'serve') dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     if (hu) {
-      var ideal = p.tx, k = this.sp.assist, blockNow = !on && this.atkInfo && this.atkInfo.team !== p.t && p === this.blocker && this.mine(0, 'block');
+      var ideal = p.tx, k = this.sp.assist, blockNow = !on && this.atkInfo && this.atkInfo.team !== p.t && p === this.blocker && this.mine(p.t, 'block');
       if (on) {
         nx.idle = dir ? 0 : nx.idle + dt; if (dir) nx.manual = true;
         if (nx.skill === 'atk' && nx.home === undefined && this.bt < nx.tc - 0.95) ideal += s * 1.5; // 도움닫기 자리
@@ -419,6 +427,18 @@
     if (p.x * s < 0.42) { p.x = s * 0.42; if (p.vx * s < 0) p.vx = 0; }  // 네트 앞에서 저절로 멈춰요
     p.x = clamp(p.x, -9.4, 9.4); p.z = clamp(p.z, -0.6, 7.1);
     p.run += Math.sqrt(p.vx * p.vx + p.vz * p.vz) * dt;
+  };
+
+  // ---------- 지금 모습을 그대로 베끼기(맞대결에서 앞일을 미리 그려 볼 때 써요) ----------
+  var SAME = { opt: 1, teams: 1, info: 1, hu: 1, human: 1, sp: 1, drill: 1 };
+  P.copy = function () {
+    var seen = new Map();
+    function cp(v) {
+      if (v === null || typeof v !== 'object') return v; var o = seen.get(v), k; if (o) return o;
+      if (Array.isArray(v)) { o = []; seen.set(v, o); for (k = 0; k < v.length; k++) o.push(cp(v[k])); return o; }
+      o = {}; seen.set(v, o); for (k in v) o[k] = SAME[k] ? v[k] : cp(v[k]); return o;
+    }
+    var m = Object.create(P), k; seen.set(this, m); for (k in this) if (Object.prototype.hasOwnProperty.call(this, k)) m[k] = k === 'r' ? this.r.copy() : k === 'events' || k === 'log' ? [] : SAME[k] ? this[k] : cp(this[k]); return m;
   };
 
   VB.NOINPUT = { left: false, right: false, jump: false, ballPress: false, ballHeld: false, aim: 'hard' };

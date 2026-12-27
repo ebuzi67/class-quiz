@@ -32,14 +32,14 @@
       case 'save': H.pop(W.pop.save, V.X(e.p.x, e.p.z), V.Y(e.p.z, 2.2), K.blue, 34); break;
       case 'charge': S.play('charge'); break;
       case 'ready': S.play('whistle', 0.5); break;
-      case 'point': if (!o.drill) { S.play('whistle'); V.cheer[e.win] = 1; S.play('cheer', e.win === 0 || !m.human ? 1 : 0.55); if (m.human && e.win === 1) S.play('aww'); } break;
+      case 'point': if (!o.drill) { S.play('whistle'); V.cheer[e.win === m.my ? 0 : 1] = 1; S.play('cheer', e.win === m.my || !m.human ? 1 : 0.55); if (m.human && e.win !== m.my) S.play('aww'); } break;
     }
   };
   H.update = function (m, dt) {
     var i; H.t += dt; V.t += dt; H.shake *= Math.exp(-dt * 9); V.netShake *= Math.exp(-dt * 6); V.cheer[0] = Math.max(0, V.cheer[0] - dt * 0.38); V.cheer[1] = Math.max(0, V.cheer[1] - dt * 0.38);
     for (i = H.pops.length - 1; i >= 0; i--) { H.pops[i].a += dt; if (H.pops[i].a > H.pops[i].l) H.pops.splice(i, 1); }
     for (i = H.parts.length - 1; i >= 0; i--) { var p = H.parts[i]; p.a += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'line') { p.vx *= 0.9; p.vy *= 0.9; } if (p.a > p.l) H.parts.splice(i, 1); }
-    var b = m && m.ball; if (b && !b.held) { V.rot = (V.rot || 0) + dt * (m.f ? VB.clamp(m.f.vx * 1.6, -16, 16) : 0); H.trail.push([V.X(b.x, b.z), V.Y(b.z, b.h), V.kz(b.z)]); if (H.trail.length > 15) H.trail.shift(); } else H.trail.length = 0;
+    var b = m && m.ball; if (b && !b.held) { V.rot = (V.rot || 0) + dt * (m.f ? VB.clamp(m.f.vx * (V.flip ? -1.6 : 1.6), -16, 16) : 0); H.trail.push([V.X(b.x, b.z), V.Y(b.z, b.h), V.kz(b.z)]); if (H.trail.length > 15) H.trail.shift(); } else H.trail.length = 0;
   };
   H.drawTrail = function (g) {
     var T = H.trail, n = T.length, i; if (n < 3) return; g.save();
@@ -63,7 +63,7 @@
   // ---------- 바닥 표시: 설 자리와 내 선수 ----------
   H.under = function (g, m) {
     if (!m.human) return; var nx = m.next, me = m.me;
-    if (nx && nx.human && !nx.done) { var x = m.standX(nx.c, nx.skill, nx.team), pul = 1 + Math.sin(H.t * 9) * 0.05; g.save(); g.globalAlpha = 0.34; g.fillStyle = K.yellow; g.beginPath(); g.ellipse(V.X(x, nx.c.z), V.Y(nx.c.z, 0), 50 * pul, 13.5 * pul, 0, 0, 6.3); g.fill(); g.restore(); V.ring(g, x, nx.c.z, 50 * pul, K.yellow, 5); }
+    if (nx && nx.human && nx.team === m.my && !nx.done) { var x = m.standX(nx.c, nx.skill, nx.team), pul = 1 + Math.sin(H.t * 9) * 0.05; g.save(); g.globalAlpha = 0.34; g.fillStyle = K.yellow; g.beginPath(); g.ellipse(V.X(x, nx.c.z), V.Y(nx.c.z, 0), 50 * pul, 13.5 * pul, 0, 0, 6.3); g.fill(); g.restore(); V.ring(g, x, nx.c.z, 50 * pul, K.yellow, 5); }
     if (me && !me.off && (m.phase === 'rally' || m.phase === 'serve')) V.ring(g, me.x, me.z, 33, '#FFFAF0', 3.5);
   };
   // 공 둘레의 줄어드는 고리
@@ -74,18 +74,18 @@
   }
   H.over = function (g, m) {
     if (!m.human) return; var nx = m.next, me = m.me, w = m.win(true), t = m.bt;
-    if (nx && nx.human && !nx.done && nx.err === null && m.phase === 'rally') {
+    if (nx && nx.human && nx.team === m.my && !nx.done && nx.err === null && m.phase === 'rally') {
       var b = m.ball, left = nx.tc - t, x = V.X(b.x, b.z), y = V.Y(b.z, b.h);
       if (left < 1.05) { var hit = closing(g, x, y, 27, left, 1.0, w); if (hit) U.text(g, W.pop.now, x - 84, y - 26, 38, K.blue, { font: 'title', stroke: '#FFFAF0', sw: 9 }); }
       if (nx.skill === 'atk' && me.jt < 0) { var tj = nx.tc - 0.38 - t; if (Math.abs(tj) < 0.17) H.jumpCue(g, me); H.jumpNow = Math.abs(tj) < 0.2; } else H.jumpNow = false;
     } else H.jumpNow = false;
     // 막기: 뛸 때를 내 선수 둘레의 고리로 알려요
-    if (m.mine(0, 'block') && m.atkInfo && m.atkInfo.team === 1 && nx && nx.skill === 'atk' && me && me === m.blocker && me.jt < 0) {
+    if (m.mine(m.my, 'block') && m.atkInfo && m.atkInfo.team !== m.my && nx && nx.skill === 'atk' && me && me === m.blocker && me.jt < 0) {
       var lj = nx.tc - 0.27 - t; if (lj < 0.8 && lj > -0.3) { closing(g, V.X(me.x, me.z), V.Y(me.z, 0.95), 46, lj, 0.8, { perfect: 0.1, ok: 0.3 }); if (Math.abs(lj) < 0.13) H.jumpCue(g, me); } H.jumpNow = Math.abs(lj) < 0.16;
     }
     // 서브: 떨어질 자리가 코트 위에서 움직여요
-    if (m.phase === 'serve' && m.power >= 0 && m.mine(m.sv.team, 'serve')) {
-      var lx = VB.Match.serveX(m.power), cx = VB.clamp(lx, -0.4, 8.6), inn = lx > 1 && lx < 6.5; V.ring(g, cx, 3.2, 40, inn ? K.yellow : K.coral, 6); V.drawBall(g, V.X(cx, 3.2), V.Y(3.2, 0.12), 11, 0);
+    if (m.phase === 'serve' && m.power >= 0 && m.sv.team === m.my && m.mine(m.my, 'serve')) {
+      var lx = VB.Match.serveX(m.power), cx = VB.clamp(lx, -0.4, 8.6) * (m.my ? -1 : 1), inn = lx > 1 && lx < 6.5; V.ring(g, cx, 3.2, 40, inn ? K.yellow : K.coral, 6); V.drawBall(g, V.X(cx, 3.2), V.Y(3.2, 0.12), 11, 0);
       var x0 = V.X(me.x, me.z) - 66, y0 = V.Y(me.z, 1.9), hh = 130; g.fillStyle = 'rgba(38,52,92,.85)'; g.beginPath(); g.roundRect ? g.roundRect(x0 - 11, y0, 22, hh, 11) : g.rect(x0 - 11, y0, 22, hh); g.fill(); g.fillStyle = inn ? K.yellow : K.coral; var fh = (hh - 8) * m.power; g.fillRect(x0 - 7, y0 + hh - 4 - fh, 14, fh);
     }
     if (me && !me.off && m.phase !== 'end' && m.phase !== 'point' && !H.noMe) { var ax = V.X(me.x, me.z), ay = V.Y(me.z, m.lift(me)) - 196 * V.kz(me.z) - Math.abs(Math.sin(H.t * 4)) * 5; g.fillStyle = K.yellow; g.strokeStyle = K.ink; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(ax - 11, ay - 12); g.lineTo(ax + 11, ay - 12); g.lineTo(ax, ay + 3); g.closePath(); g.stroke(); g.fill(); }
@@ -118,17 +118,17 @@
 
   // ---------- 점수판 ----------
   H.score = function (g, m, o) {
-    o = o || {}; var t = m.teams, y = -V.oy + 12, sv = m.sv.team; if (y < -40) y = -40; U.board(g, 392, y, 496, 84);
-    [0, 1].forEach(function (i) {
-      var x = i ? 655 : 575, c = t[i].color; g.save(); g.fillStyle = '#FFFAF0'; g.beginPath(); if (g.roundRect) g.roundRect(x - 1, y + 14, 52, 56, 7); else g.rect(x - 1, y + 14, 52, 56); g.fill(); g.restore(); U.text(g, m.score[i], x + 25, y + 43, 44, c, { font: 'title', max: 48 });
-      U.text(g, t[i].name, i ? 798 : 482, y + 43, 25, '#FFFAF0', { font: 'title', max: 148 }); g.drawImage(VB.Img['animal/' + t[i].animal], i ? 852 : 356, y + 8, 66 * VB.Img['animal/' + t[i].animal].width / 170, 66);
+    o = o || {}; var t = m.teams, y = -V.oy + 12, sv = m.sv.team; if (y < -40) y = -40; U.board(g, 392, y, 496, 84); // 이 화면을 보는 아이의 팀이 늘 왼쪽이에요
+    [0, 1].forEach(function (k) {
+      var i = m.my ? 1 - k : k, x = k ? 655 : 575, c = t[i].color; g.save(); g.fillStyle = '#FFFAF0'; g.beginPath(); if (g.roundRect) g.roundRect(x - 1, y + 14, 52, 56, 7); else g.rect(x - 1, y + 14, 52, 56); g.fill(); g.restore(); U.text(g, m.score[i], x + 25, y + 43, 44, c, { font: 'title', max: 48 });
+      U.text(g, t[i].name, k ? 798 : 482, y + 43, 25, '#FFFAF0', { font: 'title', max: 130 }); g.drawImage(VB.Img['animal/' + t[i].animal], k ? 852 : 356, y + 8, 66 * VB.Img['animal/' + t[i].animal].width / 170, 66);
     });
-    if (m.phase !== 'end') { V.drawBall(g, sv ? 713 : 567, y + 14, 9, 0.4); }
-    if (o.mp >= 0) U.text(g, '한 점이면 이겨요!', o.mp ? 798 : 482, y + 68, 17, K.yellow, { max: 150 });
+    if (m.phase !== 'end') { V.drawBall(g, sv !== m.my ? 713 : 567, y + 14, 9, 0.4); }
+    if (o.mp >= 0) U.text(g, '한 점이면 이겨요!', o.mp !== m.my ? 798 : 482, y + 68, 17, K.yellow, { max: 150 });
   };
   // 받기, 올리기, 때리기: 세 번 안에 넘겨요
   H.steps = function (g, m) {
-    var n = m.count[0], y = -V.oy + 104, on = m.phase === 'rally' && ((m.next && m.next.team === 0) || (m.last && m.last.team === 0 && m.tNet < 0)), L = ['받기', '올리기', '때리기'], i; if (y < 50) y = 50; g.save(); g.globalAlpha = on ? 1 : 0.62; U.nine(g, VB.Img['ui/button_white'], 474, y, 332, 42, 34, 0.32);
+    var n = m.count[m.my], y = -V.oy + 104, on = m.phase === 'rally' && ((m.next && m.next.team === m.my) || (m.last && m.last.team === m.my && m.tNet < 0)), L = ['받기', '올리기', '때리기'], i; if (y < 50) y = 50; g.save(); g.globalAlpha = on ? 1 : 0.62; U.nine(g, VB.Img['ui/button_white'], 474, y, 332, 42, 34, 0.32);
     for (i = 0; i < 3; i++) { var x = 502 + i * 104, st = on && i < n ? 2 : on && i === n ? 1 : 0; g.fillStyle = st === 2 ? K.blue : st === 1 ? K.yellow : '#E8DFD0'; g.strokeStyle = K.ink; g.lineWidth = 2; g.beginPath(); g.arc(x, y + 20, 10.5, 0, 6.3); g.fill(); g.stroke(); if (st === 2) U.icon(g, 'check', x, y + 20, 6, '#FFFAF0'); U.text(g, L[i], x + 18, y + 21, 20, K.navy, { align: 'left' }); }
     g.restore();
   };

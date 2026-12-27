@@ -21,11 +21,13 @@
   I.setup = function (cv, toView) {
     var U = VB.UI;
     window.addEventListener('keydown', function (e) {
+      if (VB.Names.on) return; // 이름을 적는 동안에는 글 칸이 키를 받아요
       var n = KEYS[e.code]; if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (n || e.code === 'Enter' || e.code === 'Tab') e.preventDefault();
       VB.wake && VB.wake();
       if (e.repeat) { if (!I.enabled && n && n !== 'ball') U.move(n === 'left' || n === 'jump' ? -1 : 1); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') { VB.App.back(); return; }
+      if (I.type && !I.enabled && (/^(Digit|Numpad)\d$/.test(e.code) || e.code === 'Backspace')) { e.preventDefault(); I.type(e.code === 'Backspace' ? -1 : +e.code.slice(-1)); return; } // 방 번호 적기
       if (I.enabled) { if (n) { I.touch = false; var was = key[n]; key[n] = true; if (!was) press(n); } if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); if (e.code === 'Enter') U.press(); return; }
       if (e.code === 'Enter' || e.code === 'Space') U.press(); else if (e.code === 'Tab') U.move(e.shiftKey ? -1 : 1); else if (n) U.move(n === 'left' || n === 'jump' ? -1 : 1);
     });
@@ -33,7 +35,7 @@
     window.addEventListener('blur', function () { I.clear(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { I.clear(); VB.App.hide(); } });
     cv.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); VB.wake && VB.wake(); var p = toView(e); if (e.pointerType !== 'mouse') I.touch = true; U.keys = false; U.focus = -1;
+      e.preventDefault(); if (VB.Names.on) return; VB.wake && VB.wake(); var p = toView(e); if (e.pointerType !== 'mouse') I.touch = true; U.keys = false; U.focus = -1;
       try { cv.setPointerCapture(e.pointerId); } catch (x) { }
       var pad = I.enabled ? padAt(p.x, p.y) : null, hit = pad ? null : U.at(p.x, p.y);
       fing[e.pointerId] = { pad: pad, hit: hit }; if (hit) U.hot = hit; if (pad) press(pad);
@@ -45,8 +47,8 @@
     });
     function up(e) { var f = fing[e.pointerId]; if (!f) return; delete fing[e.pointerId]; if (f.hit) { var p = toView(e); if (e.type === 'pointerup' && U.at(p.x, p.y) === f.hit) U.clicked = f.hit; U.hot = null; } }
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
-    ['contextmenu', 'gesturestart', 'dblclick'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
-    document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    ['contextmenu', 'gesturestart', 'dblclick'].forEach(function (n) { document.addEventListener(n, function (e) { if (!VB.Names.on) e.preventDefault(); }); });
+    document.addEventListener('touchmove', function (e) { if (!VB.Names.on) e.preventDefault(); }, { passive: false });
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) I.touch = true;
   };
   VB.Input = I;

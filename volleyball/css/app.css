@@ -9,3 +9,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #26345C; ove
 #load p:first-child { font-family: VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 52px; color: #2F6FD6; }
 #track { width: min(320px, 70vw); height: 16px; border-radius: 9px; background: #E1D3B8; overflow: hidden; }
 #bar { width: 0; height: 100%; background: #F6C52F; }
+/* 이름 적는 종이. 태블릿 자판에 가리지 않게 위쪽에 띄워요. */
+#name { position: fixed; left: 50%; top: max(10px, 3vh); transform: translateX(-50%); width: min(560px, 94vw); max-height: 94vh; display: none; flex-direction: column; align-items: center; gap: 8px; padding: 16px 22px 18px; box-sizing: border-box; border: 22px solid transparent; border-image: url(../img/ui/paper.webp) 40 fill / 28px; filter: drop-shadow(0 8px 0 rgba(62,40,28,.28)); color: #26345C; font-family: VBText, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; touch-action: manipulation; }
+#name h2 { margin: 0; font: 400 30px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+#name p { margin: 0; font-size: 18px; line-height: 1.4; text-align: center; color: #5C688C; word-break: keep-all; }
+#name #name-left { font-size: 16px; }
+#name-input { width: 100%; height: 60px; padding: 0 16px; border: 3px solid #4A3634; border-radius: 14px; background: #fff; color: #26345C; font: 400 30px VBText, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; text-align: center; -webkit-user-select: text; user-select: text; touch-action: auto; outline: none; }
+#name-input:focus { border-color: #2F6FD6; }
+#name-row { display: flex; gap: 10px; width: 100%; margin-top: 4px; }
+#name-row button { flex: 1; height: 56px; padding: 0 6px; border: 3px solid #4A3634; border-radius: 16px; background: #FFFAF0; color: #26345C; font: 400 21px VBTitle, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; cursor: pointer; touch-action: manipulation; }
+#name-row #name-ok { flex: 1.3; background: #F6C52F; }
+#name-row button:focus-visible { outline: 4px solid #2F6FD6; outline-offset: 2px; }
+@media (max-height: 420px) { #name { gap: 3px; padding: 4px 14px 6px; border-width: 14px; } #name h2 { font-size: 22px; } #name p { font-size: 14px; } #name-input { height: 42px; font-size: 22px; } #name-row button { height: 42px; font-size: 17px; } }

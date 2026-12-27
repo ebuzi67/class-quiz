@@ -53,6 +53,13 @@
     if (label) U.text(g, label, x, y + r + 16, 18, K.navy, { stroke: '#FFFAF0', sw: 5 });
     return U.clicked === id;
   };
+  // 고쳐 쓸 수 있는 이름: 글 옆에 작은 연필. 누르면 true. o: align(left면 왼쪽부터), font, stroke, sw
+  U.write = function (g, id, x, y, w, h, s, size, color, o) {
+    o = o || {}; var i = U.hits.length, p = size * 0.36, max = w - p * 2 - 14, tw = Math.min(max, U.width(g, s, size, o.font || 'title')), all = tw + p * 2 + 8, x0 = o.align === 'left' ? x + 2 : x + (w - all) / 2, dy = U.hot === id ? 2 : 0; U.hits.push({ id: id, x: x, y: y, w: w, h: h });
+    U.text(g, s, x0, y + h / 2 + dy, size, color, { font: o.font || 'title', align: 'left', max: max, stroke: o.stroke, sw: o.sw }); U.icon(g, 'pen', x0 + tw + p + 8, y + h / 2 + dy, p, color);
+    if (U.keys && U.focus === i) { g.save(); g.strokeStyle = K.navy; g.lineWidth = 4; g.setLineDash([9, 6]); g.strokeRect(x, y, w, h); g.restore(); }
+    return U.clicked === id;
+  };
   U.icon = function (g, n, x, y, r, c) {
     g.save(); g.translate(x, y); g.scale(r / 10, r / 10); g.strokeStyle = g.fillStyle = c; g.lineWidth = 3.4; g.lineCap = g.lineJoin = 'round'; g.beginPath();
     if (n === 'left' || n === 'right') { var d = n === 'left' ? -1 : 1; g.moveTo(d * 9, 0); g.quadraticCurveTo(d * 8, 1.6, -d * 5, 9); g.quadraticCurveTo(-d * 7, 9.4, -d * 7, 7); g.lineTo(-d * 7, -7); g.quadraticCurveTo(-d * 7, -9.4, -d * 5, -9); g.quadraticCurveTo(d * 8, -1.6, d * 9, 0); g.fill(); }
@@ -61,6 +68,7 @@
     else if (n === 'sound' || n === 'mute') { g.moveTo(-10, -3.5); g.lineTo(-5.5, -3.5); g.lineTo(0, -8.5); g.lineTo(0, 8.5); g.lineTo(-5.5, 3.5); g.lineTo(-10, 3.5); g.closePath(); g.fill(); g.beginPath(); g.lineWidth = 2.6; if (n === 'sound') { g.arc(0.5, 0, 5.2, -0.8, 0.8); g.moveTo(6.8, -7); g.arc(0.5, 0, 9.4, -0.82, 0.82); } else { g.moveTo(4, -4); g.lineTo(10, 4); g.moveTo(10, -4); g.lineTo(4, 4); } g.stroke(); }
     else if (n === 'book') { g.lineWidth = 2.8; g.moveTo(0, -6.5); g.quadraticCurveTo(-5, -9.5, -10, -7.5); g.lineTo(-10, 6.5); g.quadraticCurveTo(-5, 4.8, 0, 8); g.quadraticCurveTo(5, 4.8, 10, 6.5); g.lineTo(10, -7.5); g.quadraticCurveTo(5, -9.5, 0, -6.5); g.lineTo(0, 8); g.stroke(); }
     else if (n === 'down') { g.moveTo(0, -9); g.lineTo(0, 3); g.moveTo(-5.5, -2); g.lineTo(0, 3.6); g.lineTo(5.5, -2); g.moveTo(-9, 4); g.lineTo(-9, 9); g.lineTo(9, 9); g.lineTo(9, 4); g.stroke(); }
+    else if (n === 'pen') { g.lineWidth = 2.6; g.moveTo(-9, 9); g.lineTo(-7, 2.5); g.lineTo(4.5, -9); g.lineTo(9, -4.5); g.lineTo(-2.5, 7); g.closePath(); g.moveTo(1.5, -6); g.lineTo(6, -1.5); g.stroke(); }
     else if (n === 'home') { g.moveTo(-9.5, 0); g.lineTo(0, -9); g.lineTo(9.5, 0); g.moveTo(-6.5, -1); g.lineTo(-6.5, 8); g.lineTo(6.5, 8); g.lineTo(6.5, -1); g.stroke(); }
     else if (n === 'back') { g.moveTo(8, 0); g.lineTo(-8, 0); g.moveTo(-1.5, -6.5); g.lineTo(-8, 0); g.lineTo(-1.5, 6.5); g.stroke(); }
     else if (n === 'play') { g.moveTo(-5, -8); g.lineTo(8.5, 0); g.lineTo(-5, 8); g.closePath(); g.fill(); g.stroke(); }
