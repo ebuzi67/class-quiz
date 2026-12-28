@@ -1,0 +1,18 @@
+// 검사용 가짜 브라우저: jsdom에 앱을 띄우고 단추 이름으로 눌러요. JSDOM=<jsdom 폴더>
+const path = require("path"), fs = require("fs"), { JSDOM, VirtualConsole } = require(process.env.JSDOM || "jsdom"), APP = path.join(__dirname, "../../story-rail");
+module.exports = async function boot(o) {
+  o = o || {}; const errors = [], vc = new VirtualConsole(); vc.on("jsdomError", (e) => { if (!/Not implemented/.test(e.message)) errors.push(e.message + " " + ((e.detail && e.detail.stack) || "")); }); vc.on("error", (e) => errors.push(String(e)));
+  const page = fs.readFileSync(APP + "/index.html", "utf8"), files = [...page.matchAll(/script src="(js\/[^"]+)"/g)].map((m) => m[1]);
+  const W = new JSDOM(page.replace(/<script.*?<\/script>\n?/g, "").replace(/<link rel="manifest".*\n/, ""), { url: "https://example.test/class-quiz/story-rail/", runScripts: "outside-only", pretendToBeVisual: true, virtualConsole: vc }).window;
+  W.innerWidth = o.w || 1280; W.innerHeight = o.h || 800; Object.defineProperty(W.HTMLElement.prototype, "clientWidth", { get() { return W.innerWidth; } }); Object.defineProperty(W.HTMLElement.prototype, "clientHeight", { get() { return W.innerHeight; } });
+  W.Element.prototype.setPointerCapture = () => {}; W.Element.prototype.getBoundingClientRect = function () { return { left: 0, top: 0, width: 500, height: 500, right: 500, bottom: 500 }; }; W.scrollTo = () => {}; W.print = () => { W.printed = (W.printed || 0) + 1; }; W.TextEncoder = TextEncoder; W.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  if (!W.PointerEvent) W.PointerEvent = class extends W.MouseEvent { constructor(t, i) { super(t, i); this.pointerId = (i && i.pointerId) || 1; } }; Object.defineProperty(W, "crypto", { value: globalThis.crypto, configurable: true });
+  if (o.blocked) Object.defineProperty(W, "localStorage", { get() { throw new Error("막힘"); } }); else if (o.save) W.localStorage.setItem("story-rail.save.v1", typeof o.save === "string" ? o.save : JSON.stringify(o.save));
+  for (const f of files) { try { if (f === "js/app.js" && !o.slow) W.UI.fast = true; W.eval(fs.readFileSync(path.join(APP, f), "utf8")); } catch (e) { errors.push(f + ": " + e.stack); } }
+  const $ = (q) => W.document.querySelector(q), $$ = (q) => [...W.document.querySelectorAll(q)], nap = (ms) => new Promise((r) => setTimeout(r, ms || 0)), settle = async (n) => { for (let i = 0; i < (n || 12); i++) await nap(0); };
+  const name = (x) => (x.getAttribute("aria-label") || x.textContent).replace(/\s+/g, " ").trim(), top = () => { const v = $$(".veil"); return v.length ? v[v.length - 1] : W.document; }, all = () => [...top().querySelectorAll("button")].filter((b) => !b.hidden);
+  const find = (t) => all().find((b) => name(b) === t) || all().find((b) => name(b).startsWith(t)), has = (t) => !!find(t);
+  const click = async (t, n) => { const b = typeof t === "string" ? find(t) : t; if (!b) throw new Error(`단추 "${t}" 없음: ` + all().map(name).join(" | ")); if (b.disabled) throw new Error(`꺼진 단추 "${name(b)}"`); b.dispatchEvent(new W.MouseEvent("click", { bubbles: true, cancelable: true })); await settle(n); };
+  const type = async (label, v) => { const e = [...top().querySelectorAll("input,textarea")].find((x) => x.getAttribute("aria-label") === label); if (!e) throw new Error("칸 없음 " + label); e.value = v; e.dispatchEvent(new W.Event("input", { bubbles: true })); await settle(2); return e; };
+  return { W, $, $$, errors, nap, settle, name, all, find, has, click, type, APP, toast: () => $("#toast").textContent, text: () => (top() === W.document ? $("#app") : top()).textContent, close: () => W.close(), saved: () => JSON.parse(W.localStorage.getItem("story-rail.save.v1")) };
+};
