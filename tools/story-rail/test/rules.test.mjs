@@ -19,6 +19,10 @@ await t("보호자 도장, 역, 그림, 엽서, 설정을 적어요", async () =
   await assertSucceeds(set(ref(O, `${H}/books/${kid}/bookaaa2`), { title: "두꺼운 책", kind: "story", at, cards: { 1: { text: "이제 시작", page: 30, at } } }));
   await assertSucceeds(set(ref(O, `${H}/guard`), { pin: "a".repeat(64), salt: "0011223344556677", auto: false, ok: at }));
 });
+await t("새 마음과 직접 쓴 마음을 적고 고치고 지워요. 옛 마음(sad)도 그대로", async () => {
+  for (const feel of ["moved", "full", "tears", "funny", "thanks", "curious", "wow", "brave", "scary", "upset", "sad"]) await assertSucceeds(set(ref(O, `${H}/books/${kid}/bookaaa3`), { ...book, feel }));
+  await assertSucceeds(set(ref(O, `${H}/books/${kid}/bookaaa3`), { ...book, feel: "dream", mood: "간질간질했어요" })); await assertSucceeds(update(ref(O, H), { [`books/${kid}/bookaaa3/feel`]: "tears", [`books/${kid}/bookaaa3/mood`]: null })); await assertSucceeds(set(ref(O, `${H}/books/${kid}/bookaaa3/mood`), "먹먹했어요"));
+});
 console.log("── 남이 들여다보려는 시도");
 for (const [n, D] of [["로그인 안 한 사람", Z], ["가입만 한 낯선 사람", S], ["허락받은 이웃집", X]]) {
   await t(`${n}: 우리 집 전체 읽기`, () => assertFails(get(ref(D, H))));
@@ -37,6 +41,7 @@ const bad = (n, p, v) => t(n, () => assertFails(set(ref(O, `${H}/${p}`), v)));
 await bad("모르는 칸(실제 이름)", `kids/${kid}/realname`, "홍길동"); await bad("모르는 묶음", "photos/a", "x"); await bad("별명 9글자", `kids/${kid}/nick`, "아홉글자별명이에요"); await bad("별명에 긴 숫자", `kids/${kid}/nick`, "0101234");
 await bad("너무 긴 글", `books/${kid}/${id}/text`, "가".repeat(801)); await bad("너무 긴 제목", `books/${kid}/${id}/title`, "가".repeat(61)); await bad("제목 없는 책", `books/${kid}/bookaaa9`, { kind: "story", at });
 await bad("너무 큰 그림", `draws/${kid}/${id}`, "a".repeat(60001)); await bad("그림 칸에 웹 코드", `draws/${kid}/${id}`, "<img src=x>"); await bad("엽서 네 장째", `books/${kid}/${id}/cards/4`, { text: "넷", at }); await bad("숫자 네 자리를 그대로 저장", "guard/pin", "1234");
+await bad("너무 긴 마음", `books/${kid}/${id}/mood`, "가".repeat(21)); await bad("빈 마음", `books/${kid}/${id}/mood`, ""); await bad("글자가 아닌 마음", `books/${kid}/${id}/mood`, { a: 1 });
 await bad("없는 학년", `kids/${kid}/band`, 4); await bad("이상한 날짜", `books/${kid}/${id}/at`, 5);
 await t("모두 지우기: 집 전체가 사라져요", async () => { await assertSucceeds(remove(ref(O, H))); const s = await get(ref(O, H)); if (s.exists()) throw new Error("남음"); });
 console.log(`\n통과 ${pass}, 실패 ${fail}`); await env.cleanup(); process.exit(fail ? 1 : 0);

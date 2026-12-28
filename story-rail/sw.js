@@ -3,7 +3,7 @@
 // 그림·글꼴의 내용을 바꾸면 꼭 새 이름을 붙여요. 옛 버전을 쓰던 기기는 처음 열 때 저장해 둔 옛것을 쓰기 때문이에요.
 // Firebase 주소와 파일 목록에 없는 주소는 건드리지 않아요. 기록은 브라우저 저장소와 Firebase가 맡아요.
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/story-rail/make_sw_list.js 를 돌려요.
-const CACHE = "story-rail-v1";
+const CACHE = "story-rail-v2";
 // [목록 시작]
 const FILES = [
   "./",
@@ -33,6 +33,22 @@ const FILES = [
   "./img/kids/solm_hi.webp",
   "./img/kids/solm_joy.webp",
   "./img/kids/solm_read.webp",
+  "./img/moods/brave.webp",
+  "./img/moods/calm.webp",
+  "./img/moods/curious.webp",
+  "./img/moods/dream.webp",
+  "./img/moods/full.webp",
+  "./img/moods/fun.webp",
+  "./img/moods/funny.webp",
+  "./img/moods/meh.webp",
+  "./img/moods/moved.webp",
+  "./img/moods/scary.webp",
+  "./img/moods/tears.webp",
+  "./img/moods/thanks.webp",
+  "./img/moods/upset.webp",
+  "./img/moods/warm.webp",
+  "./img/moods/wow.webp",
+  "./img/moods/write.webp",
   "./img/scenes/calm.webp",
   "./img/scenes/calm_s.webp",
   "./img/scenes/calm_t.webp",

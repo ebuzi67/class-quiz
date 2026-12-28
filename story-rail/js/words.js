@@ -1,14 +1,14 @@
 // 이야기 기찻길: 화면에 나오는 말과 고를 것 (글을 고칠 때는 이 파일부터 봐요)
 (function () {
   "use strict";
-  // 느낌 → 창밖 풍경
+  // 창밖 풍경 여섯 곳
+  const SCENES = { calm: "숲길", fun: "바닷가", warm: "불 켜진 마을", dream: "구름 위", sad: "고요한 호수", meh: "넓은 들판" };
+  // 느낌 → 창밖 풍경(at). id는 저장된 기록에 적혀 있으니 바꾸거나 지우지 않아요. old: 이제 고르지는 않지만 전에 쓴 기록에 남아 있는 것
   const FEELS = [
-    { id: "calm", name: "편안했어요", place: "숲길" },
-    { id: "fun", name: "신나고 두근두근했어요", place: "바닷가" },
-    { id: "warm", name: "마음이 따뜻했어요", place: "불 켜진 마을" },
-    { id: "dream", name: "꿈꾸는 것 같았어요", place: "구름 위" },
-    { id: "sad", name: "슬프거나 무서웠어요", place: "고요한 호수" },
-    { id: "meh", name: "나랑 안 맞았어요", place: "넓은 들판" },
+    { id: "moved", name: "감동했어요", at: "warm" }, { id: "full", name: "가슴이 벅찼어요", at: "dream" }, { id: "tears", name: "슬펐어요", at: "sad" }, { id: "fun", name: "신나고 두근두근했어요", at: "fun" }, { id: "funny", name: "웃겼어요", at: "fun" },
+    { id: "warm", name: "마음이 따뜻했어요", at: "warm" }, { id: "thanks", name: "고마웠어요", at: "calm" }, { id: "calm", name: "편안했어요", at: "calm" }, { id: "dream", name: "꿈꾸는 것 같았어요", at: "dream" }, { id: "curious", name: "궁금해졌어요", at: "calm" },
+    { id: "wow", name: "깜짝 놀랐어요", at: "fun" }, { id: "brave", name: "용기가 났어요", at: "meh" }, { id: "scary", name: "무서웠어요", at: "sad" }, { id: "upset", name: "화나고 속상했어요", at: "sad" }, { id: "meh", name: "나랑 안 맞았어요", at: "meh" },
+    { id: "sad", name: "슬프거나 무서웠어요", at: "sad", old: true, face: "tears" },
   ];
   // 책에서 꺼내 온 물건 48개
   const THINGS = [
@@ -39,5 +39,8 @@
   // 받침에 따라 붙는 말
   const last = (w) => { const c = (w || "").trim().slice(-1).charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : -1; };
   const josa = (w, a, b) => w + (last(w) > 0 ? a : b);
-  window.Words = { FEELS, FEEL: Object.fromEntries(FEELS.map((f) => [f.id, f])), THINGS, THING, WHO, BANDS, ASK, QUEST, MARKS, PRAISE, MORE, SKY, STOPS, risky, josa };
+  const FEEL = Object.fromEntries(FEELS.map((f) => [f.id, f])), scene = (f) => (FEEL[f] ? FEEL[f].at : "meh");
+  const felt = (b) => b.mood || (FEEL[b.feel] ? FEEL[b.feel].name : ""); // 직접 쓴 마음(mood)이 있으면 그 말을, 없으면 고른 말을 보여 줘요
+  const face = (b) => (b.mood || !FEEL[b.feel] ? "write" : FEEL[b.feel].face || b.feel);
+  window.Words = { SCENES, FEELS, FEEL, scene, felt, face, THINGS, THING, WHO, BANDS, ASK, QUEST, MARKS, PRAISE, MORE, SKY, STOPS, risky, josa };
 })();

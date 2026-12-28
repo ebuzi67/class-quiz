@@ -25,7 +25,7 @@ const rules = { rules: {
       nick: { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 8 && !newData.val().matches(/[0-9]{4}/)" },
       band: N(1, 3), who: M("^[a-z]{2,10}$"), at: AT, "$other": NO }),
     books: inKid({ "$id": { ".validate": `$id.matches(/${ID}/) && ${has("title", "kind", "at")}`,
-      title: S(1, 60), kind: M("^(story|fact)$"), feel: M("^[a-z]{2,10}$"), thing: M("^[a-z0-9]{2,16}$"), q: M("^[a-z0-9]{1,12}$"),
+      title: S(1, 60), kind: M("^(story|fact)$"), feel: M("^[a-z]{2,10}$"), mood: S(1, 20), thing: M("^[a-z0-9]{2,16}$"), q: M("^[a-z0-9]{1,12}$"),
       text: S(0, 800), text2: S(0, 800), more: S(0, 400), at: AT, done: AT,
       cards: { "$n": { ".validate": `$n.matches(/^[1-3]$/) && ${has("text", "at")}`, text: S(1, 200), page: N(1, 9999), at: AT, "$other": NO } },
       "$other": NO } }),
