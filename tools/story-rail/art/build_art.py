@@ -36,10 +36,12 @@ def save(im, name, h=None, w=None, q=86, s=True):
         f = OUT + name + tag + ".webp"; os.makedirs(os.path.dirname(f), exist_ok=True); p.save(f, quality=q if not tag else 74, method=6, alpha_quality=92); print(name + tag, p.size, os.path.getsize(f) // 1024, "KB")
 WHO = ["hana", "bori", "nabi", "solm"]
 def do_kids():
-    for n, im in cells(load("1-kids.png"), 4, 3, [f"{w}_{p}" for p in ("hi", "joy", "read") for w in WHO]).items(): save(im, "kids/" + n, s=False, q=90)
+    for n, im in cells(load("1-kids.png"), 4, 3, [f"{w}_{p}" for p in ("hi", "joy", "read") for w in WHO]).items():
+        m = np.maximum(im[..., 0], im[..., 2]); lim = np.where(n.startswith("solm") & (m > 105), 255, m + 3); im[..., 1] = np.minimum(im[..., 1], lim); save(im, "kids/" + n, s=False, q=90)  # 머리카락에 밴 초록 빼기
 def do_train():
-    c = cells(load("2-train.png"), 4, 3, ["engine", "wagon1", "wagon2", "wheel", "dudi_hi", "dudi_joy", "dudi_think", "dudi_stamp", "puff", "lamp", "sign"])
-    for n, im in c.items(): save(im, ("train/" if n in ("engine", "wagon1", "wagon2", "wheel", "puff") else "dudi/" if n.startswith("dudi") else "track/") + n, s=n in ("lamp",), q=90)
+    c = cells(load("2-train.png"), 4, 3, ["engine", "wagon1", "wagon2", "wheel", "dudi_hi", "dudi_joy", "dudi_think", "dudi_stamp", "puff", None, "sign"])
+    if "puff" in c: q = c["puff"]; m = q[..., :3].max(2); q[..., :3] = np.clip(np.dstack([m * .985, m * .995, m * 1.01]), 0, 255)  # 연기와 구름에 밴 초록 빼기
+    for n, im in c.items(): save(im, ("train/" if n in ("engine", "wagon1", "wagon2", "wheel", "puff") else "dudi/" if n.startswith("dudi") else "track/") + n, s=n == "sign", q=90)
 THINGS = [("3-ride.png", "ship bike balloon rocket submarine bus carriage sled plane skate broom paperboat"), ("4-animal.png", "dog cat rabbit bear fox tiger bird whale turtle bee dino dragon"), ("5-food.png", "apple bread cake ricecake riceball cookie soup carrot berry candy milk noodle"), ("6-magic.png", "key letter map hat umbrella clock chest star flower wand lens crown")]
 def do_things():
     for f, names in THINGS:
@@ -49,12 +51,12 @@ SCENES = {"calm": "7-calm.png", "fun": "8-fun.png", "warm": "9-warm.png", "dream
 def do_scenes():
     for n, f in SCENES.items():
         if not os.path.exists(os.path.join(SRC, f)): print("없음", f); continue
-        a = load(f); H, W = a.shape[:2]; mn = a.min(2); sat = a.max(2) - mn; lab, m = nd.label((mn > 240) & (sat < 12)); top = set(np.unique(lab[:3])) - {0}; sky = np.isin(lab, list(top))
+        a = load(f)[:-6]; H, W = a.shape[:2]; mn = a.min(2); sat = a.max(2) - mn; lab, m = nd.label((mn > 240) & (sat < 12)); top = set(np.unique(lab[:3])) - {0}; sky = np.isin(lab, list(top))
         d = nd.distance_transform_edt(~sky); al = np.clip(d / 2.2, 0, 1); al = np.where(d < 4, np.minimum(al, np.clip((252 - mn) / 40, 0, 1) + (d > 2.2) * .75), al); al = np.clip(al, 0, 1)
         im = np.dstack([a, al * 255]); fade = np.clip(np.arange(W) / (W * .13), 0, 1); fade = fade * fade * (3 - 2 * fade); y0 = np.where((im[..., 3] > 30).any(1))[0].min(); im = im[max(0, y0 - 4):]
         for tag, q in (("", im), ("_s", pencil(im))): q = q.copy(); q[..., 3] *= fade; p = pil(q); g = OUT + f"scenes/{n}{tag}.webp"; os.makedirs(os.path.dirname(g), exist_ok=True); p.save(g, quality=80 if not tag else 66, method=6, alpha_quality=88); print(n + tag, p.size, "위쪽 자른 줄", y0, os.path.getsize(g) // 1024, "KB")
         t = Image.fromarray(a.astype(np.uint8)); t = t.crop((round(W * .2), round(H * .12), round(W * .8), round(H * .97))).resize((360, round(360 * .85 * H / (W * .6))), Image.LANCZOS); t.save(OUT + f"scenes/{n}_t.webp", quality=80, method=6)
 def do_station():
     if not os.path.exists(os.path.join(SRC, "13-station.png")): print("없음 13-station.png"); return
-    for n, im in cells(load("13-station.png"), 4, 2, ["station1", "station2", "station3", "station4", "sun", "moon", "postcard", None], "m").items(): save(im, "track/" + n, s=n.startswith("station"), q=88)
+    for n, im in cells(load("13-station.png"), 4, 2, ["station1", "station2", "station3", "station4", "book", "postcard", "flower", "pencil"], "m").items(): n != "pencil" and save(im, "track/" + n, s=n == "postcard", q=88)
 for k in WANT: {"kids": do_kids, "train": do_train, "things": do_things, "scenes": do_scenes, "station": do_station}[k]()

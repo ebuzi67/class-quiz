@@ -7,7 +7,7 @@
     { id: "fun", name: "신나고 두근두근했어요", place: "바닷가" },
     { id: "warm", name: "마음이 따뜻했어요", place: "불 켜진 마을" },
     { id: "dream", name: "꿈꾸는 것 같았어요", place: "구름 위" },
-    { id: "sad", name: "슬프거나 무서웠어요", place: "안개 골짜기" },
+    { id: "sad", name: "슬프거나 무서웠어요", place: "고요한 호수" },
     { id: "meh", name: "나랑 안 맞았어요", place: "넓은 들판" },
   ];
   // 책에서 꺼내 온 물건 48개

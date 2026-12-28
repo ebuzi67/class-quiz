@@ -8,13 +8,13 @@
     const go = () => { const k = S.kids(); if (k.length === 1) { S.pick(k[0].id); Screens.rail(); } else if (k.length) Screens.who(); else Screens.make(); };
     const el = h("section.title", h("div.sky", h("div.morning.on")), h("div.tscene"), h("div.tground"), h("div.trail"), h("h1", h("span", "이야기"), h("span", "기찻길")), h("p.lead", "책 한 권에 선로 한 칸"),
       h("div.tcast", h("div.t2", img("kids/nabi_joy")), h("div.t1", img("kids/hana_hi")), h("div.t3", img("dudi/dudi_hi")), h("div.t4", img("kids/bori_joy")), h("div.t5", img("kids/solm_hi"))),
-      h("div.tgo", btn("main huge", "출발하기", go, { fx: "whistle", at: { "data-focus": "1" } })), h("header.top", UI.muteBtn(), h("i.gap"), Install.button(), round("adult", "어른 화면", () => Adult.open())));
+      h("div.tgo", btn("main huge", "출발하기", go, { fx: "whistle" })), h("header.top", UI.muteBtn(), h("i.gap"), Install.button(), round("adult", "어른 화면", () => Adult.open())));
     show("start", el);
   };
   // ── 아이 고르기, 새로 만들기 ──
   Screens.who = function () {
-    show("who", h("section.page", h("header.top", round("back", "처음 화면", Screens.start), h("h2", "누구의 기찻길인가요?"), speak("누구의 기찻길인가요?")),
-      h("div.people", S.kids().map((k) => h("button.person", { onclick: () => { Sound.unlock(); Sound.fx("pick"); S.pick(k.id); Screens.rail(); } }, img("kids/" + k.who + "_hi"), h("b", k.nick), h("small", W.BANDS[k.band - 1].name))), S.kids().length < 6 ? h("button.person.new", { onclick: () => Screens.make() }, img("dudi/dudi_joy"), h("b", "새 기찻길")) : null)));
+    show("who", h("section.page.stage", h("header.top", round("back", "처음 화면", Screens.start), h("h2", "누구의 기찻길인가요?"), speak("누구의 기찻길인가요?")),
+      h("div.people", S.kids().map((k) => h("button.person", { onclick: () => { Sound.unlock(); Sound.fx("pick"); S.pick(k.id); Screens.rail(); } }, img("kids/" + k.who + "_hi"), h("b", k.nick), h("small", W.BANDS[k.band - 1].name))), S.kids().length < 6 ? h("button.person.new", { onclick: () => Screens.make() }, img("dudi/dudi_joy"), h("b", "새 기찻길"), h("small", { "aria-hidden": "true" }, "0")) : null)));
   };
   Screens.make = function (id) {
     const old = id ? S.kid(id) : null, v = old ? { ...old } : { nick: "", band: 0, who: "" }; const save = btn("main", old ? "바꾸기" : "기찻길 만들기", () => {
@@ -60,7 +60,7 @@
     const leave = () => { if (d.title.trim() || d.text) { keep(); toast("쓰던 기록을 넣어 두었어요."); } Screens.rail(); };
     show("write", h("section.page.book", h("header.top", round("close", "그만 쓰기", leave), prog), top, body, foot));
     const line = (t) => { say.textContent = t; const o = top.querySelector(".round"); if (o) o.remove(); const s = speak(t); if (s) top.querySelector(".sayrow").append(s); if (k.band === 1 && !S.state.mute) Sound.say(t); };
-    function step(n) { d.step = n; keep(); prog.querySelectorAll("li:not(.car)").forEach((l, i) => { l.className = i < n ? "past" : i === n ? "now" : ""; if (i === n) l.setAttribute("aria-current", "step"); else l.removeAttribute("aria-current"); }); prog.style.setProperty("--at", n); body.replaceChildren(); foot.replaceChildren(); body.className = "wbody w" + n; [title, feel, thing, text][n](); body.scrollTop = 0; if (n) foot.prepend(btn("back", "앞으로", () => step(n - 1), { fx: "back" }), h("i.gap")); }
+    function step(n) { d.step = n; keep(); prog.querySelectorAll("li:not(.car)").forEach((l, i) => { l.className = i < n ? "past" : i === n ? "now" : ""; if (i === n) l.setAttribute("aria-current", "step"); else l.removeAttribute("aria-current"); }); prog.style.setProperty("--at", n); body.replaceChildren(); foot.replaceChildren(); body.className = "wbody w" + n; [title, feel, thing, text][n](); body.scrollTop = 0; if (n) foot.prepend(btn("back", "이전", () => step(n - 1), { fx: "back" }), h("i.gap")); }
     const next = (t, on, o) => btn("main", t, on, o);
 
     function title() {
