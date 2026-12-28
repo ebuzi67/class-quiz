@@ -856,7 +856,29 @@ function planData() {
     t: S.todos.filter((x) => x.date >= cut).map((x) => [x.id, x.date, x.subj, x.text])
   };
 }
-const planSig = () => JSON.stringify(planData());
+// 보낼 내용이 바뀌었는지 볼 때는 날짜로 거르지 않은 전체 내용을 비교해요.
+// (예전에는 '2주 지난 숙제 빼기'가 섞여서, 날짜만 지나도 바뀐 것처럼 보였어요)
+const planSig = () => "v2:" + JSON.stringify({
+  name: S.name, phone: S.phone,
+  r: S.routine.map((x) => [x.id, x.day, x.subj, x.text]),
+  h: S.homework.map((x) => [x.id, x.title, x.subj, x.due, x.note || "", x.items.map((i) => [i.id, i.text])]),
+  t: S.todos.map((x) => [x.id, x.date, x.subj, x.text])
+});
+// 예전 방식으로 저장된 '보낸 내용'을 새 방식으로 바꿔요. 보낸 뒤로 내용이 그대로였으면 '보냄'으로 이어 가요.
+function migrateSentSig() {
+  if (!S.sentSig || S.sentSig.startsWith("v2:")) return;
+  for (let back = 0; back <= 120; back++) {
+    const cut = ymd(addDays(today(), -CUT_DAYS - back));
+    const old = JSON.stringify({
+      name: S.name, phone: S.phone,
+      r: S.routine.map((x) => [x.id, x.day, x.subj, x.text]),
+      h: S.homework.filter((x) => x.due >= cut).map((x) => [x.id, x.title, x.subj, x.due, x.note || "", x.items.map((i) => [i.id, i.text])]),
+      t: S.todos.filter((x) => x.date >= cut).map((x) => [x.id, x.date, x.subj, x.text])
+    });
+    if (old === S.sentSig) { S.sentSig = planSig(); save(); return; }
+  }
+  S.sentSig = ""; save(); // 보낸 뒤 실제로 바뀐 내용이 있어요
+}
 const b64u = (bytes) => { let s = ""; bytes.forEach((b) => (s += String.fromCharCode(b))); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = (str) => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 async function packPlan() {
@@ -910,11 +932,12 @@ async function checkIncoming() {
   try { p = await unpackPlan(m[1]); }
   catch (e) { toast("링크를 읽지 못했어요. 엄마에게 다시 보내 달라고 해요."); return; }
   const at = new Date(p.at);
-  const old = p.at <= (S.planT || 0);
+  if (p.at === S.planT) { toast("이미 넣은 학습 내용이에요 👍"); return; }
+  const old = p.at < (S.planT || 0);
   modal(`<h2>📩 엄마가 보낸 학습 내용</h2>
     <p style="margin:0 0 6px">${at.getMonth() + 1}월 ${at.getDate()}일 ${pad(at.getHours())}:${pad(at.getMinutes())}에 보냈어요.</p>
     <p style="margin:0 0 6px;font-weight:700">루틴 ${p.r.length}개 · 숙제 ${p.h.length}개 · 할 일 ${p.t.length}개</p>
-    ${old ? '<p class="hint" style="color:var(--red);font-size:14px">이미 넣었거나 더 예전에 보낸 내용이에요. 그래도 넣을 수 있어요.</p>' : ""}
+    ${old ? '<p class="hint" style="color:var(--red);font-size:14px">지금 들어 있는 것보다 예전에 보낸 내용이에요. 엄마가 보낸 가장 새 문자의 링크를 눌러 주세요.</p>' : ""}
     <div class="hint" style="font-size:14px">넣어도 지금까지 체크한 공부와 숙제는 그대로 남아요.</div>`,
     () => { applyPlan(p); ui.tab = "today"; ui.date = today(); render(); celebrate("새 학습 내용 도착!"); },
     { ok: "넣기", noFocus: true });
@@ -1082,11 +1105,12 @@ let lastDay = ymd(today());
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (ymd(today()) !== lastDay) { const wasToday = ymd(ui.date) === lastDay; lastDay = ymd(today()); if (wasToday) ui.date = today(); ui.week = weekStart(today()); }
-  S = load(); render();
+  S = load(); migrateSentSig(); render();
 });
 // 다른 탭/창에서 바꾼 기록 반영
 addEventListener("storage", (e) => { if (e.key === KEY) { S = load(); render(); } });
 
+migrateSentSig();
 render();
 checkIncoming();
 
