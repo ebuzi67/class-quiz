@@ -1,0 +1,38 @@
+// 진짜 앱 코드(store.js, cloud.js)를 두 기기처럼 띄워 에뮬레이터로 시험해요: 들어오기, 두 기기 이어짐, 끊겼다 올리기, 낯선 아이디, 모두 지우기
+import { readFileSync } from "node:fs"; import { JSDOM } from "jsdom"; import { createRequire } from "node:module";
+const APP = process.env.APP, src = (f) => readFileSync(`${APP}/js/${f}.js`, "utf8"), nap = (ms) => new Promise((r) => setTimeout(r, ms)); const P = "demo-story-rail";
+let pass = 0, fail = 0; const t = async (n, f) => { try { await f(); pass++; console.log("OK  ", n); } catch (e) { fail++; console.log("FAIL", n, "\n     ", e.message); } }; const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`); };
+const until = async (f, what) => { for (let i = 0; i < 80; i++) { try { if (await f()) return; } catch (e) { /* 아직 */ } await nap(50); } throw new Error("기다려도 안 됨: " + what); };
+async function make(id, pw) { const r = await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=k`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: id + "@story-rail.home", password: pw, returnSecureToken: true }) }); return (await r.json()).localId; }
+const admin = (path, method, body) => fetch(`http://127.0.0.1:9000/${path}.json?ns=${P}-default-rtdb`, { method, headers: { Authorization: "Bearer owner" }, body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json());
+await admin(".settings/rules", "PUT", JSON.parse(readFileSync(process.env.RULES, "utf8")));
+const require = createRequire(import.meta.url);
+function device(save) { // 앱 코드는 가짜 창에서, Firebase 프로그램은 앱에 든 것과 같은 compat 판
+  const W = new JSDOM("", { url: "https://example.test/", runScripts: "outside-only" }).window; if (save) W.localStorage.setItem("story-rail.save.v1", save); if (!W.crypto || !W.crypto.getRandomValues) Object.defineProperty(W, "crypto", { value: globalThis.crypto });
+  for (const k of Object.keys(require.cache)) if (/node_modules\/(@firebase|firebase)\//.test(k)) delete require.cache[k];
+  const fb = require("firebase/compat/app"); require("firebase/compat/auth"); require("firebase/compat/database"); W.firebase = fb.default || fb;
+  W.STORY_RAIL_FIREBASE = { apiKey: "k", projectId: P, databaseURL: `http://127.0.0.1:9000?ns=${P}-default-rtdb`, emu: true }; ["words", "store", "cloud"].forEach((f) => W.eval(src(f))); W.Cloud.start(); return W;
+}
+const at = Date.now(), ours = await make("narae", "bookbook1"), stranger = await make("nugu", "password9"); await admin("access", "PUT", { [ours]: "home" });
+const A = device(), B = device(), S = A.Store, K = "kidaaa1";
+await until(() => A.Cloud.state === "out" && B.Cloud.state === "out", "시작");
+await t("틀린 비밀번호는 쉬운 말로 알려 줘요", async () => { const m = await A.Cloud.login("narae", "nope99"); if (!/비밀번호/.test(m)) throw new Error(m); });
+await t("태블릿이 우리 집 아이디로 들어와요", async () => { eq(await A.Cloud.login("narae", "bookbook1"), ""); await until(() => A.Cloud.state === "on" && A.Cloud.net, "들어오기"); });
+S.set({ ["kids/" + K]: { nick: "별빛", band: 2, who: "hana", at }, [`books/${K}/bookaaa1`]: { title: "강아지똥", kind: "story", feel: "warm", thing: "draw", q: "scene", text: "민들레를 안아 주는 장면", text2: "따뜻해서", at, done: at }, [`draws/${K}/bookaaa1`]: "1:0a0b0c" });
+await t("쓴 기록이 서버로 올라가요", async () => { await until(async () => (await admin("homes/home/books", "GET"))?.[K]?.bookaaa1?.title === "강아지똥", "올리기"); await until(() => S.count() === 0, "다 올림"); });
+await t("보호자 노트북에서 같은 기록이 보여요", async () => { eq(await B.Cloud.login("narae", "bookbook1"), ""); await until(() => B.Store.kids().length === 1, "내려오기"); eq(B.Store.books(K)[0].title, "강아지똥"); eq(B.Store.waiting().length, 1); });
+await t("그림은 볼 때만 받아 와요", async () => { eq(B.Store.get(`draws/${K}/bookaaa1`), undefined); await B.Cloud.draw(K, "bookaaa1"); eq(B.Store.get(`draws/${K}/bookaaa1`), "1:0a0b0c"); });
+await t("노트북에서 찍은 도장이 태블릿에 색으로 나타나요", async () => { eq(S.books(K)[0].coloured, false); B.Store.set({ [`stamps/${K}/bookaaa1`]: { at, mark: "heart", word: "좋았어", ask: "" } }); await until(() => S.books(K)[0].coloured, "도장"); eq(B.Store.waiting().length, 0); });
+await t("인터넷이 끊겨도 쓰고, 이어지면 올라가요", async () => {
+  A.firebase.database().goOffline(); await until(() => !A.Cloud.net, "끊김"); S.set({ [`books/${K}/bookaaa2`]: { title: "끊긴 날의 책", kind: "story", feel: "fun", thing: "ship", text: "바다", at, done: at + 5 } }); eq(S.books(K).length, 2); await nap(300); eq((await admin("homes/home/books", "GET"))[K].bookaaa2, undefined); if (!/끊겼/.test(A.Cloud.text())) throw new Error(A.Cloud.text());
+  B.Store.set({ [`stamps/${K}/bookaaa1/word`]: "다시 읽어도 좋아" }); A.firebase.database().goOnline(); await until(() => S.count() === 0, "올리기"); await until(() => B.Store.books(K).length === 2, "노트북"); await until(() => S.get(`stamps/${K}/bookaaa1/word`) === "다시 읽어도 좋아", "사이에 바뀐 도장"); });
+await t("앱을 껐다 켜도(저장된 것만으로) 안 올린 기록이 남아 있어요", async () => { A.firebase.database().goOffline(); await until(() => !A.Cloud.net, "끊김"); S.set({ [`books/${K}/bookaaa3`]: { title: "셋째", kind: "fact", at, done: at + 9 } }); const C = device(A.localStorage.getItem("story-rail.save.v1")); eq(C.Store.books(K).length, 3); eq(C.Store.count(), 1); await C.Cloud.login("narae", "bookbook1"); await until(() => C.Store.count() === 0, "올리기"); await until(() => B.Store.books(K).length === 3, "노트북"); A.firebase.database().goOnline(); });
+const X = device();
+await t("허락 목록에 없는 아이디는 들어와도 아무것도 못 봐요", async () => { eq(await X.Cloud.login("nugu", "password9"), ""); await until(() => X.Cloud.state === "wait", "기다림"); eq(X.Store.kids().length, 0); X.Store.state.home = "home"; X.Store.write(); });
+await t("집 이름을 억지로 적어 넣고 다시 켜도 못 봐요", async () => { const Y = device(X.localStorage.getItem("story-rail.save.v1")); await until(() => Y.Cloud.state === "out", "시작"); await Y.Cloud.login("nugu", "password9"); await until(() => Y.Cloud.state === "wait", "막힘"); await nap(300); eq(Y.Store.kids().length, 0); let e = ""; try { await Y.firebase.database().ref("homes/home/books").get(); } catch (x) { e = String(x); } if (!/ermission/.test(e)) throw new Error("읽힘 " + e); });
+await t("이 기기에 먼저 쓴 기록을 우리 집에 올릴 수 있어요", async () => { const D = device(); D.Store.set({ "kids/kidbbb1": { nick: "달빛", band: 1, who: "bori", at: at + 1 }, "books/kidbbb1/bookbbb1": { title: "먼저 쓴 책", kind: "story", at, done: at } }); let n = 0; D.Cloud.onChoose(async (x) => { n = x; return true; }); await until(() => D.Cloud.state === "out", "시작"); await D.Cloud.login("narae", "bookbook1"); await until(() => B.Store.kids().length === 2, "올라감"); eq(n, 1); eq(D.Store.kids().length, 2); });
+await t("책 한 권 지우기가 다른 기기에도 이어져요", async () => { await until(() => S.books(K).length === 3, "맞춤"); S.dropBook(K, "bookaaa3"); await until(() => B.Store.books(K).length === 2, "지움"); });
+await t("모두 지우기: 서버와 두 기기가 모두 비어요", async () => { await until(() => S.count() === 0, "맞춤"); eq(await A.Cloud.erase(), ""); eq(await admin("homes", "GET"), null); eq(S.kids().length, 0); await until(() => B.Store.kids().length === 0, "노트북"); eq(B.localStorage.getItem("story-rail.save.v1").includes("강아지똥"), false); eq(A.localStorage.getItem("story-rail.save.v1").includes("강아지똥"), false); });
+await t("지운 뒤에도 바로 다시 쓸 수 있어요", async () => { S.set({ "kids/kidccc1": { nick: "새별", band: 3, who: "solm", at } }); await until(() => B.Store.kids().length === 1, "새 아이"); });
+await t("이 기기에서 나가면 기기에 아무 기록도 남지 않아요", async () => { await B.Cloud.logout(); eq(B.Store.kids().length, 0); eq(B.localStorage.getItem("story-rail.save.v1").includes("새별"), false); });
+console.log(`\n통과 ${pass}, 실패 ${fail}`); process.exit(fail ? 1 : 0);
