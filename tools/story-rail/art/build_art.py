@@ -1,9 +1,9 @@
 """이야기 기찻길 그림 만들기: 제미나이로 그린 원본 장을 칸마다 잘라 투명 그림으로, 그리고 같은 그림의 '연필 밑그림' 한 벌(_s)을 더 만들어요.
-사용법: python3 tools/story-rail/art/build_art.py <원본 폴더> [kids train things scenes station]   (pip install pillow numpy scipy)"""
+사용법: python3 tools/story-rail/art/build_art.py <원본 폴더> [kids train things scenes station moods]   (pip install pillow numpy scipy)"""
 import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "../../../story-rail/img/"); SRC = sys.argv[1]; WANT = sys.argv[2:] or ["kids", "train", "things", "scenes", "station"]
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "../../../story-rail/img/"); SRC = sys.argv[1]; WANT = sys.argv[2:] or ["kids", "train", "things", "scenes", "station", "moods"]
 def load(n): return np.asarray(Image.open(os.path.join(SRC, n)).convert("RGB")).astype(float)
 def key(a, c="g"):
     """바탕색(c: g 초록, m 자홍)을 지우고 연필 선 가장자리에 밴 색을 빼요. 민트색 옷은 남도록 넉넉히 재요."""
@@ -15,7 +15,7 @@ def key(a, c="g"):
     else: x = np.where(e, np.maximum(np.minimum(o[..., 0], o[..., 2]) - o[..., 1] - 8, 0), 0); o[..., 0] -= x; o[..., 2] -= x
     return np.dstack([o, np.where(al < .06, 0, al) * 255])
 def trim(im, pad=3): ys, xs = np.where(im[..., 3] > 14); H, W = im.shape[:2]; return im[max(0, ys.min() - pad):min(H, ys.max() + pad + 1), max(0, xs.min() - pad):min(W, xs.max() + pad + 1)]
-def cells(a, cols, rows, names, c="g", grow=5):
+def cells(a, cols, rows, names, c="g", grow=5, least=.012):
     """그림이 칸을 조금 넘어도 잘리지 않게, 이어진 덩어리를 찾아 가운데가 놓인 칸의 것으로 나눠요."""
     k = key(a, c); H, W = k.shape[:2]; al = k[..., 3] > 60; lab, n = nd.label(nd.binary_dilation(al, iterations=grow)); sz = nd.sum(al, lab, range(1, n + 1)); cm = nd.center_of_mass(al, lab, range(1, n + 1)); own = {}
     for i, (s, (y, x)) in enumerate(zip(sz, cm)): own.setdefault(int(y * rows / H) * cols + int(x * cols / W), []).append((s, i + 1))
@@ -23,7 +23,7 @@ def cells(a, cols, rows, names, c="g", grow=5):
     for i, name in enumerate(names):
         if not name: continue
         if i not in own: print("빈 칸:", name); continue
-        big = max(own[i])[0]; m = np.isin(lab, [j for s, j in own[i] if s > big * .012]); q = k.copy(); q[..., 3] *= m; out[name] = trim(q)
+        big = max(own[i])[0]; m = np.isin(lab, [j for s, j in own[i] if s > big * least]); q = k.copy(); q[..., 3] *= m; out[name] = trim(q)
     return out
 def pencil(im):
     """색칠한 그림에서 연필 밑그림을 뽑아요: 둘레보다 어두운 곳만 선으로 남기고, 그늘은 아주 옅게."""
@@ -59,4 +59,7 @@ def do_scenes():
 def do_station():
     if not os.path.exists(os.path.join(SRC, "13-station.png")): print("없음 13-station.png"); return
     for n, im in cells(load("13-station.png"), 4, 2, ["station1", "station2", "station3", "station4", "book", "postcard", "flower", "pencil"], "m").items(): n != "pencil" and save(im, "track/" + n, s=n == "postcard", q=88)
-for k in WANT: {"kids": do_kids, "train": do_train, "things": do_things, "scenes": do_scenes, "station": do_station}[k]()
+MOODS = "fun funny moved full tears warm thanks calm dream curious wow brave scary upset meh write"
+def do_moods():  # 두디의 표정 열여섯 (느낌 고르기). 네모 칸 가운데에 같은 크기로 놓아요
+    for n, im in cells(load("14-moods.png"), 4, 4, MOODS.split(), least=.0004).items(): save(im, "moods/" + n, h=200, s=False, q=88)
+for k in WANT: {"kids": do_kids, "train": do_train, "things": do_things, "scenes": do_scenes, "station": do_station, "moods": do_moods}[k]()

@@ -10,13 +10,13 @@
     const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${R(width)} ${R(H)}`); svg.setAttribute("aria-hidden", "true"); [["ties", 24, "5 11"], ["steel", 13, ""], ["gap", 8, ""], ["ties2", 9, "5 11"]].forEach(([c, w, dash]) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("class", c); p.setAttribute("stroke-width", w); if (dash) p.setAttribute("stroke-dasharray", dash); svg.append(p); });
     const box = h("div.map", { style: { height: R(H) + "px" } }, svg); stops.forEach((s, i) => { const [x, y] = at(i), pos = { left: R(x / width * 100) + "%", top: R(y) + "px" };
       if (s.t === "home") box.append(h("div.mstop", { style: pos }, img("track/station1"), h("b", "첫 역"))); else if (s.t === "station") box.append(h("button.mstop", { style: pos, onclick: () => { Sound.fx("tap"); if (onStation) onStation(s.n); } }, img("track/station" + (1 + s.n % 4)), h("b", s.s ? s.s.name : "이름 짓기")));
-      else box.append(h("button.mbook." + (s.b.done ? W.FEEL[s.b.feel] ? s.b.feel : "meh" : "going"), { style: pos, "aria-label": s.b.title + " 기록 보기", onclick: () => { Sound.fx("tap"); if (onBook) onBook(s.b.id); } }, s.b.done ? Rail.thing(kid, s.b, s.b.coloured ? "" : "_s") : img("track/postcard_s"), h("span", s.b.title))); });
+      else box.append(h("button.mbook." + (s.b.done ? W.scene(s.b.feel) : "going"), { style: pos, "aria-label": s.b.title + " 기록 보기", onclick: () => { Sound.fx("tap"); if (onBook) onBook(s.b.id); } }, s.b.done ? Rail.thing(kid, s.b, s.b.coloured ? "" : "_s") : img("track/postcard_s"), h("span", s.b.title))); });
     return box;
   }
   async function print(kid) {
     const k = S.kid(kid), p = UI.$("#print"); if (window.Cloud && Cloud.ready) { UI.toast("인쇄할 것을 모으는 중이에요."); await Cloud.allDraws(); } const st = S.stations(kid), list = S.books(kid).filter((b) => b.done);
     p.replaceChildren(h("section.pmap", h("h1", k.nick + "의 이야기 기찻길"), h("p", list.length ? `${day(list[0].done)}부터 ${day(list[list.length - 1].done)}까지` : ""), map(kid, 1000)),
-      h("section.plist", h("h2", "내가 쓴 기록"), list.map((b, i) => h("article", h("h3", b.title), h("small", `${day(b.done)}${W.FEEL[b.feel] ? ", " + W.FEEL[b.feel].name : ""}`), b.text ? h("p", b.text) : null, b.text2 ? h("p", b.text2) : null, b.stamp && b.stamp.word ? h("p.pword", "어른 한마디: " + b.stamp.word) : null, (i + 1) % 5 === 0 && st[(i + 1) / 5] ? h("p.pst", `${st[(i + 1) / 5].name}${st[(i + 1) / 5].word ? ": " + st[(i + 1) / 5].word : ""}`) : null))));
+      h("section.plist", h("h2", "내가 쓴 기록"), list.map((b, i) => h("article", h("h3", b.title), h("small", `${day(b.done)}${W.felt(b) ? ", " + W.felt(b) : ""}`), b.text ? h("p", b.text) : null, b.text2 ? h("p", b.text2) : null, b.stamp && b.stamp.word ? h("p.pword", "어른 한마디: " + b.stamp.word) : null, (i + 1) % 5 === 0 && st[(i + 1) / 5] ? h("p.pst", `${st[(i + 1) / 5].name}${st[(i + 1) / 5].word ? ": " + st[(i + 1) / 5].word : ""}`) : null))));
     await Promise.all([...p.querySelectorAll("img")].map((e) => (e.complete || UI.fast ? 0 : new Promise((r) => { e.onload = e.onerror = r; })))); window.print();
   }
   window.Paper = { map, print };

@@ -4,7 +4,7 @@
   "use strict";
   const { h, img, pic, move, nap, calm } = UI, W = window.Words, T = .84;
   let root = null, L = null, blocks = [], total = 0, U = 800, SEG = 1300, VW = 0, VH = 0, cam = 0, front = 0, goal = 0, mode = "idle", raf = 0, prev = 0, live = new Map(), kid = null, hook = {}, wheel = 0, chuff = 0, puffT = 0, skyNow = -1, v = 0, drag = null, near = null, hold = false, hide = new Set(), scrub = 0;
-  const trainLen = () => U * T * (.375 + .31 * 2 + .03), scene = (f) => (W.FEEL[f] ? f : "meh");
+  const trainLen = () => U * T * (.375 + .31 * 2 + .03), scene = W.scene;
   function plan() { // 구간 나누기
     VW = root.clientWidth || innerWidth; VH = root.clientHeight || innerHeight; U = Math.min(VH, VW * 1.12, 1000); SEG = U * 1.62; root.style.setProperty("--u", U / 100 + "px"); root.style.setProperty("--seg", SEG + "px");
     const list = Store.books(kid.id), st = Store.stations(kid.id); blocks = []; let x = 0, done = 0, sky = 0; const add = (b) => { b.x = x; b.sky = sky % 4; blocks.push(b); x += b.w; };
