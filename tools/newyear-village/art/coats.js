@@ -1,0 +1,22 @@
+// 겉옷, 머리 소품, 고름, 복주머니, 두 손: 손그림(4-coats.png)을 인형 자리에 맞춰요
+const { cut, board } = require('./painted'); const { torso, sleeve, patch, tint, fold, reach, HOLD, ARMB, DOME } = require('./hanbok');
+const warp = require('./warp'); const S = '4-coats.png', R = { c1: [60, 50, 195, 210], c2: [295, 50, 285, 205], c3: [574, 50, 285, 245], c4: [853, 50, 285, 245], h1: [55, 345, 215, 165], h2: [330, 335, 205, 220], h3: [596, 320, 240, 235], h4: [853, 350, 285, 160], goreum: [75, 595, 160, 235], pouch: [310, 610, 250, 205], hands: [585, 625, 265, 170] };
+const get = (n) => cut(S, R[n]), fit = (n, x, y, w, h, f) => async (box, s) => { const im = f ? await f() : await get(n); return board(box, s, (c) => c.drawImage(im, x, y, w, h)); };
+const LONG = [[93, 18], [103, -2], [155, -2], [166, 18], [180, 27], [181, 52], [188, 110], [214, 200], [214, 224], [44, 224], [44, 200], [70, 110], [78, 52], [79, 27]];
+const amber = (x, a, b, r) => { const g = x.createRadialGradient(a - r * .35, b - r * .4, r * .1, a, b, r); g.addColorStop(0, '#FFE6A8'); g.addColorStop(.5, '#E2A046'); g.addColorStop(1, '#9A5A1E'); x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = g; x.fill(); x.strokeStyle = '#6B3D17'; x.lineWidth = .7; x.stroke(); };
+const gat = (beads) => async (box, s) => { const im = await get('h4'); return board(box, s, (x) => { if (beads) { x.strokeStyle = '#4A3328'; x.lineWidth = 1.4; for (const k of [-1, 1]) { const P = (t) => [k * (43 + 5 * Math.sin(t * 3) - 26 * t * t), -28 + 74 * t]; x.beginPath(); for (let i = 0; i <= 20; i++) x[i ? 'lineTo' : 'moveTo'](...P(i / 20)); x.stroke(); for (let i = 1; i < 11; i++) amber(x, ...P(i / 10.6), i % 3 ? 2 : 3.1); } } x.drawImage(im, -80, -84, 160, 60); }); };
+module.exports = [
+  ...[2, 3, 4].flatMap((i) => { const g = () => get('c' + i), long = i > 2; return [{ name: `c${i}_t`, make: torso(g, long ? { poly: LONG, sy: .4 } : {}), box: long ? [-42, -106, 42, -12] : [-36, -106, 36, -42], s: 3.2 }, { name: `c${i}_s`, make: sleeve(g), box: [4, -98, 72, -8], s: 3 }, { name: `c${i}_h`, make: fold(g), box: HOLD, s: 3.4 }, { name: `c${i}_a`, make: reach(g), box: ARMB, s: 2.6 }, ...(long ? [{ name: `c${i}_d`, box: DOME, s: 2.6, make: async (b, s) => warp.dome(warp.pair(await g(), i === 3 ? [108, 84, 70, 130] : [161, 84, 27, 130]), 0, 129, b, s, i === 3 ? '#2F4A66' : '#163A40') }] : []), { name: `c${i}_p`, make: patch(g, i === 2 ? [122, 92, 64, 42] : i === 4 ? [160, 104, 28, 84] : [74, 90, 112, 74]), box: [0, 0, 64, 42], s: 1.8 }]; }),
+  { name: 'c1_t', make: fit('c1', -33, -103, 66, 62), box: [-35, -105, 35, -39], s: 3.2 }, { name: 'c1_p', make: patch(() => get('c1'), [20, 106, 50, 34]), box: [0, 0, 64, 42], s: 1.8 },
+  { name: 'h1', make: fit('h1', -53, -62, 106, 84), box: [-56, -64, 56, 26], s: 3 },
+  { name: 'h2', make: fit('h2', -61, -70, 122, 110), box: [-64, -72, 64, 42], s: 3 },
+  // 복건: 뒤로 드리운 천(h3_k)은 몸 뒤에, 이마와 옆 띠(h3)는 얼굴 앞에. 얼굴이 나오는 둥근 자리에 맞춰 늘려요
+  { name: 'h3_k', make: fit('h3', -80, -80, 160, 148), box: [-83, -83, 83, 71], s: 2.6 },
+  { name: 'h3', make: async (box, s) => { const im = await get('h3'); return board(box, s, (x) => { x.beginPath(); x.rect(-90, -90, 180, 170); const P = [[41, 118], [38, 142], [28, 168], [12, 200], [4, 224], [208, 224], [200, 200], [184, 168], [174, 142], [171, 118], [165, 104], [146, 89], [106, 81], [66, 89], [47, 104]].map(([a, b]) => [-80 + a * 160 / im.width, -80 + b * 148 / im.height]); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.clip('evenodd'); x.drawImage(im, -80, -80, 160, 148); }); }, box: [-83, -83, 83, 71], s: 3 },
+  { name: 'h3_p', make: patch(async () => tint(await get('h3'), (r, g, b) => [r * .74, g * .74, b * .8]), [66, 28, 36, 30]), box: [0, 0, 64, 42], s: 1.8 },
+  { name: 'h2_p', make: patch(async () => tint(await get('h3'), (r, g, b) => [r * .7, g * .84, b * 1.12]), [66, 28, 36, 30]), box: [0, 0, 64, 42], s: 1.8 },
+  { name: 'h4', make: gat(1), box: [-82, -86, 82, 52], s: 3 }, { name: 'h4_b', make: gat(0), box: [-82, -86, 82, -22], s: 2.4 },
+  { name: 'goreum', make: fit('goreum', -11, -76, 33, 53), box: [-13, -78, 24, -21], s: 3.4 },
+  { name: 'pouch', make: fit('pouch', -80, -104, 160, 130), box: [-82, -108, 82, 28], s: 1.8 },
+  { name: 'hands', make: async (box, s) => { const im = await get('hands'); return board(box, s, (x) => { x.rotate(Math.PI); x.drawImage(im, -118, -72, 236, 144); }); }, box: [-122, -76, 122, 76], s: 1.6 }, // 내 눈으로 내려다본 두 손: 왼손이 위
+];

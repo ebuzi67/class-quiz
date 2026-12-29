@@ -8,10 +8,11 @@
 ## Firebase 메모 (꼭 읽어 주세요)
 
 **이 Firebase는 눈꽃마을(`xmas/`)과 같이 써요.** 프로젝트 `class-xmas` 하나에는 보안 규칙이 한 벌만 들어가요.
-그래서 Firebase에 규칙을 붙일 때는 **늘 합친 이 파일 `snowyard/database.rules.json`을 붙여요.**
+그래서 Firebase에 규칙을 붙일 때는 **세 앱을 모두 합친 `newyear-village/database.rules.json`을 붙여요.**
+(2026년 12월 29일부터 해 뜨는 한옥마을도 이 Firebase를 써요. 이 폴더의 `database.rules.json`은 눈꽃마을과 눈마당만 들어 있어서, 이것을 붙이면 한옥마을에 함께 들어갈 수 없어요.)
 
 - 눈꽃마을 규칙(`xmas/database.rules.json`)만 따로 붙이면 눈마당 부분이 사라져서, 친구들과 놀기가 안 돼요.
-- 눈꽃마을 규칙이 바뀌었으면, 컴퓨터에서 `node snowyard/tools/make-rules.mjs`를 다시 돌려 합친 파일을 새로 만든 뒤 붙여요.
+- 눈꽃마을 규칙이 바뀌었으면, 컴퓨터에서 `node snowyard/tools/make-rules.mjs`를 다시 돌리고, 이어서 `node tools/newyear-village/make_rules.mjs`를 돌려 세 앱을 합친 파일을 새로 만든 뒤 붙여요.
   (이 스크립트는 눈꽃마을 부분이 원본과 한 글자도 다르지 않은지 스스로 검사해요.)
 - 눈마당 데이터는 `snowyard/rooms/방번호/` 아래에만 있어요. 눈꽃마을의 `classes`는 읽지도 쓰지도 않아요.
 
@@ -20,7 +21,7 @@
 1. **먼저 지금 규칙을 복사해 둬요.**
    [Firebase 콘솔](https://console.firebase.google.com) → `class-xmas` 프로젝트 → 왼쪽 **빌드 › Realtime Database** → 위쪽 **규칙** 탭.
    지금 보이는 글을 모두 선택해(Ctrl+A) 복사(Ctrl+C)한 뒤, 메모장에 붙여 `예전-규칙.txt`로 저장해요. (문제가 생기면 이걸 다시 붙이면 돼요.)
-2. 이 폴더의 `database.rules.json`을 열어 **전부** 복사해요. (GitHub에서는 파일을 열고 오른쪽 위 복사 버튼)
+2. `newyear-village/database.rules.json`을 열어 **전부** 복사해요. (GitHub에서는 파일을 열고 오른쪽 위 복사 버튼)
 3. Firebase 규칙 칸의 글을 모두 지우고(Ctrl+A → Delete) 복사한 것을 붙여요(Ctrl+V).
 4. 위쪽 **게시** 버튼을 눌러요. 빨간 오류 표시가 없으면 끝이에요.
 5. 확인

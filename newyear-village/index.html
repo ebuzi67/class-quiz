@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>해 뜨는 한옥마을</title>
+<meta name="description" content="새해 첫날, 가족과 친구가 한옥마을에 모여 한복을 입고 떡국을 끓이고 해돋이를 보고 세배하는 놀이">
+<meta name="theme-color" content="#F0E6D6">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한옥마을">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<canvas id="cv" role="application" aria-label="해 뜨는 한옥마을 놀이 화면"></canvas>
+<p id="live" aria-live="polite"></p>
+<div id="load"><p>한옥마을을 펼치고 있어요</p><div class="track"><i id="bar"></i></div></div>
+<form id="ask" hidden autocomplete="off">
+  <div class="paper">
+    <label id="ask-title" for="ask-in">글을 써요</label>
+    <input id="ask-in" type="text" enterkeyhint="done" autocomplete="off">
+    <p id="ask-help"></p>
+    <div class="row"><button id="ask-no" type="button">그만두기</button><button class="go" type="submit">다 썼어요</button></div>
+  </div>
+</form>
+<script src="js/people.js"></script>
+<script src="js/art.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/net.js"></script>
+<script src="js/net-fire.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/things.js"></script>
+<script src="js/world.js"></script>
+<script src="js/dress.js"></script>
+<script src="js/kitchen.js"></script>
+<script src="js/sebae.js"></script>
+<script src="js/folk.js"></script>
+<script src="js/games.js"></script>
+<script src="js/yut.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/title.js"></script>
+<script src="js/qrcode.min.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

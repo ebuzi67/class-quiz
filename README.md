@@ -21,6 +21,7 @@
 ├─ hangul-town/              글자 공방 마을 (1~2학년, 듣고 자음·모음으로 낱말 만들기, hangul-town/README.md)
 ├─ market-map/               우리 동네 장터 지도 (3~4학년 사회, 지도 읽고 장보고 바꾸고 가게 열기, market-map/README.md)
 ├─ circuit-workshop/         반짝반짝 회로 공방 (5~6학년 과학, 전지와 전선을 이어 마을에 불 켜기, circuit-workshop/README.md)
+├─ newyear-village/          해 뜨는 한옥마을 (새해 첫날 가족·학급이 한 마을에 모여 떡국, 해돋이, 세배, newyear-village/README.md)
 ├─ pixel-lab/                픽셀 마법사 연구소 (코딩 블록으로 픽셀 그림·애니메이션 만들기)
 ├─ help/                     저요! 저요! 도와주세요 (학급 도움 요청, 방 번호로 선생님 화면에 실시간 알림 — help/README.md)
 ├─ endermite-chat/           엔더마이트와 대화하기 (마인크래프트 엔더마이트 채팅, 앱 하나)
