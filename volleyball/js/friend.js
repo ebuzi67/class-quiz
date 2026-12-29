@@ -21,12 +21,12 @@
       Sc.head(g, '맞대결', R.role && this.room() ? '방 번호 ' + show(R.code) : '두 기기에서 한 명씩 해요');
       if (this.pad && !this.room()) { this.pads(g); return; }
       // 내 팀은 늘 왼쪽
-      U.paper(g, 40, y0, 1200, 178); if (U.write(g, 'tname', 190, y0 + 8, 350, 48, t.name, 30, t.color)) Sc.askTeam(d.team); U.text(g, '나', 112, y0 + 84, 20, SOFT); if (U.write(g, 'mename', 46, y0 + 96, 134, 48, t.players[0].name, 24, NAVY)) Sc.askMe();
+      U.paper(g, 40, y0, 1200, 178); if (VB.Mascot.button(g, 'mas', t, 248, y0 + 6, 50)) VB.Mascot.ask(t); if (U.write(g, 'tname', 308, y0 + 8, 250, 48, t.name, 30, t.color, { align: 'left' })) Sc.askTeam(d.team); U.text(g, '나', 112, y0 + 84, 20, SOFT); if (U.write(g, 'mename', 46, y0 + 96, 134, 48, t.players[0].name, 24, NAVY)) Sc.askMe();
       t.players.forEach(function (p, i) { Sc.fig(g, p, t.color, i ? 'stand' : 'cheer', 216 + i * 98, y0 + 166, 0.6, 1, { joy: !i, open: !i }); });
       if (U.button(g, 'myteam', 56, y0 + 14, 118, 46, '다른 팀', 'white', { size: 20 })) { d.team = (d.team + 1) % 4; VB.Store.save(); S.play('click'); }
       U.text(g, '대', 640, y0 + 92, 34, NAVY, { font: 'title' });
       if (R.friend && (st === 'in' || st === 'lost')) {
-        o = X.apart(X.team(X.mine()), X.team(R.friend)); U.text(g, o.name, 925, y0 + 32, 30, o.color, { font: 'title', max: 350 }); o.players.forEach(function (p, i) { Sc.fig(g, p, o.color, i ? 'stand' : 'cheer2', 778 + i * 98, y0 + 166, 0.6, -1, { joy: !i, open: !i }); }); U.text(g, '친구', 1170, y0 + 84, 20, SOFT); U.text(g, o.players[0].name, 1168, y0 + 120, 24, NAVY, { font: 'title', max: 116 });
+        o = X.apart(X.team(X.mine()), X.team(R.friend)); o.pal = true; VB.Mascot.draw(g, o, 790, y0 + 6, 50); U.text(g, o.name, 860, y0 + 32, 30, o.color, { font: 'title', max: 360, align: 'left' }); o.players.forEach(function (p, i) { Sc.fig(g, p, o.color, i ? 'stand' : 'cheer2', 778 + i * 98, y0 + 166, 0.6, -1, { joy: !i, open: !i }); }); U.text(g, '친구', 1170, y0 + 84, 20, SOFT); U.text(g, o.players[0].name, 1168, y0 + 120, 24, NAVY, { font: 'title', max: 116 });
       } else if (this.room()) {
         U.text(g, st === 'wait' ? '방을 여는 중이에요' : '친구에게 이 번호를 알려 줘요', 940, y0 + 36, 25, NAVY, { font: 'title' }); if (st !== 'wait') U.text(g, show(R.code), 940, y0 + 97, 76, K.blue, { font: 'title' }); U.text(g, '친구를 기다리고 있어요' + '...'.slice(0, 1 + Math.floor(this.t / 30) % 3), 940, y0 + 153, 20, SOFT);
       } else ['한 명이 방을 만들어요.', '다른 한 명은 방 번호를 적고 들어와요.', '두 기기 모두 인터넷이 필요해요.'].forEach(function (l, i) { U.text(g, (i + 1) + '. ' + l, 722, y0 + 46 + i * 44, 25, NAVY, { align: 'left', max: 490 }); });
@@ -38,7 +38,7 @@
         if (st === 'err') { U.paper(g, 40, 492, 676, 96); U.text(g, W.net[R.err] ? W.net[R.err][0] : W.net.network[0], 378, 524, 27, NAVY, { font: 'title', max: 640 }); U.text(g, (W.net[R.err] || W.net.network)[1], 378, 561, 21, SOFT, { max: 640 }); if (U.button(g, 'make', 728, 492, 250, 96, '방 다시 만들기', 'yellow', { size: 30 })) R.make(); if (U.button(g, 'enter', 990, 492, 250, 96, '번호로 들어가기', 'white', { size: 28 })) { R.leave(); this.pad = true; this.num = ''; this.type(); } }
         else { if (U.button(g, 'make', 160, 492, 470, 96, '방 만들기', 'yellow', { size: 38, sub: '방 번호가 나와요', subSize: 21 })) R.make(); if (U.button(g, 'enter', 650, 492, 470, 96, '방에 들어가기', 'yellow', { size: 38, sub: '친구의 방 번호를 적어요', subSize: 21 })) { this.pad = true; this.num = ''; this.type(); S.play('click'); } }
       }
-      H.keysFor(g, d.skills, 626); U.text(g, '팀과 선수 이름은 친구 화면에도 보여요. 진짜 이름 대신 별명을 써 주세요.', 640, 700, 20, NAVY, { stroke: '#FFFAF0', sw: 6 });
+      H.keysFor(g, d.skills, 626); U.text(g, '이름과 마스코트 그림은 친구 화면에도 보여요. 이름은 별명으로 써 주세요.', 640, 700, 20, NAVY, { stroke: '#FFFAF0', sw: 6 });
     },
     room: function () { return R.st === 'in' || R.st === 'lost' || (R.role === 'host' && (R.st === 'open' || R.st === 'wait')); },
     // 방 번호 여섯 자리
@@ -67,7 +67,7 @@
   Sc.vs = {
     enter: function (m) {
       var me = this, my = R.role === 'host' ? 0 : 1, P = (Array.isArray(m.P) ? m.P : []).map(X.clean), goal = VB.Rules.goal(m.c && m.c.goal), speed = m.c && VB.CFG.SPEED[m.c.speed] ? m.c.speed : 'slow'; if (!P[0] || !P[1]) { A().go('duel'); return; }
-      var T = P.map(X.team), G; T[1 - my] = X.apart(T[my], T[1 - my]); T[my].mas = true; again.me = again.you = false; this.my = my; this.pause = false; this.they = false; this.asked = 0; V.flip = my === 1; H.reset();
+      var T = P.map(X.team), G; T[1 - my] = X.apart(T[my], T[1 - my]); T[my].mas = true; T[1 - my].pal = true; again.me = again.you = false; this.my = my; this.pause = false; this.they = false; this.asked = 0; V.flip = my === 1; H.reset();
       this.d = new X({ teams: T, hu: [P[0].sk, P[1].sk], my: my, seed: plain(m.seed, 2e9) ? m.seed : 1, serve: m.serve ? 1 : 0, goal: goal, speed: speed, gen: m.g, keep: keepOk(m.keep, goal), send: R.send });
       // 그리기와 소리는 혼자 하는 경기와 같은 것을 써요
       G = this.g = Object.create(VB.Game.prototype); G.o = { teams: T }; G.m = this.d.m; G.t = 0; G.mp = -1; G.cheer = my; G.say = null; G.tac = null; G.rep = null; G.tape = new VB.Tape(); G.ended = true;

@@ -2,7 +2,7 @@
    연결 방법은 바꿔 끼울 수 있어요(발명가 마을, 로봇 코비의 탈출 공장과 같은 방식).
      peer : PeerJS(WebRTC). 가입 없이 기기끼리 바로 이어요. 처음 만날 때만 PeerJS 공개 서버를 거쳐요.
      local: 같은 브라우저의 다른 창끼리(BroadcastChannel). 시험용이에요. 주소 뒤에 ?net=local
-   이름과 고른 것은 친구 기기로만 가고 어디에도 저장하지 않아요. */
+   이름과 고른 것, 마스코트 그림(pal.js)은 친구 기기로만 가고 어디에도 저장하지 않아요. */
 (function (VB) {
   'use strict';
   var PREFIX = 'pangpang-volleyball-', QUIET = 7000, LINK = 14000;
@@ -54,7 +54,7 @@
   // ---------- 방 ----------
   /* st: off | open(방장이 기다려요) | wait(여는 중, 들어가는 중) | in(둘이 이어졌어요) | lost(끊겨서 다시 잇는 중) | err
      on: start(시작 소식), frame(버튼), pause(true/false), again, bye, back(방장: 친구가 돌아왔어요), sync(점수 맞추기) */
-  var R = { st: 'off', role: null, code: '', err: '', friend: null, cfg: { goal: 11, speed: 'slow' }, playing: false, on: {} }, link = null, conn = null, heard = 0, timer = null, retry = null, tries = 0, cid = null, who = null, sent = '', gone = 0, seq = 0, seen = {}, early = null;
+  var R = { st: 'off', role: null, code: '', err: '', friend: null, cfg: { goal: 11, speed: 'slow' }, playing: false, on: {} }, link = null, conn = null, heard = 0, timer = null, retry = null, tries = 0, cid = null, who = null, sent = '', gone = 0, seq = 0, seen = {}, early = null, tagged = '';
   R.use = function (w) { wire = w; };
   function now() { return Date.now(); }
   function ver() { return VB.Duel.print(); }
@@ -66,17 +66,21 @@
   // 빨리 가려고 차례를 지키지 않는 길로 보내요. 그래서 소식마다 번호를 붙여, 늦게 온 옛 소식은 버려요
   R.send = function (o) { if (!conn) return; if (o.t !== 'f') o.q = ++seq; conn.send(o); };
   function stale(m) { if (m.t === 'f' || m.t === 'hi') return false; if (!(m.q > 0) || m.q <= (seen[m.t] || 0)) return true; seen[m.t] = m.q; return false; }
-  R.push = function () { var p = VB.Duel.mine(), s = JSON.stringify(p); if (R.st === 'in' && s !== sent) { sent = s; R.send({ t: 'me', p: p }); } };
+  R.push = function () { var p = VB.Duel.mine(), s = JSON.stringify(p); if (R.st === 'in' && s !== sent) { sent = s; R.send({ t: 'me', p: p }); } if (R.st === 'in' && conn && tagged !== mark()) hi(); };
+  // 1초마다 하는 인사. 내 마스코트 그림의 표를 붙여요
+  function mark() { var g = VB.Pal.tag(); return g ? g.i : ''; }
+  function hi() { tagged = mark(); conn.send({ t: 'hi', mk: VB.Pal.tag() }); }
   R.setup = function (c) { if (c.goal) R.cfg.goal = VB.Rules.goal(c.goal); if (VB.CFG.SPEED[c.speed]) R.cfg.speed = c.speed; if (R.role === 'host') R.send({ t: 'cfg', c: R.cfg }); };
   function call(n, a) { if (R.on[n]) R.on[n](a); }
   function set(st, err) { R.st = st; R.err = err || ''; }
-  function beat() { clearInterval(timer); timer = setInterval(function () { if (R.role === 'host' && R.st === 'lost' && !R.playing && now() - gone > 15000) { R.friend = null; who = null; set('open'); } if (!conn) return; // 경기 전에 말없이 나가면 자리를 비워요
-    conn.send({ t: 'hi' }); if (now() - heard > QUIET) drop(conn); }, 1000); }
+  function beat() { clearInterval(timer); timer = setInterval(function () { if (R.role === 'host' && R.st === 'lost' && !R.playing && now() - gone > 15000) { R.friend = null; VB.Pal.clear(); who = null; set('open'); } if (!conn) return; // 경기 전에 말없이 나가면 자리를 비워요
+    hi(); if (now() - heard > QUIET) drop(conn); }, 1000); }
   function drop(c) { if (!c || c !== conn) return; conn = null; c.onclose = null; c.close(); gone = now(); if (R.st !== 'in') return; set('lost'); call('lost'); if (R.role === 'guest') again(800); }
   function again(ms) { clearTimeout(retry); retry = setTimeout(function () { if (R.role === 'guest' && R.st === 'lost') enter(); }, ms); }
   function common(m) { // 두 쪽이 똑같이 받는 것
-    if (m.t === 'me') { var p = VB.Duel.clean(m.p); if (p) R.friend = p; } else if (m.t === 'f') call('frame', m); else if (m.t === 'pause') call('pause', !!m.on); else if (m.t === 'again') call('again'); else if (m.t === 'sync') call('sync');
-    else if (m.t === 'bye') { var c = conn; conn = null; if (c) { c.onclose = null; c.close(); } R.friend = null; var was = R.playing; R.playing = false; if (R.role === 'host') { who = null; set('open'); R.note(); } else { shut(); set('off'); box(null); } call('bye', was); }
+    if (m.t === 'hi') VB.Pal.hear(m.mk, R.send); else if (m.t === 'want') VB.Pal.give(m, R.send); else if (m.t === 'part') VB.Pal.take(m, R.send);
+    else if (m.t === 'me') { var p = VB.Duel.clean(m.p); if (p) R.friend = p; } else if (m.t === 'f') call('frame', m); else if (m.t === 'pause') call('pause', !!m.on); else if (m.t === 'again') call('again'); else if (m.t === 'sync') call('sync');
+    else if (m.t === 'bye') { var c = conn; conn = null; if (c) { c.onclose = null; c.close(); } R.friend = null; VB.Pal.clear(); var was = R.playing; R.playing = false; if (R.role === 'host') { who = null; set('open'); R.note(); } else { shut(); set('off'); box(null); } call('bye', was); }
   }
   // 방장
   R.make = function (o) {
@@ -95,7 +99,7 @@
           if (m.t === 'hello' && !known) {
             var p = VB.Duel.clean(m.p), id = String(m.id || '').slice(0, 40), no = m.v !== ver() ? 'ver' : !p || !id || (conn && who !== id) ? 'full' : '';
             if (no) { c.send({ t: 'no', why: no }); setTimeout(c.close, 600); return; }
-            known = true; var old = conn; conn = c; seen = {}; if (old) { old.onclose = null; old.close(); } heard = now(); who = id; R.friend = p; set('in'); sent = JSON.stringify(VB.Duel.mine()); c.send({ t: 'welcome', p: VB.Duel.mine(), c: R.cfg, run: R.playing }); if (R.playing) call('back'); else call('join'); R.note(R.keep); return;
+            known = true; var old = conn; conn = c; seen = {}; if (old) { old.onclose = null; old.close(); } heard = now(); if (who !== id) VB.Pal.clear(); who = id; R.friend = p; set('in'); sent = JSON.stringify(VB.Duel.mine()); c.send({ t: 'welcome', p: VB.Duel.mine(), c: R.cfg, run: R.playing }); hi(); if (R.playing) call('back'); else call('join'); R.note(R.keep); return;
           }
           if (c === conn && !stale(m)) common(m);
         }; c.onclose = function () { drop(c); };
@@ -110,7 +114,7 @@
         if (L !== link) { c.close(); return; } conn = c; seen = {}; early = null; heard = now();
         c.onmessage = function (m) {
           if (!m || typeof m !== 'object' || c !== conn) return; heard = now();
-          if (m.t === 'welcome') { var p = VB.Duel.clean(m.p); if (!p) return; R.friend = p; if (m.c) R.setup(m.c); R.playing = !!m.run; set('in'); sent = JSON.stringify(VB.Duel.mine()); R.note(); call('join'); if (early) { m = early; early = null; call('start', m); } }
+          if (m.t === 'welcome') { var p = VB.Duel.clean(m.p); if (!p) return; R.friend = p; if (m.c) R.setup(m.c); R.playing = !!m.run; set('in'); sent = JSON.stringify(VB.Duel.mine()); R.note(); hi(); call('join'); if (early) { m = early; early = null; call('start', m); } }
           else if (m.t === 'no') { var w = m.why === 'ver' ? 'ver' : 'full'; conn = null; shut(); set('err', w); call('fail'); }
           else if (stale(m)) return; else if (m.t === 'cfg' && m.c) R.setup(m.c); else if (m.t === 'start') { if (R.st === 'in') call('start', m); else early = m; } else common(m);
         }; c.onclose = function () { drop(c); };
@@ -120,6 +124,6 @@
     });
   }
   function shut() { clearInterval(timer); clearTimeout(retry); if (link) link.close(); link = null; conn = null; }
-  R.leave = function (quiet) { if (conn) { conn.onclose = null; R.send({ t: 'bye' }); } var L = link; link = null; conn = null; clearInterval(timer); clearTimeout(retry); if (L) setTimeout(function () { L.close(); }, 300); R.friend = null; R.playing = false; R.keep = null; who = null; sent = ''; set('off'); if (!quiet) { R.role = null; box(null); } };
+  R.leave = function (quiet) { if (conn) { conn.onclose = null; R.send({ t: 'bye' }); } var L = link; link = null; conn = null; clearInterval(timer); clearTimeout(retry); if (L) setTimeout(function () { L.close(); }, 300); R.friend = null; VB.Pal.clear(); R.playing = false; R.keep = null; who = null; sent = ''; set('off'); if (!quiet) { R.role = null; box(null); } };
   VB.Room = R;
 })(this.VB = this.VB || {});

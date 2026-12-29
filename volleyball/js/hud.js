@@ -125,7 +125,7 @@
     o = o || {}; var t = m.teams, y = -V.oy + 12, sv = m.sv.team; if (y < -40) y = -40; U.board(g, 392, y, 496, 84); // 이 화면을 보는 아이의 팀이 늘 왼쪽이에요
     [0, 1].forEach(function (k) {
       var i = m.my ? 1 - k : k, x = k ? 655 : 575, c = t[i].color; g.save(); g.fillStyle = '#FFFAF0'; g.beginPath(); if (g.roundRect) g.roundRect(x - 1, y + 14, 52, 56, 7); else g.rect(x - 1, y + 14, 52, 56); g.fill(); g.restore(); U.text(g, m.score[i], x + 25, y + 43, 44, c, { font: 'title', max: 48 });
-      U.text(g, t[i].name, k ? 798 : 482, y + 43, 25, '#FFFAF0', { font: 'title', max: 130 }); VB.Mascot.draw(g, t[i], k ? 852 : 356, y + 8, 66);
+      var own = VB.Mascot.own(t[i]) ? 8 : 0; U.text(g, t[i].name, k ? 798 - own / 2 : 482 + own / 2, y + 43, 25, '#FFFAF0', { font: 'title', max: 130 - own }); VB.Mascot.draw(g, t[i], k ? 852 + own : 356 - own, y + 8, 66); // 고른 그림은 동물보다 넓어서 이름을 조금 비켜요
     });
     if (m.phase !== 'end') { V.drawBall(g, sv !== m.my ? 713 : 567, y + 14, 9, 0.4); }
     if (o.left && m.phase !== 'end') [0, 1].forEach(function (k) { // 남은 비디오 판독

@@ -2,7 +2,7 @@
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
 // 그림·글꼴의 내용을 바꾸면 꼭 새 이름을 붙여요. 옛 버전을 쓰던 기기는 처음 열 때 저장해 둔 옛것을 쓰기 때문이에요(tools/volleyball/update_test.js).
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/volleyball/make_sw_list.js 를 돌려요.
-const CACHE = "volleyball-v8";
+const CACHE = "volleyball-v9";
 // [목록 시작]
 const FILES = [
   "./",
@@ -154,6 +154,7 @@ const FILES = [
   "./js/match.js",
   "./js/names.js",
   "./js/net.js",
+  "./js/pal.js",
   "./js/parts.js",
   "./js/pose.js",
   "./js/practice.js",
