@@ -1,5 +1,5 @@
 /* 우리 팀 마스코트. 내 팀만 동물 대신 내가 고른 이미지로 바꿀 수 있어요.
-   이미지는 이 기기의 브라우저에만(volleyball.mascot.v1) 작게 줄여서 남고, 맞대결하는 친구에게도 보내지 않아요. */
+   이미지는 이 기기의 브라우저에만(volleyball.mascot.v1) 작게 줄여서 남아요. 맞대결하는 동안에만 친구 기기로 가서 보여요(pal.js). */
 (function (VB) {
   'use strict';
   var KEY = 'volleyball.mascot.v1', SIZE = 256, WORK = 1024, SAVED = /^data:image\/(webp|png);base64,[A-Za-z0-9+\/=]+$/, M = { pic: null, KEY: KEY, SIZE: SIZE, WAIT: 20000 }, el = null, st = null, turn = 0;
@@ -18,10 +18,11 @@
   M.clear = function () { turn++; M.pic = null; try { localStorage.removeItem(KEY); } catch (e) { } };
 
   // ---------- 그리기: 마스코트가 나오는 곳은 모두 여기를 거쳐요 ----------
+  M.own = function (t) { return t.mas ? M.pic : t.pal ? VB.Pal.pic : null; }; // mas: 내 팀, pal: 맞대결하는 친구 팀. 동물이면 null
   // h: 동물 그림의 높이. mid면 x가 가운데예요
   M.draw = function (g, t, x, y, h, mid) {
     var a = VB.Img['animal/' + t.animal], w = a.width * h / 170; if (mid) x -= w / 2;
-    if (t.mas && M.pic) g.drawImage(M.pic, x + w / 2 - h / 2, y, h, h); else g.drawImage(a, x, y, w, h);
+    var p = M.own(t); if (p) g.drawImage(p, x + w / 2 - h / 2, y, h, h); else g.drawImage(a, x, y, w, h);
   };
   // 누르면 바꿀 수 있는 내 팀 마스코트. 오른쪽 아래에 작은 연필이 붙어요
   M.button = function (g, id, t, x, y, h) {
