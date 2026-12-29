@@ -1,0 +1,3 @@
+const { Resvg } = require(process.env.RESVG || '@resvg/resvg-js'); const { DEFS } = require('./pieces');
+const FONT = process.env.SONG || __dirname + '/SongMyung-Regular.ttf';
+exports.render = (body, [l, t, r, b], scale, print = true) => { const w = r - l, h = b - t; const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${l} ${t} ${w} ${h}"><defs>${DEFS}</defs><g${print ? ' filter="url(#print)"' : ''}><path d="M${l} ${t}h.01M${r} ${b}h-.01" stroke="#fff" stroke-opacity=".004" stroke-width=".1"/>${body}</g></svg>`; return new Resvg(svg, { fitTo: { mode: 'zoom', value: scale }, font: { fontFiles: [FONT], loadSystemFonts: false, defaultFontFamily: 'Song Myung' } }).render().asPng(); };

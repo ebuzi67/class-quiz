@@ -1,0 +1,23 @@
+@font-face { font-family: HanokVillageTitle; src: url(../fonts/title-4ebeec60.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: HanokVillageText; src: url(../fonts/text-79a1a215.woff2) format("woff2"); font-display: swap; }
+:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --paper: #FFFDF8; --ink: #3E2F2A; --line: #C2A27A; --main: #A93F36; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #EFE4D3; color: var(--ink); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body { font: 18px/1.5 HanokVillageText, "Nanum Myeongjo", Batang, serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+#load { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: #F0E8DA; font: 26px HanokVillageTitle, serif; }
+#load p { margin: 0; }
+.track { width: 240px; height: 12px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper); margin: auto; }
+.track i { display: block; height: 100%; width: 0; background: var(--main); }
+#ask { position: fixed; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding: max(4vh, 14px) 14px; background: rgba(48, 34, 28, .5); }
+#ask[hidden] { display: none; }
+.paper { width: min(560px, 100%); padding: 22px 24px 20px; background: var(--paper); border: 2px solid var(--line); border-radius: 14px; outline: 1px solid var(--line); outline-offset: -8px; box-shadow: 0 8px 0 rgba(58, 36, 26, .16); }
+.paper label { display: block; font: 28px/1.3 HanokVillageTitle, serif; text-align: center; margin-bottom: 12px; }
+.paper input { width: 100%; padding: 12px 14px; font: 24px HanokVillageText, serif; color: var(--ink); background: #FBF4E8; border: 2px solid var(--line); border-radius: 10px; -webkit-user-select: text; user-select: text; }
+.paper input:focus { outline: 3px solid var(--main); outline-offset: 1px; }
+.paper p { margin: 8px 0 14px; font-size: 17px; text-align: center; color: #7A655A; min-height: 1.5em; }
+.row { display: flex; gap: 12px; }
+.row button { flex: 1; min-height: 54px; font: 23px HanokVillageTitle, serif; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.row button.go { color: #FFF9EC; background: var(--main); border-color: #8A2F28; }
+.row button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

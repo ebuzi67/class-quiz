@@ -1,0 +1,12 @@
+// 비공개 시험판 폴더 만들기: node tools/newyear-village/build_try.js <나올 폴더>  (설치, 오프라인, Firebase 없이. 흉내 가족은 try.js)
+const fs = require('fs'), path = require('path'), APP = path.join(__dirname, '../../newyear-village'), OUT = process.argv[2]; const rd = (f) => fs.readFileSync(path.join(APP, f), 'utf8'), put = (f, s) => { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.writeFileSync(path.join(OUT, f), s); };
+let html = rd('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon)".*\n/g, '').replace(/<meta name="(?:apple-|mobile-)[^>]*>\n/g, '').replace('</title>', '</title>\n<meta name="claude:search" content="새해 첫날 한옥마을에 모여 노는 놀이의 시험판. 한복을 고르고, 가래떡을 썰어 떡국을 끓이고, 다 같이 열을 세어 해를 띄우고, 소원 연을 날리고, 세배하고 복돈 봉투를 연다. 종이를 오려 세운 듯한 기와집 그림에 머리가 큰 귀여운 인물이 걸어 다닌다.">').replace('<script src="js/sky.js">', '<script src="js/try.js"></script>\n<script src="js/sky.js">');
+put('index.html', html); put('js/try.js', fs.readFileSync(path.join(__dirname, 'try.js'))); put('css/app.css', rd('css/app.css').replace(/url\(["']?\.\.\/(fonts\/[^)"']+)["']?\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(APP, f)).toString('base64')})`));
+for (const [, f] of html.matchAll(/src="(js\/[^"]+)"/g)) if (f !== 'js/try.js') put(f, f === 'js/config.js' ? rd(f).replace(/config: \{[^}]*\}/, 'config: {}') : rd(f)); for (const f of fs.readdirSync(APP + '/img')) put('img/' + f, fs.readFileSync(path.join(APP, 'img', f)));
+const L = []; (function w(d) { for (const e of fs.readdirSync(path.join(OUT, d), { withFileTypes: true })) e.isDirectory() ? w(path.posix.join(d, e.name)) : L.push(path.posix.join(d, e.name)); })(''); console.log(JSON.stringify(L.map((f) => ({ as: f, path: path.resolve(OUT, f) }))));
+// 한 파일로도 묶어요(비공개 쪽에 올릴 때 한 개만 올리면 돼요)
+{
+  const b64 = (f, t) => `data:${t};base64,` + fs.readFileSync(path.join(OUT, f)).toString('base64'), R = (f) => fs.readFileSync(path.join(OUT, f), 'utf8'), pics = {}; for (const f of fs.readdirSync(OUT + '/img')) pics['img/' + f] = b64('img/' + f, 'image/webp');
+  let one = R('index.html').replace('<link rel="stylesheet" href="css/app.css">', () => `<style>\n${R('css/app.css')}\n</style>`).replace(/<script src="(js\/[^"]+)"><\/script>/g, (_, f) => `<script>\n${R(f).replace(/<\/script/g, '<\\/script')}\n</script>`).replace('<script>', () => `<script>window.NY_PICS = ${JSON.stringify(pics)};</script>\n<script>`);
+  fs.writeFileSync(OUT + '.html', one); console.error('한 파일', (one.length / 1048576).toFixed(1) + 'MB');
+}
