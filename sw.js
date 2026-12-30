@@ -2,7 +2,7 @@
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
 // 이 주소(/class-quiz/) 아래에는 다른 앱들이 모두 있어서, 전체 메뉴 자체의 파일만 맡아요.
 // 각 앱은 자기 서비스 워커가 따로 맡아요.
-const CACHE = "home-v33";
+const CACHE = "home-v34";
 const FILES = [
   "./",
   "./index.html",
@@ -44,6 +44,7 @@ const FILES = [
   "./volleyball/icons/icon-192.png",
   "./newyear-village/icons/icon-192.png",
   "./story-rail/icons/icon-192.png",
+  "./story-detective/icons/icon-192.png",
   "./intro/icons/icon-192.png"
 ];
 const SCOPE = self.registration.scope;

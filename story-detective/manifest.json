@@ -1,0 +1,17 @@
+{
+  "name": "이야기 탐정단",
+  "short_name": "이야기 탐정단",
+  "description": "글에서 증거 문장을 찾아 글과 다른 말을 밝히는 초등 3~4학년 국어 추리 놀이",
+  "lang": "ko",
+  "id": "/class-quiz/story-detective/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17474D",
+  "theme_color": "#17474D",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
