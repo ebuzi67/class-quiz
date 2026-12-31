@@ -2,7 +2,7 @@
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
 // 그림·글꼴의 내용을 바꾸면 꼭 새 이름을 붙여요. 옛 버전을 쓰던 기기는 처음 열 때 저장해 둔 옛것을 쓰기 때문이에요(tools/newyear-village/files_test.js).
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/newyear-village/make_sw_list.js 를 돌려요.
-const CACHE = "newyear-village-v1";
+const CACHE = "newyear-village-v2";
 // [목록 시작]
 const FILES = [
   "./",
@@ -279,7 +279,13 @@ const MINE = new Set(FILES.map((f) => new URL(f, self.registration.scope).href))
 const STILL = /\.(webp|png|woff2)$/;
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))));
+  // 여덟 개씩 나눠 받고, 한 묶음이 안 되면 두 번 더 해 봐요. 한꺼번에 받으면 태블릿에서 앱이 그림을 놓치기도 해요
+  event.waitUntil(caches.open(CACHE).then(async (cache) => {
+    for (let i = 0; i < FILES.length; i += 8) {
+      const some = FILES.slice(i, i + 8);
+      for (let k = 0; ; k++) { try { await cache.addAll(some.map((f) => new Request(f, { cache: "no-cache" }))); break; } catch (e) { if (k >= 2) throw e; await new Promise((ok) => setTimeout(ok, 1000 * (k + 1))); } }
+    }
+  }));
   self.skipWaiting();
 });
 

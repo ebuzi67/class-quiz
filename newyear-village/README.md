@@ -55,5 +55,5 @@
 - 숫자와 색 `js/config.js`, 말 `js/words.js`, 마을 `js/world.js`, 한복 인형 `js/people.js`, 놀이마당 `js/folk.js`(틀) `js/games.js` `js/yut.js`
 - 그림: `SONG=<송명체 ttf> node tools/newyear-village/art/build_art.js [이름]`. 손그림 조각은 `tools/newyear-village/art/painted/`의 초록 바탕 그림에서 `painted.js`를 쓰는 folk, hanbok, coats, kitchen, sebae, yard가 오려요
 - 글꼴: `python3 tools/newyear-village/make_fonts.py <글꼴 폴더>` (송명, 고운바탕. OFL이라 줄인 글꼴은 새 이름)
-- 시험: `node tools/newyear-village/play_test.js`, `node tools/newyear-village/files_test.js`, `FB=<폴더> sh tools/newyear-village/run_test.sh rules`, 같은 명령 끝에 `sync database,auth`
+- 시험: `node tools/newyear-village/play_test.js`, `node tools/newyear-village/files_test.js`, 그림이 끊기는 인터넷 `node tools/newyear-village/load_test.js`, `FB=<폴더> sh tools/newyear-village/run_test.sh rules`, 같은 명령 끝에 `sync database,auth`
 - 파일을 고치면 `sw.js`의 숫자를 올리고 `node tools/newyear-village/make_sw_list.js`

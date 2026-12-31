@@ -25,8 +25,21 @@
 
   // ---------- 그림 창고 ----------
   const pics = {}, dyn = new Map();
-  let left = 0, all = 0; G.progress = () => (all ? 1 - left / all : 1);
-  G.load = () => Promise.all([...Object.keys(NY.ART), 'grain'].map((n) => new Promise((ok) => { const im = new Image(); left++; all++; const done = () => { left--; ok(); }; im.onload = done; im.onerror = () => { im.bad = 1; done(); }; pics[n] = im; const f = 'img/' + n + '.webp'; im.src = (window.NY_PICS || {})[f] || f; })));
+  // 그림은 몇 장씩 나눠 받고, 놓친 그림은 다시 받아요. 한꺼번에 받으면 태블릿이 얼굴이나 옷방을 놓치기도 해요
+  const LOAD = { many: 8, wait: [400, 1200, 3000], later: 5000, slow: 20000, stuck: 25000 };
+  let last = 0, redo = 0; const need = () => [...Object.keys(NY.ART), 'grain'];
+  G.missing = () => need().filter((n) => !pics[n]); G.progress = () => 1 - G.missing().length / need().length;
+  // 늦게라도 온 그림은 받아 두고, 놀이가 시작된 뒤에 왔으면 빠진 채 구워 둔 사람 그림을 새로 구워요
+  const got = (n, im) => { if (pics[n]) return; pics[n] = im; last = Date.now(); if (NY.on) { clearTimeout(redo); redo = setTimeout(() => dyn.clear(), 800); } };
+  const fetchPic = (n, k) => new Promise((ok) => {
+    const im = new Image(), f = 'img/' + n + '.webp', own = (window.NY_PICS || {})[f], tm = setTimeout(ok, LOAD.slow), end = () => { clearTimeout(tm); ok(); };
+    im.onload = () => { got(n, im); end(); }; im.onerror = end; im.src = own || (k ? f + '?r=' + k : f);
+  });
+  const crowd = (k) => { const list = G.missing(); let i = 0; const one = async () => { while (i < list.length) { const n = list[i++]; if (!pics[n]) await fetchPic(n, k); } }; return Promise.all(Array.from({ length: LOAD.many }, one)); };
+  // 그래도 못 받은 그림은 노는 동안 조용히 다시 받아요
+  const all = async () => { await crowd(0); for (let k = 1; G.missing().length; k++) { await new Promise((ok) => setTimeout(ok, LOAD.wait[k - 1] || Math.min(60000, LOAD.later * (k - 3)))); await crowd(k); if (k === LOAD.wait.length) G.enough(); } };
+  // 다 받거나, 세 번 다시 받아 봤거나, 한참 동안 한 장도 안 오면 먼저 시작해요
+  G.load = () => new Promise((ok) => { last = Date.now(); const w = setInterval(() => { if (Date.now() - last > LOAD.stuck) G.enough(); }, 1000); G.enough = () => { clearInterval(w); ok(); }; all().then(G.enough); });
   // 구워 둔 조각 그리기: 아래 가운데가 (x,y). o: a 진하기, sx/sy 늘이기, rot 돌리기, flip
   G.spr = (n, x, y, s = 1, o) => {
     const b = NY.ART[n], im = pics[n]; if (!im || im.bad || !im.width) return;
