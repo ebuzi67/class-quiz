@@ -159,7 +159,7 @@
     // 이름표가 겹치면 한 칸 위로 올려요
     const spot = (n, x, y) => { const hw = U.width(n, size, 1) / 2 + 12; for (let i = 0; i < (many ? 2 : 4); i++, y -= size + 14) if (!put.some((q) => Math.abs(q[0] - x) < q[2] + hw && Math.abs(q[1] - y) < size + 12)) { put.push([x, y, hw]); return y; } return null; };
     for (const id of ids) {
-      const p = S().players[id], v = w.vis.get(id); if (!v || v.X == null || v.X < -80 || v.X > G.W + 80) continue; const mine = id === S().me, top = v.Y - 214 * v.s;
+      const p = S().players[id], v = w.vis.get(id); if (!v || v.X == null || v.X < -80 || v.X > G.W + 80) continue; const mine = id === S().me, top = v.Y - (214 + [0, 0, 12, 20, 14][+(p.o || '')[5] || 0]) * v.s; // 모자를 쓰면 이름표를 모자 위로 올려요
       const ty = !close || close.has(id) ? spot(p.n, v.X, top) : null, near = ty != null; if (near) U.tag(p.n, v.X, ty, mine, size); const st = near && !mine && D0[p.a]; if (st) U.text(st, v.X, ty - 26, 18, { body: 1, c: '#FFF9EC', halo: 'rgba(62,47,42,.75)' });
       const t = (now - p.et) / 1000; if (v.e === 'bok') U.bubble('새해 복 많이 받으세요!', v.X, top - 20, { size: 23 }); else if (v.e === 'wave') U.bubble('안녕!', v.X, top - 20, { size: 23 });
       else if (v.e === 'heart') for (let i = 0; i < 4; i++) { const u = t / 2.4 - i * .12; if (u > 0 && u < 1) { ctx.save(); ctx.globalAlpha = 1 - u; U.icon('heart', v.X + Math.sin(u * 8 + i * 2) * 20 + (i - 1.5) * 16, top - 20 - u * 90, 34, '#D9485E'); ctx.restore(); } }

@@ -44,6 +44,7 @@
     if (in_ && in_.code && (!v || v === in_.code)) { NY.title.v = 'wait'; NY.title.msg = '마을로 돌아가고 있어요'; const n = NY.fireNet(); n.join(in_.code, { ...NY.meData(), n: in_.n, x: 300 + Math.random() * 100 }).then((r) => { if (r.ok) NY.start(n, true); else { NY.here.set(null); NY.title.v = 'home'; U.toast('아까 그 마을에는 들어갈 수 없어요'); } }); } else if (v.length === 6) NY.title.invite(v);
     let prev = 0; const loop = (now) => { requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (raw < .5) G.watch(raw); G.frame(now); }; requestAnimationFrame(loop); NY.on = true;
   };
-  if (!NY.manual) NY.boot();
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !NY.noSW) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // 오프라인용 저장은 그림을 다 받은 다음에 시작해요(같은 때 두 번 받지 않게)
+  const keep = () => { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !NY.noSW) navigator.serviceWorker.register('sw.js').catch(() => {}); };
+  if (!NY.manual) NY.boot().finally(keep);
 })();
