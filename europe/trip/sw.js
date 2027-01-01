@@ -2,7 +2,7 @@
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/europe-trip/make_sw_list.js 를 돌려요.
 // 이름은 eurotrip- 으로 시작해요. 유럽 탐방 모음(europe/sw.js)이 "europe-"로 시작하는 옛 저장분을 지우기 때문이에요.
-const CACHE = "eurotrip-v1";
+const CACHE = "eurotrip-v2";
 // [목록 시작]
 const FILES = [
   "./",
@@ -29,12 +29,24 @@ const FILES = [
   "./js/store.js",
   "./js/ui.js",
   "./js/words.js",
+  "./land/at-text.js",
+  "./land/at.js",
+  "./land/cz-text.js",
+  "./land/cz.js",
   "./land/de-text.js",
   "./land/de.js",
+  "./land/dk-text.js",
+  "./land/dk.js",
+  "./land/es-text.js",
+  "./land/es.js",
   "./land/fr-text.js",
   "./land/fr.js",
+  "./land/hu-text.js",
+  "./land/hu.js",
   "./land/it-text.js",
   "./land/it.js",
+  "./land/no-text.js",
+  "./land/no.js",
   "./land/uk-text.js",
   "./land/uk.js",
   "./manifest.json"

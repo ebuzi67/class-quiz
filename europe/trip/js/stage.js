@@ -11,16 +11,22 @@ const KIDS = [
 class Stage {
   constructor() { this.kid = 0; this.still = false; this.w = 0; this.clock = 0; this.def = null; this.onflap = null; }
   size(w, h, dpr) {
-    this.w = w; this.h = h; this.dpr = dpr; const wide = w / h;
+    this.w = this.vw = w; this.h = h; this.dpr = dpr; const wide = w / h;
     this.S = Math.min(w / (wide > 1 ? 42 : 27), h / (wide > 1 ? 26 : 31)); this.S = Math.max(this.S, w / 62);
-    this.cx = w / 2; this.cy = h * (wide > 1 ? .6 : .55); this.bakes = null; this.groundC = null; this.lightC = null;
+    this.cx = w / 2; this.cy = h * (wide > 1 ? .6 : .55); this.bakes = null; this.groundC = null; this.lightC = null; this.span(this.def);
   }
+  // 세로 화면에서는 장면을 옆으로 넓게 만들어 두고, 이야기를 열거나 손가락으로 밀면 그쪽을 보여 줘요
+  span(def) { const ok = def && !def.strip && def.tags.length && this.vw <= this.h; this.w = ok ? Math.max(this.vw, this.S * 43) : this.vw; this.cx = this.w / 2; this.pan = this.want = 0; }
+  get side() { return (this.vw - this.w) / 2 - (this.pan || 0) * this.S; }
+  get room() { return (this.w - this.vw) / 2 / this.S; }
+  look(x) { this.want = clamp(x > 7 ? x - 7 : x < -7 ? x + 7 : 0, -this.room, this.room); }
+  slide(px) { this.pan = this.want = clamp(this.pan - px / this.S, -this.room, this.room); }
   proj(x, y, z) { x -= this.cam || 0; const k = DIST / (DIST - z * cosP), s = this.S * k; return [this.cx + x * s, this.cy + (z * sinP - y * UP) * s, s]; }
   free() { this.pieces = []; this.bakes = null; this.groundC = null; this.spare = null; this.ready = false; }     // 떠난 장소는 비워요
 
   // ── 만들기: 조각 하나마다 쉬어서 화면이 끊기지 않아요 ──
   *build(def) {
-    this.free(); this.def = def; FLAG_OF = def.land; this.found = {}; this.fx = {}; this.phase = 'wait'; this.t = 0; this.open = null; this.face = 'f'; this.q0 = Math.min(54, Math.max(18, this.S * this.dpr * 1.08));
+    this.free(); this.def = def; this.span(def); FLAG_OF = def.land; this.found = {}; this.fx = {}; this.phase = 'wait'; this.t = 0; this.open = null; this.face = 'f'; this.q0 = Math.min(54, Math.max(18, this.S * this.dpr * 1.08));
     const list = [], add = (art, x, z, o = {}) => { list.push([art, x, z, o]); return o; }, haze = def.haze || '#c5d9dc';
     def.set(add, this);
     const K = KIDS[this.kid], [kx, kz] = def.kid || [0, 9.4];
@@ -80,9 +86,9 @@ class Stage {
   flap(v) { if (this.onflap && this.clock - (this.lastFlap || -9) > .13) { this.lastFlap = this.clock; this.onflap(v); } }
   unfold(now) { this.phase = 'rise'; this.t = 0; for (const p of this.pieces) { const far = clamp((p.z + 19) / 34); p.wait = now ? 0 : .05 + far * 1.25 + (p.late || 0); p.up = !!now; p.phi = now ? 0 : Math.PI / 2; p.v = 0; } }
   settle() { this.unfold(true); this.phase = 'play'; }
-  story(i) { this.open = i; this.found[i] = 1; this.flap(.6); this.fx[i] = .001; this.goTo(this.def.stand ? this.def.stand[i] : this.home); this.def.onstory?.(this, i); }
-  talk() { this.open = 'talk'; this.fx.talk = .001; this.goTo(this.def.hello[3] ?? this.def.hello[0]); }
-  shut() { this.open = null; this.flap(.4); }
+  story(i) { this.open = i; this.found[i] = 1; this.flap(.6); this.fx[i] = .001; this.look(this.def.tags[i][0]); this.goTo(this.def.stand ? this.def.stand[i] : this.home); this.def.onstory?.(this, i); }
+  talk() { this.open = 'talk'; this.fx.talk = .001; this.look(this.def.hello[0]); this.goTo(this.def.hello[3] ?? this.def.hello[0]); }
+  shut() { this.open = null; this.want = 0; this.flap(.4); }
   goTo(x) { this.to = x; }
   update(dt) {
     this.clock += dt; this.t += dt; const c = this.clock, s = this; if (s.phase !== 'rise' && s.phase !== 'play') return;
@@ -94,7 +100,7 @@ class Stage {
       if (p.walk) { const [a, b, v, f = 0, mode] = p.walk, L = Math.abs(b - a); p.gait = c * v * 4.1 / Math.max(.5, p.big) + f * 9; if (mode === 'pace') { const u = ((c * v + f * L * 2) % (L * 2)), fw = u < L; p.x = Math.min(a, b) + (fw ? u : 2 * L - u); p.flip = fw ? 1 : -1; } else { const u = (c * v + f * L) % L; p.x = a + Math.sign(b - a) * u; p.flip = b > a ? 1 : -1; } }
       p.move?.(s, p, dt);
     }
-    const k = s.kidB, W = s.kidW, F = s.kidF, N = s.narae, lead = s.w < s.h ? .8 : 1;
+    const k = s.kidB, W = s.kidW, F = s.kidF, N = s.narae, lead = s.vw < s.h ? .8 : 1; s.pan = s.still ? s.want : s.pan + (s.want - s.pan) * Math.min(1, dt * 3.4);
     if (k && N) {
       if (s.to != null) { const d = s.to * lead - k.x, v = Math.min(Math.abs(d), dt * 4.4); if (Math.abs(d) < .04) { s.to = null; W.go = 0; s.face = s.open != null ? 'b' : 'f'; } else { k.x += Math.sign(d) * v; W.gait += dt * 10; W.go = 1; W.flip = Math.sign(d); s.face = 's'; } }
       for (const p of [W, F]) p.x = k.x; const nx = k.x + s.off, dn = nx - N.x; N.go = Math.abs(dn) > .05 ? 1 : 0; if (N.go) { N.x += Math.sign(dn) * Math.min(Math.abs(dn), dt * 4.2); N.gait += dt * 11; N.flip = Math.sign(dn); } else if (!s.to) N.flip = s.pose.face || 1;
@@ -141,7 +147,10 @@ class Stage {
     }
     const c = mk(x1 - x0, y1 - y0); c.getContext('2d').drawImage(big, -x0, -y0); return { c, x0, y0 };
   }
-  draw(g) {
+  draw(g) {                                             // 넓은 장면에서 지금 보는 곳만큼 옆으로 밀어 그려요
+    const o = Math.round(this.side * this.dpr); if (!o) return this.paint(g); const set = g.setTransform; g.setTransform = (a, b, c, d, e, f) => set.call(g, a, b, c, d, e + o, f); this.shift = o; try { this.paint(g); } finally { delete g.setTransform; this.shift = 0; this.reset(g); }
+  }
+  paint(g) {
     const s = this; s.reset(g); g.imageSmoothingQuality = 'medium'; if (!s.groundC) s.ground(); if (!s.lightC) s.light();
     if (s.phase === 'wait') { g.drawImage(s.groundC, 0, 0); s.shine(g); return; }
     if (s.def.strip) { g.drawImage(s.groundC, 0, 0); s.def.floor?.(g, s); s.reset(g); const W = s.w / 2 / s.S + 3, ps = s.pieces.filter((p) => Math.abs(p.x - s.cam) < W + p.w * p.big * .6); for (const p of ps) s.shade(g, p); s.reset(g); for (const p of ps.sort((a, b) => a.z - b.z)) s.card(g, p); s.shine(g); return; }
@@ -150,13 +159,13 @@ class Stage {
     if (B && s.bakeT < .35 && !s.still) { s.live(g, s.pieces, null); s.mixC ||= mk(s.w * s.dpr, s.h * s.dpr); const m = s.mixC.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); s.live(m, movers, B); s.reset(g); g.globalAlpha = clamp(s.bakeT / .35); g.drawImage(s.mixC, 0, 0); s.reset(g); } else { s.mixC = null; s.live(g, movers, B); }
     s.shine(g);
   }
-  shine(g) { this.reset(g); g.drawImage(this.lightC, 0, 0, this.w * this.dpr, this.h * this.dpr); }
+  shine(g) { this.reset(g); g.drawImage(this.lightC, -(this.shift || 0), 0, this.vw * this.dpr, this.h * this.dpr); }
   live(g, ps, B) {
     const s = this; g.drawImage(B ? B.ground : s.groundC, 0, 0); for (const p of ps) s.shade(g, p); s.reset(g);
     const lying = ps.filter((p) => p.phi + PITCH > Math.PI / 2).sort((a, b) => b.z - a.z), up = ps.filter((p) => !lying.includes(p)).sort((a, b) => a.z - b.z); for (const p of lying) s.card(g, p);
     let i = 0; const lay = () => { const b = B.bands[i++]; s.reset(g); g.drawImage(b.c, b.x0, b.y0); s.def.over?.(g, s, i - 1); };
     for (const p of up) { if (B) while (i < B.bands.length && B.bands[i].z <= p.z) lay(); s.card(g, p); } if (B) while (i < B.bands.length) lay(); s.reset(g);
   }
-  tagAt(i) { const [x, y, z] = this.def.tags[i], [a, b] = this.proj(x, y, z); return [a, b]; }
-  helloAt() { const [x, y, z] = this.def.hello, [a, b] = this.proj(x, y, z); return [a, b]; }
+  tagAt(i) { const [x, y, z] = this.def.tags[i], [a, b] = this.proj(x, y, z); return [a + this.side, b]; }
+  helloAt() { const [x, y, z] = this.def.hello, [a, b] = this.proj(x, y, z); return [a + this.side, b]; }
 }
