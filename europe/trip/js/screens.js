@@ -66,7 +66,7 @@ SCREENS.map = {
   from() { return this.fromId === 'home' ? HOME : NATION[this.fromId]; },
   choose(id) { const N = NATION[id]; if (!N.open) { App.say(`${josa(N.ko, '은', '는')} 아직 준비하고 있어요`); Snd.play('tap'); return; } this.to = id; this.ticketT = 0; this.st = 'ticket'; Snd.play('flap'); Loader.land(id); },
   board() {                                             // 타기: 나는 동안 그 나라의 종이 조각을 오려요
-    this.st = 'fly'; this.flyT = 0; this.trail = []; this.auto = App.still; this.fail = false; TRIP.id = this.to; const b = Store.book(); TRIP.p = b.last && b.last[0] === this.to ? b.last[1] : Math.max(0, Store.land(this.to).s.findIndex((a) => a.includes(0))); this.fetch(); Snd.play('puff'); App.live(`${NATION[this.to].city}로 떠나요`);
+    this.st = 'fly'; this.flyT = 0; this.trail = []; this.auto = App.still; this.fail = false; TRIP.id = this.to; const b = Store.book(); TRIP.p = b.last && b.last[0] === this.to ? b.last[1] : Math.max(0, Store.land(this.to).s.findIndex((a) => a.includes(0))); this.fetch(); Snd.play('puff'); App.live(`${josa(NATION[this.to].city, '으로')} 떠나요`);
   },
   async fetch() { this.fail = false; const id = this.to, ok = await Loader.land(id); if (App.screen !== this || this.to !== id) return; if (!ok) { this.fail = true; return; } Loader.prep = true; SCREENS.place.size(); },
   update(dt) {
