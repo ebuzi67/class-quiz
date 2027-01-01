@@ -43,8 +43,8 @@ KINDS.beat = {
   late: (q) => Math.min(.46, q.T * .48),
   press(s, scr) {
     const q = this.g; if (scr.st !== 'play' || q.step >= q.need) return; const a = q.list.filter((x) => !x.ok && !x.gone && q.clock - x.t > -Math.min(.34, q.T * .42)).sort((x, y) => Math.abs(x.t - q.clock) - Math.abs(y.t - q.clock))[0];
-    if (!a) { q.msg = '조금 천천히, 북소리를 들어요'; q.msgT = 1.4; Snd.play('tap'); return; } if (a.s !== s) { q.msg = a.s ? '이번에는 오른발이에요' : '이번에는 왼발이에요'; q.msgT = 1.4; q.slip = .4; Snd.play('oops'); return; }
-    a.ok = q.clock; q.step++; q.hit = 1; q.msg = null; Snd.play('tick', 1.6); Snd.play('pop', 1); if (q.step === q.need) { Snd.play('whistle'); App.live('궁전에 닿았어요'); }
+    if (!a) { q.msg = q.G.say?.early || '조금 천천히, 북소리를 들어요'; q.msgT = 1.4; Snd.play('tap'); return; } if (a.s !== s) { q.msg = q.G.say?.side[a.s] || (a.s ? '이번에는 오른발이에요' : '이번에는 왼발이에요'); q.msgT = 1.4; q.slip = .4; Snd.play('oops'); return; }
+    a.ok = q.clock; q.step++; q.hit = 1; q.msg = null; Snd.play('tick', 1.6); Snd.play('pop', 1); if (q.step === q.need) { Snd.play('whistle'); App.live(q.G.arrive); }
   },
   draw(g, scr) {
     const S = this.S, q = this.g, u = UI.u, T = UI.tall; S.draw(g); g.setTransform(UI.D, 0, 0, UI.D, 0, 0); if (scr.st !== 'play') return;
@@ -56,7 +56,7 @@ KINDS.beat = {
     UI.hit('f0', G.labels[0], 8 * u, y - 10 * u, bw + 20 * u, bh + 20 * u, null, { press: () => this.press(0, scr) }); UI.hit('f1', G.labels[1], UI.w - bw - 28 * u, y - 10 * u, bw + 20 * u, bh + 20 * u, null, { press: () => this.press(1, scr) });
     // 몇 걸음 왔는지
     const pw = Math.min(460 * u, UI.w - 40 * u), px = cx - pw / 2, py = (T ? 104 : 92) * u; UI.keep('prog' + q.step + pw, px, py - 21 * u, pw, 42 * u, (c, P) => { UI.sheet(P, 0, 0, pw, 42 * u, C.cream, .7); for (let i = 0; i < q.need; i++) P.L(oval(24 * u + i * (pw - 48 * u) / (q.need - 1), 21 * u, (i < q.step ? 9.5 : 7) * u, (i < q.step ? 9.5 : 7) * u), i < q.step ? C.teal : '#dccfae', { d: 7 * u, e: .7 }); });
-    const m = q.step >= q.need ? G.arrive : q.msgT > 0 && q.msg ? q.msg : q.clock < q.T * 2 ? '북소리를 들어요. 곧 시작해요!' : null; if (m) UI.label(m, cx, ly - 84 * u, 25 * u, '#f0b93f');
+    const m = q.step >= q.need ? G.arrive : q.msgT > 0 && q.msg ? q.msg : q.clock < q.T * 2 ? (G.say?.wait || '북소리를 들어요. 곧 시작해요!') : null; if (m) UI.label(m, cx, ly - 84 * u, 25 * u, '#f0b93f');
   },
   key(k, down, scr) { if (!down) return false; const i = { ArrowLeft: 0, ArrowRight: 1, ArrowDown: 0, ArrowUp: 1, a: 0, l: 1 }[k]; if (i == null) return false; this.press(i, scr); return true; },
 };

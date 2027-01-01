@@ -7,7 +7,7 @@ const UI = {
   hit(id, name, x, y, w, h, fn, o = {}) { this.hits.push({ id, name, x, y, w, h, fn, ...o }); },
   // 한 번 그린 종이는 들고 있다가 그대로 다시 써요
   keep(key, x, y, w, h, fn, fib) { const D = this.D, m = 14 * this.u, g = this.g; let c = this.held.get(key); if (!c) { c = mk((w + 2 * m) * D, (h + 2 * m) * D); const q = c.getContext('2d'); q.setTransform(D, 0, 0, D, m * D, m * D); fn(q, new Paper(q, D), w, h); if (fib) fiber(c, fib); this.held.set(key, c); if (this.held.size > 90) this.held.delete(this.held.keys().next().value); } else { this.held.delete(key); this.held.set(key, c); } g.drawImage(c, x - m, y - m, w + 2 * m, h + 2 * m); },
-  face: (t) => (/[\u00c0-\u024f]/.test(t) ? 'TripText' : 'TripTitle'),                   // 제목 글꼴에 없는 유럽 글자는 본문 글꼴로
+  face: (t) => (/[¡¿\u00c0-\u024f]/.test(t) ? 'TripText' : 'TripTitle'),                   // 제목 글꼴에 없는 유럽 글자는 본문 글꼴로
   text(g, t, x, y, px, col = C.ink, al = 'left', font = UI.face(t)) { g.font = `${px}px ${font}, TripText, "Apple SD Gothic Neo", sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, x, y); },
   width(t, px, font = UI.face(t)) { const g = this.g; g.font = `${px}px ${font}, TripText, "Apple SD Gothic Neo", sans-serif`; return g.measureText(t).width; },
   wrap(t, px, w, font = 'TripText') { const out = []; for (const para of t.split('\n')) { let l = ''; for (const a of para.split(' ')) { const n = l ? l + ' ' + a : a; if (this.width(n, px, font) > w && l) { out.push(l); l = a; } else l = n; } out.push(l); } return out; },

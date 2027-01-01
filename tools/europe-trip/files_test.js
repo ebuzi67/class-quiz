@@ -1,6 +1,6 @@
 // 파일 빠짐, 오프라인 저장, 크기 약속, 글꼴에 없는 글자, 퀴즈 자료를 확인해요. 사용법: node tools/europe-trip/files_test.js
 // 글꼴 검사는 파이썬의 fonttools가 있어야 해요 (PY=<파이썬>)
-const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process'), app = path.join(__dirname, '../../europe/trip'), at = (f) => path.join(app, f), read = (f) => fs.readFileSync(at(f), 'utf8'), LANDS = ['uk', 'fr', 'it', 'de']; let good = 0, bad = 0; const ok = (v, n) => { if (v) good++; else { bad++; console.log('✗', n); } };
+const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process'), app = path.join(__dirname, '../../europe/trip'), at = (f) => path.join(app, f), read = (f) => fs.readFileSync(at(f), 'utf8'), LANDS = ['uk', 'fr', 'it', 'de', 'es', 'at', 'hu', 'no', 'dk', 'cz']; let good = 0, bad = 0; const ok = (v, n) => { if (v) good++; else { bad++; console.log('✗', n); } };
 (async () => {
   const index = read('index.html'), css = read('css/app.css'), need = new Set(['./', 'index.html', 'manifest.json', ...LANDS.flatMap((l) => [`land/${l}.js`, `land/${l}-text.js`])]); for (const m of index.matchAll(/(?:src|href)="([^"]+)"/g)) need.add(m[1]); for (const m of css.matchAll(/url\(["']?\.\.\/([^"')]+)/g)) need.add(m[1]);
   // 1. 오프라인 저장

@@ -132,3 +132,30 @@ A.cart = (c = C.brick, in_) => [[-2, -4.6, 2.2, 0], (P, r) => { wheel(P, -.95, -
 // 산과 언덕의 먼 모습: 하늘 아래 띠
 const ridge = (P, half, y, amp, col, seed, a = .95) => { const q = rng(seed), pts = [[-half - 3, 3]]; for (let k = 0; k <= 22; k++) pts.push([-half + k / 22 * half * 2, y - amp * (.35 + q() * .65) * (k % 2 ? 1 : .5)]); P.ink(soft([...pts, [half + 3, 3]]), col, a); };
 const skyline = (P, half, cols, seed, top = 2.4) => { const q = rng(seed); for (let x = -half - 1; x < half + 1;) { const w = .9 + q() * 1.6, h = .8 + q() * top, c = cols[q() * cols.length | 0]; P.ink(box(x, -h, w, h + 1, .02), c); if (q() < .5) P.ink(poly([[x - .08, -h], [x + w / 2, -h - .7], [x + w + .08, -h]]), lit(c, -.16)); for (let y = -h + .3; y < -.2; y += .45) for (let k = x + .2; k < x + w - .2; k += .38) P.ink(box(k, y, .16, .24, 0), lit(c, .3), .8); x += w * .92; } };
+// 말: 오른쪽을 봐요
+A.horse = (c = '#efe6d8', m = '#cdbfae', o = {}) => [[-2.9, -5.5, 3.3, 0], (P) => {
+  P.L(tube([[-1.85, -2.9, .2], [-2.5, -2.4, .28], [-2.45, -1.1, .1]]), m, { d: .7, e: .024 }); const leg = (x, k, q) => { P.L(tube([[x, -2.1, .34], [x + k * .5, -1.1, .18], [x + k, -.2, .14]]), q, { d: .6, e: .024 }); P.L(soft([[x + k - .17, -.26], [x + k + .17, -.26], [x + k + .24, .02], [x + k - .2, .02]]), o.metal ? lit(c, -.3) : '#5a4a48', { d: .4, e: .018 }); }; leg(-1.15, .1, lit(c, -.14)); leg(1.25, o.up ? .5 : .05, lit(c, -.14));
+  P.L(soft([[-1.95, -1.9], [-2, -3.1], [-1, -3.45], [.3, -3.25], [1.4, -3.5], [2.1, -2.8], [1.8, -1.95], [.6, -1.6], [-.8, -1.55]]), c, { d: 1.1, e: .034, g: [-3.5, -1.5, .12] }); leg(-1.55, -.1, c); leg(1.5, o.up ? -.1 : .14, c);
+  P.L(soft([[.85, -2.9], [1.35, -4.3], [1.95, -5], [2.55, -4.75], [2.4, -3.9], [2.05, -2.5], [1.4, -2.3]]), c, { d: .8, e: .03 }); P.L(soft([[1.9, -5.02], [2.4, -5.1], [3, -4.4], [3.16, -3.96], [2.84, -3.76], [2.3, -4.1], [1.95, -4.4]]), c, { d: .8, e: .028 }); for (const x of [2, 2.2]) P.L(soft([[x - .1, -4.95], [x, -5.42], [x + .14, -4.98]]), c, { d: .5, e: .02 });
+  for (let i = 0; i < 6; i++) leafAt(P, 1.95 - i * .2, -5.02 + i * .36, .62, 2.5 + i * .06, lit(m, i % 2 ? .1 : -.08)); P.ink(oval(2.95, -4.04, .05, .04), C.ink, .7); if (!o.metal) { P.ink(oval(2.42, -4.66, .075, .09), C.ink); P.ink(oval(2.4, -4.69, .025, .03), '#fff'); }
+  if (o.gear) { P.L(tube([[1.15, -3.5, .09], [1.7, -2.9, .1], [1.75, -2.1, .08]]), o.gear, { d: .5, e: .018 }); P.L(box(-.3, -3.36, .2, 1.72, .01), o.gear, { d: .5, e: .018 }); P.way((p) => { p.moveTo(-2, -2.5); p.quadraticCurveTo(0, -2.2, 1.7, -2.5); }, o.gear, .1); P.way((p) => { p.moveTo(2.2, -4.95); p.lineTo(2.7, -4.05); p.moveTo(2.52, -4.3); p.quadraticCurveTo(1.6, -3.6, .2, -3.5); }, o.gear, .06); for (const [x, y] of [[1.4, -3.2], [-.2, -2.9], [-.2, -2.3]]) P.L(oval(x, y, .08, .08), C.gold, { d: .3, e: .012 }); }
+}];
+// 돌로 깎은 사람
+const statue = (P, v, c, s = 1) => P.at(0, 0, () => { P.L(box(-.45, -.4, .9, .42), c, { d: .5, e: .03 }); P.L(soft([[-.34, -.4], [-.3, -1.5], [-.34, -2.2], [0, -2.5], [.34, -2.2], [.3, -1.5], [.4, -.4]]), lit(c, -.05), { d: .7, e: .034 }); const a = [[-1, .5], [.6, -1], [-.5, -.9], [.9, .7]][v % 4]; P.L(tube([[-.28, -2.2, .12], [-.6, -2 + a[0] * .4, .11], [-.66 + (v % 2) * .3, -2.1 + a[0] * .9, .09]]), c, { d: .5, e: .03 }); P.L(tube([[.28, -2.2, .12], [.62, -2 + a[1] * .4, .11], [.7, -2.1 + a[1] * .9, .09]]), c, { d: .5, e: .03 }); P.L(oval(0, -2.78, .27, .3), c, { d: .5, e: .03 }); }, 0, s);
+// ── 이야기를 열 때 움직이는 작은 빛과 물 ── (g는 조각의 좌표: 바닥이 0, 위가 -)
+const FX = {
+  // 이야기를 연 뒤 t초: 처음에 스르르 켜지고 end초 뒤에 꺼져요
+  on: (t, end = 9) => (t && t < end ? clamp(t * 2) * clamp(end - t) : 0),
+  star(g, x, y, R, n = 8) { g.beginPath(); for (let j = 0; j < n; j++) { const z = j * Math.PI * 2 / n, q = j % 2 ? R * .24 : R; g.lineTo(x + Math.cos(z) * q, y + Math.sin(z) * q); } g.fill(); },
+  twinkle(g, a, clock, pts, R = .34, col = '#fff6cf') { g.fillStyle = col; pts.forEach(([x, y], i) => { const k = a * Math.max(0, Math.sin(clock * 1.7 + i * 1.9)); if (k > .02) { g.globalAlpha = k; FX.star(g, x, y, R * (.75 + .25 * (i % 3))); } }); g.globalAlpha = 1; },
+  // 물줄기: (x0,y0)에서 솟아 (x1,y1)로 떨어져요
+  jet(g, clock, x0, y0, x1, y1, h, a = 1, n = 9, R = .07) { for (let j = 0; j < n; j++) { const t = (clock * .9 + j / n) % 1; g.globalAlpha = .9 * a * (1 - t * .45); g.fillStyle = j % 2 ? '#f0f9f8' : '#b9dde2'; g.beginPath(); g.arc(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - h * 4 * t * (1 - t), R * (1 + t * .5), 0, 7); g.fill(); } g.globalAlpha = 1; },
+  // 음표 하나
+  note(g, x, y, s, two, rot = 0) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.lineWidth = .09; g.strokeStyle = g.fillStyle; g.beginPath(); g.ellipse(0, 0, .19, .14, -.35, 0, 7); g.fill(); if (two) { g.beginPath(); g.ellipse(.52, -.1, .19, .14, -.35, 0, 7); g.fill(); } g.beginPath(); g.moveTo(.16, -.06); g.lineTo(.16, -.78); if (two) { g.lineTo(.68, -.88); g.lineTo(.68, -.16); } else g.quadraticCurveTo(.5, -.66, .42, -.34); g.stroke(); g.restore(); },
+  // 음표가 피어오르기
+  notes(g, a, clock, x, y, w, h, n = 7, s = 1.1) { for (let i = 0; i < n; i++) { const q = (clock * .22 + i / n) % 1; g.globalAlpha = a * Math.sin(q * Math.PI); g.fillStyle = [C.brick, '#e9b94f', C.teal, '#7d6a97'][i % 4]; FX.note(g, x + (((i * 37) % 100) / 100 - .5) * w + Math.sin(q * 8 + i) * .25, y - q * h, s, i % 2, Math.sin(clock * 2 + i) * .2); } g.globalAlpha = 1; },
+  // 김과 물안개
+  steam(g, a, clock, x, y, w, h, n = 9, R = .5, col = '255,253,246') { for (let i = 0; i < n; i++) { const q = (clock * .16 + i * .618) % 1, R1 = R * (1.1 + q * 1.3), cx = x + (((i * 53) % 100) / 100 - .5) * w + Math.sin(clock * .8 + i) * .3, cy = y - q * h; g.globalAlpha = a * .8 * Math.sin(q * Math.PI); g.save(); g.translate(cx, cy); g.scale(1, .72); this.glow(g, 0, 0, R1, .95, col); g.restore(); } g.globalAlpha = 1; },
+  // 은은한 불빛
+  glow(g, x, y, R, a = .5, col = '255,206,120') { const k = g.createRadialGradient(x, y, 0, x, y, R); k.addColorStop(0, `rgba(${col},${a})`); k.addColorStop(.4, `rgba(${col},${a * .42})`); k.addColorStop(1, `rgba(${col},0)`); g.fillStyle = k; g.fillRect(x - R, y - R, R * 2, R * 2); },
+};
