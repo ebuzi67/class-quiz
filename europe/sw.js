@@ -1,6 +1,6 @@
 // 유럽 탐방 모음 페이지 오프라인 지원
 // 인터넷이 되면 항상 새 버전을 받아 오고, 안 되면 저장해 둔 버전을 보여 줘요.
-const CACHE = "europe-v2";
+const CACHE = "europe-v3";
 const FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const FILES = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-180.png",
+  "./trip/icons/icon-192.png",
   "./london/icons/icon-192.png",
   "./paris/icons/icon-192.png",
   "./rome/icons/icon-192.png",

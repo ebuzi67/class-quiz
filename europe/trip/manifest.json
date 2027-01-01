@@ -1,0 +1,17 @@
+{
+  "name": "비행기로 떠나는 유럽 여행",
+  "short_name": "유럽 여행",
+  "description": "비행기를 몰고 유럽 나라를 돌며 이야기를 찾고, 놀이를 하고, 여권에 도장을 모으는 종이 팝업북",
+  "lang": "ko",
+  "id": "/class-quiz/europe/trip/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#a9d0d8",
+  "theme_color": "#a9d0d8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
