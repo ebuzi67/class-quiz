@@ -1,0 +1,11 @@
+/* 글꼴: Jua, Gowun Dodum (SIL Open Font License 1.1)에서 쓰는 글자만 남기고 이름을 바꿨어요 */
+@font-face { font-family: TripTitle; src: url("../fonts/title.woff2") format("woff2"); }
+@font-face { font-family: TripText; src: url("../fonts/text.woff2") format("woff2"); }
+:root { color-scheme: light; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #a9d0d8; color: #33293a; font-family: TripText, sans-serif; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+#keys button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; border-radius: 8px; }
+#keys button:disabled { cursor: default; }
+#keys button:focus-visible { outline: 4px solid #2c3d5c; outline-offset: 3px; box-shadow: 0 0 0 3px #fffaf0; }
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#meter { position: absolute; left: 10px; bottom: 10px; margin: 0; padding: 6px 12px; background: #fdf6e6; border: 1px solid #cdb68c; font-size: 16px; }
