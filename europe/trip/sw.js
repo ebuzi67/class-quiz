@@ -1,7 +1,8 @@
 // 비행기로 떠나는 유럽 여행 오프라인 지원
 // 이 앱 파일만 맡아요. 화면과 글(html·css·js)은 인터넷이 되면 새 버전을 먼저 받고, 그림·글꼴은 저장해 둔 것을 바로 써요.
 // 파일을 고치거나 넣고 빼면 CACHE 숫자를 하나 올리고 node tools/europe-trip/make_sw_list.js 를 돌려요.
-const CACHE = "europe-trip-v1";
+// 이름은 eurotrip- 으로 시작해요. 유럽 탐방 모음(europe/sw.js)이 "europe-"로 시작하는 옛 저장분을 지우기 때문이에요.
+const CACHE = "eurotrip-v1";
 // [목록 시작]
 const FILES = [
   "./",
@@ -49,7 +50,7 @@ self.addEventListener("install", (event) => {
 
 // 같은 사이트의 다른 앱 저장분은 건드리지 않고, 이 앱의 옛 버전만 지워요.
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("europe-trip-") && k !== CACHE).map((k) => caches.delete(k)))));
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("eurotrip-") && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 

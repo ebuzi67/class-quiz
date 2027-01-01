@@ -67,6 +67,9 @@ class Paper {
   fleck(x, y, w, h, cols, n, r, s0 = .02, s1 = .07) { for (let i = 0; i < n; i++) { const t = s0 + r() * (s1 - s0); this.ink(oval(x + r() * w, y + r() * h, t * (1 + r()), t, r() * 3), cols[i % cols.length], .35 + r() * .35); } return this; }
 }
 
+// 다 그린 것 위에 종이결을 입혀요. 그림이 있는 자리에만 묻어요.
+let GRAIN; const fiber = (c, a = .9) => { if (!GRAIN) { const b = sheet(), n = b.width; GRAIN = mk(n, n); const x = GRAIN.getContext('2d'), s = b.getContext('2d').getImageData(0, 0, n, n), d = s.data; for (let i = 0; i < d.length; i += 4) { d[i + 3] = Math.max(0, 255 - d[i + 1]) * 1.25; d[i] = 62; d[i + 1] = 40; d[i + 2] = 48; } x.putImageData(s, 0, 0); } const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(GRAIN, 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); };
+
 // 흐리게: 필터를 못 쓰는 아이패드에서도 되도록 줄였다가 늘려요.
 function blurred(src, px) {
   let c = src, f = 1; const goal = 1 / Math.max(1, px * .8);

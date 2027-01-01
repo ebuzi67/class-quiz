@@ -25,8 +25,8 @@ class Stage {
     def.set(add, this);
     const K = KIDS[this.kid], [kx, kz] = def.kid || [0, 9.4];
     this.home = kx; this.cam = 0; this.to = null; this.kidB = this.narae = null; if (!def.strip) {
-    add(person({ ...K, v: 'b', arms: [[-.14, .1], [.14, -.1]] }), kx, kz, { id: 'kidB', late: 1.2, seed: 11 }); add(walker(K), kx, kz, { id: 'kidW', hide: 1, late: 1.2, seed: 11 }); add(person({ ...K, v: 'f', arms: [[-.2, .1], [2.5, .3]] }), kx, kz, { id: 'kidF', hide: 1, late: 1.2, seed: 11 });
-    add(A.narae, kx - 2.9, kz + .45, { id: 'narae', late: 1, seed: 6, parts: [{ art: A.naraeLeg, x: -.25, y: -1.42, back: 1, a: (s, p) => Math.sin(p.gait) * .35 * p.go }, { art: A.naraeLeg, x: .2, y: -1.42, back: 1, a: (s, p) => -Math.sin(p.gait) * .35 * p.go }, { art: A.naraeWing, x: -.35, y: -2.35, a: (s) => s.wing || 0 }], big: .8 }); }
+    add(person({ ...K, v: 'b', arms: [[-.14, .1], [.14, -.1]] }), kx, kz, { id: 'kidB', late: 1.2, seed: 11 }); add(walker(K), kx, kz, { id: 'kidW', hide: 1, late: 1.2, seed: 11 }); const O = this.pose = def.pose || {}, pk = { ...K, v: 'f', arms: [[-.2, .1], [2.5, .3]], ...O.kid }; add((pk.crouch ? crouch : person)(pk), kx, kz, { id: 'kidF', hide: 1, late: 1.2, seed: 11, flip: pk.flip || 1, ...(O.jump && { move: (s, p) => { p.y = s.still || s.phase !== 'play' ? 0 : Math.abs(Math.sin(s.clock * 3.2)) * .42; } }) });
+    this.off = O.off ?? -2.9; add(A.naraeP(O.nod, O.beak), kx + this.off, kz + (O.dz ?? .45), { id: 'narae', late: 1, seed: 6, parts: [{ art: A.naraeLeg, x: -.25, y: -1.42, back: 1, a: (s, p) => Math.sin(p.gait) * .35 * p.go }, { art: A.naraeLeg, x: .2, y: -1.42, back: 1, a: (s, p) => -Math.sin(p.gait) * .35 * p.go }, { art: A.naraeWing, x: O.fore ? .35 : -.35, y: -2.35, flip: O.fore, a: (s, p) => (p.go ? 0 : O.wing || 0) + (s.still ? 0 : Math.sin(s.clock * 2.1) * (O.wing ? .09 : .025)) }], big: .8, tilt: O.tilt || 0 }); }
     let n = 0; const done = () => { this.progress = ++n / (list.length + 2); }; this.progress = 0; this.pieces = [];
     for (const [a0, x, z, o] of list) {
       if (o.draw) { this.pieces.push({ x, z, y: o.y || 0, phi: Math.PI / 2, v: 0, wait: 0, mover: 1, w: 1, h: o.h || 3, big: 1, ...o }); if (o.id) this[o.id] = this.pieces[this.pieces.length - 1]; done(); continue; }
@@ -97,7 +97,7 @@ class Stage {
     const k = s.kidB, W = s.kidW, F = s.kidF, N = s.narae, lead = s.w < s.h ? .8 : 1;
     if (k && N) {
       if (s.to != null) { const d = s.to * lead - k.x, v = Math.min(Math.abs(d), dt * 4.4); if (Math.abs(d) < .04) { s.to = null; W.go = 0; s.face = s.open != null ? 'b' : 'f'; } else { k.x += Math.sign(d) * v; W.gait += dt * 10; W.go = 1; W.flip = Math.sign(d); s.face = 's'; } }
-      for (const p of [W, F]) p.x = k.x; const nx = k.x - 2.9, dn = nx - N.x; N.go = Math.abs(dn) > .05 ? 1 : 0; if (N.go) { N.x += Math.sign(dn) * Math.min(Math.abs(dn), dt * 4.2); N.gait += dt * 11; N.flip = Math.sign(dn); } else if (!s.to) N.flip = 1;
+      for (const p of [W, F]) p.x = k.x; const nx = k.x + s.off, dn = nx - N.x; N.go = Math.abs(dn) > .05 ? 1 : 0; if (N.go) { N.x += Math.sign(dn) * Math.min(Math.abs(dn), dt * 4.2); N.gait += dt * 11; N.flip = Math.sign(dn); } else if (!s.to) N.flip = s.pose.face || 1;
       k.hide = s.face !== 'b'; W.hide = s.face !== 's'; F.hide = s.face !== 'f'; if (s.phase === 'rise' && s.face === 'f' && !F.up) F.hide = 0;
     }
     s.def.tick?.(s, dt); if (s.phase === 'rise' && calm) { s.phase = 'play'; s.bakeT = 0; }
