@@ -37,6 +37,8 @@
 - 화면 글자를 바꾸면 `python3 tools/europe-trip/make_fonts.py <글꼴 폴더>`
 - 끝나면 `sw.js`의 `CACHE` 숫자를 하나 올리고 `node tools/europe-trip/make_sw_list.js`
 - 검사: `node tools/europe-trip/play_test.js`, `node tools/europe-trip/files_test.js`
+  - 검사는 진짜 마우스처럼 단추를 0.12초 눌렀다 떼요(`TOUCH=1`이면 손가락처럼). 그 사이에 단추가 화면에서 빠졌다 다시 꽂히면 브라우저가 누름을 버리기 때문에, `js/main.js`의 `sync()`는 자리가 바뀐 단추를 다시 꽂지 않고 옮기기만 해요
+  - 지도 숫자(`Chart.fit`)나 말풍선 자리를 바꾸면 `play_test.js map`으로 열네 가지 화면에서 열 나라가 다 보이는지 꼭 봐요
 
 실제 전시나 만화 영화의 모습을 따라 그리지 않아요. 모형 기차 세상은 우리가 꾸민 마을이고, 에펠탑은 낮 모습만 그리고, 인어공주 동상은 글로만 소개해요.
 글꼴은 주아(Jua)와 고운돋움(Gowun Dodum)을 쓰는 글자만 남긴 것이고, 사용 조건은 `fonts/`에 있어요.

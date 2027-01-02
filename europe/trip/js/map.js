@@ -1,7 +1,12 @@
 // 유럽 지도와 비행. 나라를 고르면 탑승권이 나오고, 비행기를 끌어 그 나라까지 데려가요.
 const Chart = {
   base: null, key: '',
-  fit() { const w = UI.w, h = UI.h; this.m = UI.tall ? Math.max(w / 560, h / 1020) : Math.max(w / 860, h / 560); this.cx = UI.tall ? -22 : -4; this.cy = UI.tall ? 34 : 42; },
+  // 어떤 창에서든 열 나라의 핀과 이름표가 다 보이게: 가장 위(노르웨이)와 가장 아래(스페인)를 화면 안에 넣고, 남는 자리가 있으면 나래 말풍선 몫으로 아래를 비워요
+  fit() {
+    const w = UI.w, h = UI.h, u = UI.u, T = UI.tall, ys = ORDER.map((id) => MAP.city[id][1]), up = Math.min(...ys), dn = Math.max(...ys), top = (T ? 150 : 82) * u, low = (T ? 240 : 44) * u;
+    this.m = Math.min(T ? Math.max(w / 560, h / 1020) : Math.max(w / 860, h / 560), (h - top - low) / (dn - up)); const hw = w / 2 / this.m, free = h - top - low - (dn - up) * this.m;
+    this.cx = T ? -22 : Math.min(Math.max(-4, hw - 449), 560 - hw); this.cy = up + (h / 2 - top - Math.max(0, free - (T ? 0 : 84 * u)) / 2) / this.m;
+  },
   at(x, y) { return [UI.w / 2 + (x - this.cx) * this.m, UI.h / 2 + (y - this.cy) * this.m]; },
   city(id) { return id === 'home' ? [UI.w + 60 * UI.u, UI.h * .46] : this.at(...MAP.city[id]); },
   draw(g) {
